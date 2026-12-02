@@ -25,7 +25,10 @@ button,input,select,textarea{font:inherit}
 header{background:var(--header);color:var(--ink);border-bottom:1px solid var(--line-strong);padding:0 24px;display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:5}
 header .brand{font-weight:700;padding:16px 0}
 .tabs{display:flex;gap:4px}
-.version{margin-left:auto;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line-strong);border-radius:20px;padding:2px 10px}
+.settings-link{margin-left:auto;cursor:pointer;color:#7d7163;padding:6px 12px;border-radius:8px;border:1px solid transparent;font-size:14px;white-space:nowrap}
+.settings-link:hover{color:var(--ink);border-color:var(--line-strong)}
+.settings-link.active{color:var(--accent);border-color:var(--accent);background:var(--panel)}
+.version{font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line-strong);border-radius:20px;padding:2px 10px}
 .tabs a{color:#7d7163;padding:16px 18px;cursor:pointer;border-bottom:3px solid transparent}
 .tabs a:hover{color:var(--ink)}
 .tabs a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
@@ -147,6 +150,41 @@ dt{color:var(--muted)} dd{margin:0}
 .type-btn{border:1px solid transparent;background:none;padding:2px 4px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--ink)}
 .type-btn:hover{border-color:var(--line-strong)}
 .type-btn.on{border-color:var(--accent);background:#fff}
+.owe-line{margin-top:4px;color:var(--bad);background:#fbe9e5;border-radius:6px;padding:4px 8px;font-size:13px}
+.owe-line .small{color:var(--bad);opacity:.85}
+.room-foot .btn{white-space:nowrap;flex-shrink:0}
+.room-foot{margin-top:10px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.util-h > span:last-child{font-weight:400;font-size:12px}
+.tab-badge{display:inline-block;min-width:17px;height:17px;line-height:17px;margin-left:5px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-weight:700;text-align:center;vertical-align:2px}
+.card-right{display:flex;align-items:center;gap:8px}
+.msg-btn{position:relative;border:1px solid var(--line-strong);background:#fff;border-radius:8px;width:34px;height:30px;font-size:16px;cursor:pointer;line-height:1}
+.msg-btn:hover{border-color:var(--accent)}
+.msg-dot{position:absolute;top:-7px;right:-7px;min-width:17px;height:17px;line-height:17px;border-radius:9px;color:#fff;font-size:11px;font-weight:700;padding:0 4px}
+.msg-dot.bad{background:var(--bad)} .msg-dot.soon{background:#d88a1c}
+.bubble-wrap{background:#8fb4d9;background:linear-gradient(#9cbde0,#86abd2);border-radius:12px;padding:18px 16px 12px;margin-top:10px}
+.bubble{background:#fff;color:#222;border-radius:16px;border-top-left-radius:4px;padding:12px 14px;white-space:pre-wrap;line-height:1.65;font-size:15px;max-width:92%;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.bubble-meta{font-size:11px;color:#eef4fb;margin-top:6px}
+.ph-row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.ph-chip{border:1px solid var(--line-strong);background:#fff;border-radius:14px;padding:2px 10px;font-size:12px;cursor:pointer;color:var(--accent)}
+.ph-chip:hover{border-color:var(--accent);background:var(--accent-soft)}
+.tpl-label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted);margin-top:10px}
+.tpl-area{min-height:190px;border:1px solid var(--line-strong);border-radius:7px;padding:8px 10px;font:inherit;font-size:14px;line-height:1.6;color:var(--ink);background:#fff;resize:vertical}
+.settings-grid{grid-template-columns:repeat(auto-fill,minmax(420px,1fr))}
+.rpt-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px}
+.rpt-table td,.rpt-table th{padding:7px 8px}
+.rpt-table tr.grp td{font-weight:700;color:var(--muted);padding-top:12px;border-bottom:none}
+.rpt-table tr.total td{font-weight:700;border-top:1px solid var(--line-strong)}
+.rpt-table tr.net td{font-weight:800;font-size:16px;border-top:2px solid var(--ink)}
+.rpt-sub{font-size:11px;color:var(--muted);margin:2px 0 0 14px;white-space:normal}
+.month-table tfoot td{font-weight:700;border-top:1px solid var(--line-strong)}
+.bar-pair{display:flex;flex-direction:column;gap:2px}
+.bar-pair i{display:block;height:6px;border-radius:3px;min-width:1px}
+.bar-in,.lg.in{background:#6aa86a}.bar-out,.lg.out{background:#d9826b}
+.lg{display:inline-block;width:10px;height:10px;border-radius:2px;vertical-align:-1px;margin:0 3px 0 6px}
+@media (max-width:900px){.rpt-grid{grid-template-columns:1fr}}
+.type-list{display:flex;flex-direction:column;gap:4px;margin-top:6px}
+.type-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.type-row-act{display:flex;gap:4px}
 .warn{color:var(--bad);font-size:12px}
 .person.archived{background:var(--panel-soft)}
 .tag{display:inline-block;font-size:12px;font-weight:400;color:var(--muted);background:var(--accent-soft);border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:middle}
@@ -180,6 +218,7 @@ dt{color:var(--muted)} dd{margin:0}
 <header>
   <div class="brand">園後街套房管理</div>
   <nav class="tabs" id="tabs"></nav>
+  <a class="settings-link" id="settingsLink" data-act="go" data-page="settings">⚙ 設定</a>
   <div class="version" id="version"></div>
 </header>
 <main id="view"></main>
@@ -192,7 +231,7 @@ dt{color:var(--muted)} dd{margin:0}
 const STORAGE_KEY = 'suiteDemo2';
 
 // 版本號：每次修改程式就 +1
-const APP_VERSION = 22;
+const APP_VERSION = 29;
 
 // 房間清單（固定）
 const ROOMS = ['101','102','103','201','202','203','301','302','303','車庫'];
@@ -209,9 +248,9 @@ let data = load();
 function load(){
   try{
     const saved = localStorage.getItem(STORAGE_KEY);
-    if(saved){ const d = JSON.parse(saved); d.meters = d.meters || {}; d.waterMeters = d.waterMeters || {}; d.payments = d.payments || []; d.equipment = d.equipment || []; d.maintenance = d.maintenance || []; d.maintTemplates = d.maintTemplates || []; d.opex = d.opex || []; d.opexTemplates = d.opexTemplates || []; return d; }
+    if(saved){ const d = JSON.parse(saved); d.meters = d.meters || {}; d.waterMeters = d.waterMeters || {}; d.payments = d.payments || []; d.equipment = d.equipment || []; d.maintenance = d.maintenance || []; d.maintTemplates = d.maintTemplates || []; d.opex = d.opex || []; d.opexTemplates = d.opexTemplates || []; d.settings = d.settings || {}; d.msgRead = d.msgRead || {}; d.bills = d.bills || []; return d; }
   }catch(e){}
-  return { tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [], opex: [], opexTemplates: [] };
+  return { tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [], opex: [], opexTemplates: [], settings: {}, msgRead: {}, bills: [] };
 }
 function save(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
@@ -232,17 +271,22 @@ const PAGES = {
   room:   { title:'Room',   render: renderRoom },
   tenant: { title:'Tenant', render: renderTenant },
   meter:  { title:'電表',   render: () => renderMeterPage('elec') },
-  water:  { title:'水費',   render: () => renderMeterPage('water') },
+  water:  { title:'水表',   render: () => renderMeterPage('water') },
   account:{ title:'帳款',   render: renderAccount },
   equip:  { title:'設備',   render: renderEquip },
   maint:  { title:'維護整修', render: renderMaint },
-  opex:   { title:'管銷',   render: renderOpex }
+  opex:   { title:'管銷',   render: renderOpex },
+  bills:  { title:'帳單',   render: renderBills },
+  report: { title:'報表',   render: renderReport },
+  settings:{ title:'設定',  render: renderSettings }
 };
 let currentPage = 'room';
 
 function render(){
-  $('#tabs').innerHTML = Object.entries(PAGES).map(([key, p]) =>
-    `<a data-act="go" data-page="${key}" class="${key===currentPage?'active':''}">${p.title}</a>`
+  const unread = unreadCount();
+  $('#settingsLink').classList.toggle('active', currentPage === 'settings');
+  $('#tabs').innerHTML = Object.entries(PAGES).filter(([key]) => key !== 'settings').map(([key, p]) =>
+    `<a data-act="go" data-page="${key}" class="${key===currentPage?'active':''}">${p.title}${key==='account' && unread ? `<span class="tab-badge">${unread}</span>` : ''}</a>`
   ).join('');
   $('#view').innerHTML = PAGES[currentPage].render();
 }
@@ -276,28 +320,40 @@ function chargeableFor(t, r){
 }
 
 // 房間卡片裡的電費／水費小區塊：最新抄表＋本期用量＋金額（有房客才知道單價）
-function roomUtility(kind, no, t){
-  const K = METER_KINDS[kind], rows = meterRows(meterOf(kind, no)), last = rows[rows.length-1];
-  const rate = t && last ? rateAt(t, kind, last.date) : '';
-  const name = kind === 'elec' ? '電費' : '水費';
-  if(!last) return `<div class="util"><div class="util-h">${K.icon} ${name}</div><div class="small muted">尚無抄表紀錄</div></div>`;
-  const usage = last.usage;
-  const before = t && usage != null && usage >= 0 && !chargeableFor(t, last);   // 這段期間包含入住前
-  const fee = (!before && usage != null && usage >= 0 && rate !== '' && rate != null) ? Math.round(usage * rate) : null;
+// 房間卡片的電費／水費：有房客 → 看帳款（房客實際應繳、是否已收、欠幾期）；空房 → 只顯示最新抄表
+function roomUtility(kind, no, t, acc){
+  const K = METER_KINDS[kind], name = kind === 'elec' ? '電費' : '水費', now = today();
+  if(!t){
+    const rows = meterRows(meterOf(kind, no)), last = rows[rows.length-1];
+    return `<div class="util"><div class="util-h">${K.icon} ${name}</div>
+      <div class="small muted">${last ? `空房・最新抄表 ${esc(last.date)}・${last.value} 度` : '尚無抄表紀錄'}</div></div>`;
+  }
+  const items = acc.items.filter(i => i.kind === kind);
+  if(!items.length){
+    const rate = rateAt(t, kind, now);
+    return `<div class="util"><div class="util-h">${K.icon} ${name}</div>
+      <div class="small muted">${rate === '' || rate == null ? '房客未設定單價，不計費' : '目前沒有應繳的' + name + '（入住後還沒有完整的抄表期間）'}</div></div>`;
+  }
+  const last = items[items.length-1];
+  const st = last.covered >= last.amount ? '<span class="paid-mark">✓ 已收</span>'
+           : last.due > now ? `<span class="small muted">${md(last.due)} 收・未到期</span>`
+           : last.covered > 0 ? `<span class="part-mark">已收 ${money(last.covered)}</span>`
+           : '<span class="warn">未收</span>';
+  const owe = items.filter(i => i.due <= now && i.covered < i.amount);
+  const oweSum = owe.reduce((a,i) => a + i.amount - i.covered, 0);
   return `<div class="util">
-    <div class="util-h">${K.icon} ${name}<span class="small muted">最新抄表 ${esc(last.date)}・${last.value} 度</span></div>
-    <div class="util-b">
-      ${usage == null ? '<span class="muted">本期用量：—（沒有初始度數或上一筆）</span>'
-        : usage < 0 ? '<span class="warn">度數比上次小，請確認</span>'
-        : `<div class="small muted">本期 ${periodText(last)}</div>
-           ${K.usageName} <b>${usage} 度</b>${before ? '<div class="small" style="color:#b26a00">此期間從入住前開始，不向房客收費（請在入住日抄表作為起算）</div>'
-             : fee != null ? ` × $${rate} ＝ <b>${money(fee)}</b>` : t ? '<span class="muted small">（房客未設單價）</span>' : ''}`}
-    </div></div>`;
+    <div class="util-h">${K.icon} ${name}<span>${st}</span></div>
+    <div class="small muted">最近一期 ${periodText(last.reading)}</div>
+    <div>${last.reading.usage} 度 × $${last.rate} ＝ <b>${money(last.amount)}</b></div>
+    ${owe.length ? `<div class="owe-line">⚠ 欠 ${owe.length} 期，共 <b>${money(oweSum)}</b>
+        <span class="small">（${owe.map(i => md(i.reading.date)).join('、')} 抄表）</span></div>`
+      : '<div class="small" style="color:#2f8a3a;margin-top:2px">已到期的' + name + '都繳清了</div>'}
+  </div>`;
 }
 
 function renderRoom(){
   const cards = ROOMS.map(no => {
-    const t = tenantInRoom(no);
+    const t = tenantInRoom(no), acc = t ? accountOf(t) : null;
     const box = t ? `
       <div class="room-box filled">
         <div class="rt-name">👤 ${esc(t.name)} <span class="small muted">${esc(t.phone)}</span></div>
@@ -316,8 +372,12 @@ function renderRoom(){
       <div class="room-title">${no === '車庫' ? '🚗 車庫' : '🚪 ' + no}
         <span class="chip ${t ? 'on' : ''}">${t ? '出租中' : '空房'}</span></div>
       ${box}
-      ${roomUtility('elec', no, t)}
-      ${roomUtility('water', no, t)}
+      ${roomUtility('elec', no, t, acc)}
+      ${roomUtility('water', no, t, acc)}
+      ${t ? `<div class="room-foot">
+          ${acc.balance > 0 ? `<span>房客目前尚欠合計 <b class="owe-text">${money(acc.balance)}</b><span class="small muted">（含房租）</span></span>`
+            : acc.balance < 0 ? `<span>房客預收 <b>${money(-acc.balance)}</b></span>` : '<span style="color:#2f8a3a">✓ 房客帳款已結清</span>'}
+          <button class="btn sm" data-act="openAccount" data-id="${t.id}">看帳款</button></div>` : ''}
     </div>`;
   }).join('');
   const used = ROOMS.filter(tenantInRoom).length;
@@ -344,10 +404,10 @@ function putInRoom(no, id){
   data.tenants.find(t => t.id === id).roomId = no;
   save(); closeModal(); render();
 }
-function removeFromRoom(no){
+function removeFromRoom(no){   // 移出時記下最後住的房間，報表用
   const t = tenantInRoom(no);
   if(!confirm(`確定要把「${t.name}」移出 ${no} 嗎？\n（房客資料會保留在 Tenant 分頁）`)) return;
-  t.roomId = '';
+  t.lastRoomId = t.roomId; t.roomId = '';
   save(); render();
 }
 
@@ -553,7 +613,7 @@ function archiveTenant(id){
   const t = data.tenants.find(x => x.id === id);
   if(!confirm(`確定要把「${t.name}」移至歷史房客嗎？
 （資料會保留，之後可以在「歷史房客」查看或移回）`)) return;
-  t.archived = true; t.archivedAt = today(); t.roomId = '';   // 移至歷史時一併移出房間
+  t.archived = true; t.archivedAt = today(); if(t.roomId) t.lastRoomId = t.roomId; t.roomId = '';   // 移至歷史時一併移出房間
   save(); closeModal(); render();
 }
 function restoreTenant(id){
@@ -578,7 +638,7 @@ function deleteTenant(id){
 const METER_KINDS = {
   elec:  { title:'電表', page:'電表', store:'meters',      list:[...ROOMS, '公共用電'], icon:'⚡', usageName:'用電',
            label: id => id==='車庫' ? '🚗 車庫' : id==='公共用電' ? '💡 公共用電' : '⚡ ' + id },
-  water: { title:'水表', page:'水費', store:'waterMeters', list:[...ROOMS, '公共用水'], icon:'💧', usageName:'用水',
+  water: { title:'水表', page:'水表', store:'waterMeters', list:[...ROOMS, '公共用水'], icon:'💧', usageName:'用水',
            label: id => id==='車庫' ? '🚗 車庫' : id==='公共用水' ? '🚰 公共用水' : '💧 ' + id }
 };
 
@@ -733,7 +793,7 @@ function chargesOf(t){
       if(!chargeableFor(t, r)) return;                                 // 起算日在入住前（含空房期間）不算這位房客
       const rate = rateAt(t, kind, r.date);                            // 用抄表日當天的單價
       if(rate === '' || rate == null) return;
-      items.push({ type:name, due:utilDueDate(t, r.date),
+      items.push({ type:name, kind, due:utilDueDate(t, r.date), reading:r, rate,
         desc:`${periodText(r)}　${r.usage} 度 × $${rate}`, amount: Math.round(r.usage * rate) });
     });
   });
@@ -751,6 +811,14 @@ function accountOf(t){
   items.forEach(i => { i.covered = Math.max(0, Math.min(i.amount, left)); left -= i.covered; });
   return { items, dueItems, upcoming, pays, dueTotal, paid, balance: dueTotal - paid,
            nextDue: upcoming[0] || null };
+}
+
+// 💬 按鈕：有未讀提醒就顯示紅點（催繳）或橘點（即將到期）
+function msgButton(t, acc){
+  const rem = remindersOf(t, acc), unread = unreadOf(t, rem);
+  const cls = unread.includes('overdue') ? 'bad' : unread.length ? 'soon' : '';
+  const tip = unread.includes('overdue') ? '有逾期未付款項，點開看催繳訊息' : unread.length ? '快到繳費日了，點開看提醒訊息' : '產生繳費訊息';
+  return `<button class="msg-btn" data-act="openMessage" data-id="${t.id}" title="${tip}">💬${cls ? `<span class="msg-dot ${cls}">${unread.length}</span>` : ''}</button>`;
 }
 
 let accountMonth = today().slice(0,7);   // 帳款分頁目前看的月份（YYYY-MM）
@@ -786,7 +854,8 @@ function renderAccount(){
     return `
     <div class="person">
       <div class="room-title" style="margin-bottom:4px">
-        <span>${t.roomId === '車庫' ? '🚗 車庫' : '🚪 ' + esc(t.roomId)}　<span style="font-weight:600">${esc(t.name)}</span></span>${status}</div>
+        <span>${t.roomId === '車庫' ? '🚗 車庫' : '🚪 ' + esc(t.roomId)}　<span style="font-weight:600">${esc(t.name)}</span></span>
+        <span class="card-right">${status}${msgButton(t, a)}</span></div>
       <div class="small muted" style="margin-bottom:8px">${PAY_CYCLE[t.payCycle]||'—'}・水電${UTIL_MODE[t.utilMode]||'—'}</div>
 
       <div class="latest-label" style="margin-top:4px">${Number(M.slice(5))} 月要收</div>
@@ -1387,6 +1456,534 @@ function opexSaveAsTemplate(){
 }
 
 /* =========================================================
+   8-4. 繳費提醒訊息：帳款分頁每位房客的 💬 按鈕
+      - 即將到期：應收日前 N 天內（設定分頁可改）
+      - 催繳：超過應收日 M 天還沒付清（設定分頁可改）
+      - 有新的提醒會顯示「未讀」紅點，點開看過就變已讀
+   ========================================================= */
+const DEFAULT_SETTINGS = {
+  billTypes: ['電費','水費','其他'],
+  remindDaysBefore: 3,
+  overdueDaysAfter: 1,
+  bankName: '', bankAccount: '', bankHolder: '',
+  tplUpcoming:
+`{姓名} 您好，提醒您 {房號} 的費用將於 {應繳日} 到期：
+{明細}
+合計 {金額}
+
+請於期限前匯款至：
+{收款帳號}
+匯款後麻煩告知帳號末五碼，謝謝！`,
+  tplOverdue:
+`{姓名} 您好，{房號} 目前還有款項未繳，最早一筆已逾期 {逾期天數} 天：
+{明細}
+尚欠合計 {金額}
+
+請儘速匯款至：
+{收款帳號}
+如已匯款，麻煩告知帳號末五碼，謝謝！`
+};
+const settingsOf = () => ({ ...DEFAULT_SETTINGS, ...(data.settings || {}) });
+const PLACEHOLDERS = [['{姓名}','房客姓名'],['{房號}','例如 101 房'],['{應繳日}','例如 12/05'],['{明細}','每筆項目和金額'],
+                      ['{金額}','合計金額'],['{逾期天數}','最早一筆逾期幾天'],['{收款帳號}','設定裡的收款銀行、帳號、戶名']];
+
+// 算出某位房客目前的提醒：{ upcoming:{items,total,due}, overdue:{items,total,days} }
+function remindersOf(t, acc){
+  const st = settingsOf(), now = today(), limit = addDays(now, Number(st.remindDaysBefore)||0);
+  const open = acc.items.filter(i => i.covered < i.amount);
+  const res = {};
+  const upItems = open.filter(i => i.due >= now && i.due <= limit);
+  if(upItems.length){
+    const due = upItems[0].due;                                   // 最近的一個應收日
+    const items = open.filter(i => i.due === due);
+    res.upcoming = { items, due, total: items.reduce((a,i)=>a+i.amount-i.covered,0) };
+  }
+  const odItems = open.filter(i => i.due < now && daysBetween(i.due, now) >= Math.max(1, Number(st.overdueDaysAfter)||0));
+  if(odItems.length){
+    const items = open.filter(i => i.due < now);                  // 催繳時列出所有已過期未付的
+    res.overdue = { items, days: daysBetween(items[0].due, now), total: items.reduce((a,i)=>a+i.amount-i.covered,0) };
+  }
+  return res;
+}
+const reminderKey = (kind, r) => kind + '|' + r.items.map(i => `${i.due}${i.type}${i.amount - i.covered}`).join(',');
+function unreadOf(t, rem){
+  const read = (data.msgRead || {})[t.id] || [];
+  return ['overdue','upcoming'].filter(k => rem[k] && !read.includes(reminderKey(k, rem[k])));
+}
+function markRead(t, rem){
+  data.msgRead = data.msgRead || {};
+  data.msgRead[t.id] = ['overdue','upcoming'].filter(k => rem[k]).map(k => reminderKey(k, rem[k]));
+  save();
+}
+
+// 把樣板套上資料
+function buildMessage(t, kind, r){
+  const st = settingsOf();
+  const detail = r.items.map(i => {
+    const left = i.amount - i.covered;
+    const what = i.reading ? `${i.type} ${md(i.reading.fromDate)}～${md(i.reading.date)} ${i.reading.usage} 度` : `${i.type} ${i.desc.split('（')[0].replace(/ /g,'').replace(/\d{4}-(\d{2})-(\d{2})/g,'$1/$2')}`;
+    return `・${kind === 'overdue' ? md(i.due) + ' ' : ''}${what}：${money(left)}${i.covered > 0 ? `（已收 ${money(i.covered)}）` : ''}`;
+  }).join('\n');
+  const acct = [st.bankName, st.bankAccount].filter(Boolean).join(' ') + (st.bankHolder ? `（戶名：${st.bankHolder}）` : '');
+  const map = {
+    '{姓名}': t.name, '{房號}': t.roomId === '車庫' ? '車庫' : t.roomId + ' 房',
+    '{應繳日}': r.due ? md(r.due) : md(r.items[0].due), '{明細}': detail, '{金額}': money(r.total),
+    '{逾期天數}': String(r.days ?? 0), '{收款帳號}': acct || '（請到「設定」填寫收款帳號）'
+  };
+  let text = kind === 'overdue' ? st.tplOverdue : st.tplUpcoming;
+  Object.entries(map).forEach(([k,v]) => { text = text.split(k).join(v); });
+  return text;
+}
+
+let msgKind = null;
+function openMessage(id, kind){
+  const t = data.tenants.find(x => x.id === id), acc = accountOf(t), rem = remindersOf(t, acc);
+  const kinds = ['overdue','upcoming'].filter(k => rem[k]);
+  // 沒有觸發提醒時，也可以看「下一筆」的通知
+  if(!kinds.length){
+    const next = acc.items.find(i => i.covered < i.amount);
+    if(next){ const items = acc.items.filter(i => i.due === next.due && i.covered < i.amount);
+      rem.upcoming = { items, due: next.due, total: items.reduce((a,i)=>a+i.amount-i.covered,0) }; kinds.push('upcoming'); }
+  }
+  markRead(t, remindersOf(t, acc)); render();
+  if(!kinds.length){
+    openModal(`<h3>💬 ${esc(t.name)}</h3><div class="muted" style="padding:20px 0;text-align:center">目前沒有需要提醒的款項 ✓</div>
+      <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`); return;
+  }
+  msgKind = kind && kinds.includes(kind) ? kind : kinds[0];
+  const text = buildMessage(t, msgKind, rem[msgKind]);
+  const label = { overdue:'⚠ 催繳', upcoming:'⏰ 繳費提醒' };
+  openModal(`
+    <h3>💬 傳給 ${esc(t.name)}</h3>
+    ${kinds.length > 1 ? `<div class="seg" style="margin:8px 0 4px">${kinds.map(k => `<button class="${k===msgKind?'on':''}" data-act="msgKind" data-id="${t.id}" data-v="${k}">${label[k]}</button>`).join('')}</div>` : `<div class="small muted" style="margin:6px 0">${label[msgKind]}</div>`}
+    <div class="bubble-wrap" id="msgShot"><div class="bubble">${esc(text)}</div><div class="bubble-meta">${esc(today())}</div></div>
+    <details style="margin-top:10px"><summary class="small muted" style="cursor:pointer">要先改一下文字再複製？</summary>
+      <textarea id="msgText" style="width:100%;min-height:180px;margin-top:6px;border:1px solid var(--line-strong);border-radius:7px;padding:8px 10px;font:inherit">${esc(text)}</textarea></details>
+    <div class="small muted" style="margin-top:8px">可以按「複製文字」貼到 LINE，或直接截圖上面的對話框傳給房客。訊息內容可以到「設定」分頁修改。</div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">關閉</button>
+      <button class="btn primary" data-act="copyMsg">📋 複製文字</button>
+    </div>`);
+}
+async function copyMsg(){
+  const text = $('#msgText').value;
+  try{ await navigator.clipboard.writeText(text); }
+  catch(e){ const ta = $('#msgText'); ta.closest('details').open = true; ta.select(); try{ document.execCommand('copy'); }catch(_){} }
+  const btn = $('[data-act=copyMsg]'); if(btn){ btn.textContent = '✓ 已複製'; setTimeout(() => { if(btn) btn.textContent = '📋 複製文字'; }, 1500); }
+}
+// 所有房客中有未讀提醒的人數（顯示在「帳款」分頁標籤）
+function unreadCount(){
+  return data.tenants.filter(t => !t.archived && t.roomId).filter(t => unreadOf(t, remindersOf(t, accountOf(t))).length).length;
+}
+
+/* =========================================================
+   8-5. 設定分頁
+   ========================================================= */
+function renderSettings(){
+  const st = settingsOf();
+  const sample = data.tenants.find(t => !t.archived && t.roomId);
+  const chips = PLACEHOLDERS.map(([k,d]) => `<button class="ph-chip" data-act="insertPh" data-v="${k}" title="${d}">${k}</button>`).join('');
+  return `
+    <div class="toolbar"><h2>設定</h2></div>
+    <div class="person-grid settings-grid">
+      <div class="person">
+        <div class="section" style="margin-top:0">收款帳號（會放進訊息的 {收款帳號}）</div>
+        <div class="form">
+          <label>銀行<input data-set="bankName" value="${esc(st.bankName)}" placeholder="例如：台灣銀行（004）"></label>
+          <label>帳號<input data-set="bankAccount" value="${esc(st.bankAccount)}"></label>
+          <label class="full">戶名<input data-set="bankHolder" value="${esc(st.bankHolder)}"></label>
+        </div>
+        <div class="section">提醒時機</div>
+        <div class="form">
+          <label>應收日前幾天開始提醒<input type="number" min="0" data-set="remindDaysBefore" value="${esc(st.remindDaysBefore)}"></label>
+          <label>超過應收日幾天開始催繳<input type="number" min="1" data-set="overdueDaysAfter" value="${esc(st.overdueDaysAfter)}"></label>
+        </div>
+        <div class="small muted" style="margin-top:8px">例如設 3 和 1：12/05 要收的錢，12/02 起出現「繳費提醒」；12/06 還沒收到就出現「催繳」。</div>
+      </div>
+      <div class="person">
+        <div class="section" style="margin-top:0">訊息內容</div>
+        <div class="small muted">點下面的標籤，可以插入到游標位置：</div>
+        <div class="ph-row">${chips}</div>
+        <label class="tpl-label">⏰ 繳費提醒（即將到期）<textarea data-set="tplUpcoming" class="tpl-area">${esc(st.tplUpcoming)}</textarea></label>
+        <label class="tpl-label">⚠ 催繳（逾期未付）<textarea data-set="tplOverdue" class="tpl-area">${esc(st.tplOverdue)}</textarea></label>
+        <div class="form-actions" style="margin-top:8px">
+          <button class="btn sm" data-act="resetTemplates">恢復預設內容</button>
+          ${sample ? `<button class="btn sm primary" data-act="openMessage" data-id="${sample.id}">用 ${esc(sample.name)} 預覽</button>` : ''}
+        </div>
+      </div>
+      <div class="person">
+        <div class="section" style="margin-top:0">帳單類別（「帳單」分頁用）</div>
+        <div class="small muted">新增帳單時可以選的類別，順序就是下拉選單的順序。</div>
+        <div class="type-list">${billTypesOf().map((tp, i, arr) => `
+          <div class="type-row">${billChip(tp)}
+            <span class="type-row-act">
+              <button class="btn sm" data-act="moveBillType" data-v="${esc(tp)}" data-dir="-1" ${i===0?'disabled':''} title="上移">↑</button>
+              <button class="btn sm" data-act="moveBillType" data-v="${esc(tp)}" data-dir="1" ${i===arr.length-1?'disabled':''} title="下移">↓</button>
+              <button class="btn sm danger" data-act="removeBillType" data-v="${esc(tp)}">刪除</button></span></div>`).join('')}</div>
+        <div class="inline-field" style="margin-top:8px"><input id="newBillType" class="tool-select" placeholder="新類別，例如：瓦斯費、網路費" style="flex:1">
+          <button class="btn sm primary" data-act="addBillType">＋ 新增類別</button></div>
+      </div>
+    </div>`;
+}
+let lastTplArea = null;
+function insertPlaceholder(ph){
+  const ta = lastTplArea || $('[data-set=tplUpcoming]');
+  const s = ta.selectionStart ?? ta.value.length, e = ta.selectionEnd ?? ta.value.length;
+  ta.value = ta.value.slice(0,s) + ph + ta.value.slice(e);
+  ta.focus(); ta.selectionStart = ta.selectionEnd = s + ph.length;
+  saveSetting(ta);
+}
+function saveSetting(el){
+  data.settings = data.settings || {};
+  const k = el.dataset.set, num = ['remindDaysBefore','overdueDaysAfter'].includes(k);
+  data.settings[k] = num ? Math.max(0, Number(el.value)||0) : el.value;
+  save();
+}
+
+/* =========================================================
+   8-6. 報表分頁：收入（房租）－ 支出（設備、維護整修、管銷）
+      兩種看法：
+        權責（應收應付）：房租看「應收日」、支出看「紀錄金額」
+        現金（實收實付）：房租看「實際收款」、支出看「已付金額」
+   ========================================================= */
+let rptBasis = 'accrual';   // accrual 權責（按月攤提）／ due 按應收日／ cash 現金
+
+// 權責：把一期房租攤到它涵蓋的每個月
+//   1. 先按「租期月份」平均分：年繳 $84,000 → 12 個租期月，每月 $7,000；季繳 → 3 個租期月
+//   2. 租期月如果跨兩個日曆月（例如 10/15～11/14），再依天數拆給兩個月
+function amortize(p, n){
+  const subs = [];
+  for(let i = 0; i < n; i++){
+    const f = addMonths(p.from, i); if(f > p.to) break;
+    const end = addDays(addMonths(p.from, i+1), -1);
+    subs.push({ f, t: end < p.to ? end : p.to });
+  }
+  const per = p.amount / subs.length, out = [];
+  subs.forEach(sb => {
+    const total = daysBetween(sb.f, sb.t) + 1;
+    let cur = sb.f;
+    while(cur <= sb.t){
+      const monthEnd = addDays(addMonths(cur.slice(0,7) + '-01', 1), -1);
+      const segEnd = monthEnd < sb.t ? monthEnd : sb.t;
+      out.push({ date: cur, amount: per * (daysBetween(cur, segEnd) + 1) / total });
+      cur = addDays(segEnd, 1);
+    }
+  });
+  // 四捨五入，誤差補在最後一段，確保加總等於原本金額
+  let used = 0;
+  out.forEach((o, i) => { o.amount = i === out.length - 1 ? p.amount - used : Math.round(o.amount); used += o.amount; });
+  return out;
+}
+
+let [rptFrom, rptTo] = presetRange('year');
+const roomOfTenant = t => t.roomId || t.lastRoomId || '未指定';
+
+// 房租期別（歷史房客只算到移出那天之前）
+function rentPeriodsForReport(t){
+  return rentPeriods(t).filter(p => !t.archived || !t.archivedAt || p.from < t.archivedAt);
+}
+
+// 把收款依日期先後沖銷應收項目，回傳實際收到的房租、水電費，以及沒對應到帳款的預收
+function cashIncomeEntries(t){
+  const items = chargesOf(t).map(i => ({ ...i, left: i.amount }));
+  const pays = (data.payments || []).filter(p => p.tenantId === t.id).sort((a,b) => a.date < b.date ? -1 : 1);
+  const out = [], room = roomOfTenant(t);
+  pays.forEach(p => {
+    let money_ = p.amount;
+    for(const i of items){
+      if(money_ <= 0) break;
+      if(i.left <= 0) continue;
+      const use = Math.min(i.left, money_); i.left -= use; money_ -= use;
+      out.push(i.type === '房租' ? { date:p.date, kind:'rent', amount:use, room, sub:t.name }
+                                 : { date:p.date, kind:'util', amount:use, room, sub:i.type });
+    }
+    if(money_ > 0) out.push({ date:p.date, kind:'prepaid', amount:money_, room, sub:t.name });
+  });
+  return out;
+}
+
+// 依天數把一筆金額攤到各個日曆月（起迄日都包含）
+function splitByDays(from, to, amount){
+  if(!from || !to || to < from) return [{ date: from || to, amount }];
+  const total = daysBetween(from, to) + 1, out = [];
+  let cur = from, used = 0;
+  while(cur <= to){
+    const monthEnd = addDays(addMonths(cur.slice(0,7) + '-01', 1), -1);
+    const segEnd = monthEnd < to ? monthEnd : to;
+    const last = segEnd === to;
+    const amt = last ? amount - used : Math.round(amount * (daysBetween(cur, segEnd) + 1) / total);
+    used += amt; out.push({ date: cur, amount: amt });
+    cur = addDays(segEnd, 1);
+  }
+  return out;
+}
+
+// 依目前的看法，整理出所有收支項目
+function reportEntries(){
+  const cash = rptBasis === 'cash', due = rptBasis === 'due', out = [];
+  data.tenants.forEach(t => {
+    const room = roomOfTenant(t);
+    if(cash){ out.push(...cashIncomeEntries(t)); return; }
+    // 房租
+    rentPeriodsForReport(t).forEach(p => {
+      if(due) out.push({ date:p.from, kind:'rent', amount:p.amount, room, sub:t.name });
+      else amortize(p, CYCLE_MONTHS[t.payCycle] || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room, sub:t.name }));
+    });
+    // 水電費：按應收日 → 算在收款日；權責 → 依抄表期間的天數攤到各月
+    chargesOf(t).filter(i => i.reading).forEach(i => {
+      if(t.archived && t.archivedAt && i.reading.fromDate >= t.archivedAt) return;
+      if(due) out.push({ date:i.due, kind:'util', amount:i.amount, room, sub:i.type });
+      else splitByDays(i.reading.fromDate, addDays(i.reading.date, -1), i.amount)
+             .forEach(seg => out.push({ date:seg.date, kind:'util', amount:seg.amount, room, sub:i.type }));
+    });
+  });
+  data.equipment.forEach(e => out.push({ date:e.purchaseDate, kind:'equip', amount:Number(e.price)||0, room:e.location, sub:e.name }));
+  data.maintenance.forEach(m => out.push({ date:m.date, kind:'maint', amount: cash ? paidOf(m) : (Number(m.amount)||0), room:m.location, sub:m.type }));
+  data.opex.forEach(x => out.push({ date:x.date, kind:'opex', amount: cash ? paidOf(x) : (Number(x.amount)||0), room:'', sub:x.type }));
+  // 帳單：權責 → 依帳單期間攤；按應收日 → 帳單日期；現金 → 已付金額算在帳單日期
+  data.bills.forEach(b => {
+    const room = b.location || '全棟';
+    if(cash) out.push({ date:b.date, kind:'bill', amount:paidOf(b), room, sub:b.type });
+    else if(due || !b.from || !b.to) out.push({ date:b.date, kind:'bill', amount:Number(b.amount)||0, room, sub:b.type });
+    else splitByDays(b.from, b.to, Number(b.amount)||0).forEach(seg => out.push({ date:seg.date, kind:'bill', amount:seg.amount, room, sub:b.type }));
+  });
+  return out.filter(e => e.amount && e.date);
+}
+
+const isIncome = k => k === 'rent' || k === 'util' || k === 'prepaid';
+const EXP_KINDS = [['equip','設備'],['maint','維護整修'],['opex','管銷'],['bill','帳單']];
+const signMoney = v => `<span style="color:${v >= 0 ? '#2f8a3a' : 'var(--bad)'}">${v < 0 ? '－' : ''}${money(Math.abs(v))}</span>`;
+
+function renderReport(){
+  const all = reportEntries();
+  const list = all.filter(e => inRange(e.date, rptFrom, rptTo || today()));   // 沒有選結束日時，只算到今天（不把未來的房租算進來）
+  const sum = (arr, f) => arr.filter(f).reduce((a,e) => a + e.amount, 0);
+  const income = sum(list, e => isIncome(e.kind)), expense = sum(list, e => !isIncome(e.kind)), net = income - expense;
+  const byKind = k => sum(list, e => e.kind === k);
+  const subBreak = k => {
+    const m = {}; list.filter(e => e.kind === k).forEach(e => m[e.sub] = (m[e.sub]||0) + e.amount);
+    return Object.entries(m).sort((a,b) => b[1]-a[1]);
+  };
+  // 水電收支差額：向房客收的電費／水費 － 台電、自來水帳單
+  const utilIn = k => sum(list, e => e.kind === 'util' && e.sub === k), billOut = k => sum(list, e => e.kind === 'bill' && e.sub === k);
+
+  // 每月明細
+  const dates = list.map(e => e.date).sort();
+  let start = (rptFrom || dates[0] || today()).slice(0,7), end = (rptTo || dates[dates.length-1] || today()).slice(0,7);
+  const months = []; for(let m = start; m <= end && months.length < 120; m = shiftMonth(m, 1)) months.push(m);
+  const mRows = months.map(m => {
+    const inM = list.filter(e => e.date.slice(0,7) === m);
+    const r = { m, rent: sum(inM, e => e.kind==='rent' || e.kind==='prepaid'), util: sum(inM, e => e.kind==='util') };
+    EXP_KINDS.forEach(([k]) => r[k] = sum(inM, e => e.kind === k));
+    r.inc = r.rent + r.util; r.exp = EXP_KINDS.reduce((a,[k]) => a + r[k], 0); r.net = r.inc - r.exp;
+    return r;
+  });
+  const maxAbs = Math.max(1, ...mRows.map(r => Math.max(r.inc, r.exp)));
+
+  // 各位置收支（管銷是全棟共同費用，另外列；位置是「全棟」的帳單也另外一列）
+  const locs = [...LOCATIONS, ...new Set(list.filter(e => e.room && !LOCATIONS.includes(e.room)).map(e => e.room))];
+  const roomRows = locs.map(l => {
+    const inL = list.filter(e => e.room === l);
+    const r = { l, rent: sum(inL, e => e.kind==='rent' || e.kind==='prepaid'), util: sum(inL, e => e.kind==='util'),
+                eq: sum(inL, e => e.kind==='equip'), mt: sum(inL, e => e.kind==='maint'), bill: sum(inL, e => e.kind==='bill') };
+    r.net = r.rent + r.util - r.eq - r.mt - r.bill; return r;
+  }).filter(r => r.rent || r.util || r.eq || r.mt || r.bill);
+
+  const line = (label, v, cls='', extra='') => `<tr class="${cls}"><td>${label}${extra}</td><td class="num">${money(v)}</td></tr>`;
+  const breakdown = k => { const b = subBreak(k); return b.length ? `<div class="rpt-sub">${b.map(([n,v]) => `${esc(n)} ${money(v)}`).join('　')}</div>` : ''; };
+  const utilTypes = [...new Set([...list.filter(e => e.kind==='util').map(e => e.sub), ...list.filter(e => e.kind==='bill' && (e.sub==='電費' || e.sub==='水費')).map(e => e.sub)])];
+
+  return `
+    <div class="toolbar"><h2>報表</h2></div>
+    <div class="filter-bar">
+      ${rangeBar('rpt', rptFrom, rptTo, [['month','本月'],['year','今年'],['lastYear','去年'],['all','全部']])}
+      <span class="small muted" style="margin-left:8px">看法</span>
+      <span class="seg"><button class="${rptBasis==='accrual'?'on':''}" data-act="rptBasis" data-v="accrual">權責（按月攤提）</button><button class="${rptBasis==='due'?'on':''}" data-act="rptBasis" data-v="due">按應收日</button><button class="${rptBasis==='cash'?'on':''}" data-act="rptBasis" data-v="cash">實收實付（現金）</button></span>
+    </div>
+    <div class="hint-box" style="margin:0 0 12px">${{
+      accrual: '權責（按月攤提）：房租平均攤到它涵蓋的每個月（年繳分 12 個月、季繳分 3 個月，月中起租的跨月那期依天數拆）；向房客收的水電費依「抄表期間」天數攤到各月；帳單依「帳單期間」天數攤到各月；維護整修、管銷以紀錄金額、設備以購入金額，算在紀錄日期。都不管錢收了、付了沒。',
+      due:     '按應收日：房租、水電費整筆算在「應收日」那個月（年繳房租全部算在起租月）；帳單算在帳單日期；維護整修、管銷以紀錄金額、設備以購入金額，算在紀錄日期。',
+      cash:    '現金：房租、水電費以「實際收款日」計算（收款依先後沖銷帳款）；維護整修、管銷、帳單以「已付金額」計算；設備以購入日、購入金額計算。'
+    }[rptBasis]}</div>
+    <div class="sum-row four">
+      <div>收入<span class="small">（${rangeText(rptFrom, rptTo || today())}）</span><b style="color:#2f8a3a">${money(income)}</b></div>
+      <div>支出<b class="owe-text">${money(expense)}</b></div>
+      <div>淨額（收入－支出）<b>${signMoney(net)}</b></div>
+      <div>支出占收入<b>${income ? Math.round(expense / income * 100) + '%' : '—'}</b></div>
+    </div>
+
+    <div class="rpt-grid">
+      <div class="person">
+        <div class="section" style="margin-top:0">收支總表</div>
+        <table class="mtable rpt-table"><tbody>
+          <tr class="grp"><td>收入</td><td></td></tr>
+          ${line('　房租收入', byKind('rent'))}
+          ${line('　水電費收入', byKind('util'), '', breakdown('util'))}
+          ${rptBasis === 'cash' && byKind('prepaid') ? line('　預收款（尚未對應帳款）', byKind('prepaid')) : ''}
+          ${line('收入合計', income, 'total')}
+          <tr class="grp"><td>支出</td><td></td></tr>
+          ${line('　設備購置', byKind('equip'), '', breakdown('equip'))}
+          ${line('　維護整修', byKind('maint'), '', breakdown('maint'))}
+          ${line('　管銷', byKind('opex'), '', breakdown('opex'))}
+          ${line('　帳單', byKind('bill'), '', breakdown('bill'))}
+          ${line('支出合計', expense, 'total')}
+          <tr class="net"><td>淨額</td><td class="num">${signMoney(net)}</td></tr>
+        </tbody></table>
+        ${utilTypes.length ? `
+        <div class="section">水電收支差額</div>
+        <table class="mtable rpt-table">
+          <thead><tr><th></th><th class="num">向房客收</th><th class="num">帳單</th><th class="num">差額</th></tr></thead>
+          <tbody>${utilTypes.map(k => `<tr><td>${esc(k)}</td><td class="num">${money(utilIn(k))}</td><td class="num">${money(billOut(k))}</td><td class="num">${signMoney(utilIn(k) - billOut(k))}</td></tr>`).join('')}</tbody></table>
+        <div class="small muted" style="margin-top:4px">差額是正的代表向房客收的水電費比帳單多（例如每度加價）；負的代表公共用電、用水等由房東吸收。</div>` : ''}
+      </div>
+
+      <div class="person">
+        <div class="section" style="margin-top:0">各位置收支 <span class="small muted" style="font-weight:400">（管銷是全棟共同費用，不分攤到房間）</span></div>
+        ${roomRows.length ? `<div class="tbl-wrap"><table class="mtable rpt-table">
+          <thead><tr><th>位置</th><th class="num">房租</th><th class="num">水電收入</th><th class="num">設備</th><th class="num">維護整修</th><th class="num">帳單</th><th class="num">淨額</th></tr></thead>
+          <tbody>${roomRows.map(r => `<tr><td>${esc(r.l)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td><td class="num">${money(r.eq)}</td><td class="num">${money(r.mt)}</td><td class="num">${money(r.bill)}</td>
+            <td class="num">${signMoney(r.net)}</td></tr>`).join('')}</tbody></table></div>`
+          : '<div class="small muted">這段期間沒有資料</div>'}
+      </div>
+    </div>
+
+    <div class="person" style="margin-top:16px">
+      <div class="section" style="margin-top:0">每月收支</div>
+      ${mRows.length ? `<div class="tbl-wrap"><table class="mtable rpt-table month-table">
+        <thead><tr><th>月份</th><th class="num">房租</th><th class="num">水電收入</th>${EXP_KINDS.map(([,n]) => `<th class="num">${n}</th>`).join('')}<th class="num">支出合計</th><th class="num">淨額</th><th style="width:22%"></th></tr></thead>
+        <tbody>${mRows.map(r => `<tr><td>${ymText(r.m)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(r[k])}</td>`).join('')}
+          <td class="num">${money(r.exp)}</td><td class="num">${signMoney(r.net)}</td>
+          <td><div class="bar-pair"><i class="bar-in" style="width:${r.inc/maxAbs*100}%"></i><i class="bar-out" style="width:${r.exp/maxAbs*100}%"></i></div></td></tr>`).join('')}</tbody>
+        <tfoot><tr><td>合計</td><td class="num">${money(byKind('rent') + byKind('prepaid'))}</td><td class="num">${money(byKind('util'))}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(byKind(k))}</td>`).join('')}<td class="num">${money(expense)}</td>
+          <td class="num">${signMoney(net)}</td><td class="small muted"><span class="lg in"></span>收入 <span class="lg out"></span>支出</td></tr></tfoot>
+      </table></div>` : '<div class="small muted">沒有資料</div>'}
+    </div>`;
+}
+
+/* =========================================================
+   8-7. 帳單分頁：台電、自來水等帳單（類別可在「設定」調整）
+   ========================================================= */
+const BILL_PALETTE = [['#a66d12','#f8ebcf'],['#2b6a99','#dcebf6'],['#6e6458','#ebe5dc'],['#3b7a37','#e0f0dc'],
+                      ['#a63f73','#f6dfeb'],['#5b5fa8','#e4e5f6'],['#b2452e','#f8e0d9'],['#2f7d7a','#dbefee']];
+const billTypesOf = () => { const t = settingsOf().billTypes; return Array.isArray(t) && t.length ? t : DEFAULT_SETTINGS.billTypes; };
+function billChip(tp){
+  const fixed = { '電費':BILL_PALETTE[0], '水費':BILL_PALETTE[1], '其他':BILL_PALETTE[2] };
+  const types = billTypesOf(), idx = types.indexOf(tp);
+  const [fg,bg] = fixed[tp] || (idx < 0 ? BILL_PALETTE[2] : BILL_PALETTE[3 + idx % (BILL_PALETTE.length - 3)]);
+  return `<span class="type-chip" style="color:${fg};background:${bg}">${esc(tp)}</span>`;
+}
+const billTypeOptions = cur => [...billTypesOf(), ...(cur && !billTypesOf().includes(cur) ? [cur] : [])]
+  .map(tp => `<option ${cur===tp?'selected':''}>${esc(tp)}</option>`).join('');
+const BILL_LOCS = ['全棟', ...LOCATIONS];
+let billType = 'all';
+let [billFrom, billTo] = presetRange('year');
+
+function renderBills(){
+  const base = data.bills.filter(b => inRange(b.date, billFrom, billTo));
+  const list = base.filter(b => billType === 'all' || b.type === billType).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const total = list.reduce((a,b)=>a+(Number(b.amount)||0),0), paid = list.reduce((a,b)=>a+paidOf(b),0);
+  const allTypes = [...new Set([...billTypesOf(), ...data.bills.map(b => b.type).filter(Boolean)])];
+  const byType = allTypes.map(tp => [tp, base.filter(b => b.type === tp).reduce((a,b)=>a+(Number(b.amount)||0),0)]).filter(x => x[1] > 0);
+  const rows = list.map(b => {
+    const left = (Number(b.amount)||0) - paidOf(b);
+    return `
+    <tr>
+      <td>${esc(b.date)}</td><td>${billChip(b.type)}</td><td>${esc(b.location || '全棟')}</td>
+      <td>${b.from || b.to ? `${esc(b.from)} ～ ${esc(b.to)}` : '—'}</td>
+      <td class="num">${b.usage !== '' && b.usage != null ? esc(b.usage) + ' 度' : '—'}</td>
+      <td class="desc-strong">${show(b.vendor)}${b.note ? `<div class="small muted pre">${esc(b.note)}</div>` : ''}</td>
+      <td class="num">${money(b.amount)}</td>
+      <td class="num">${money(paidOf(b))}${left > 0 ? `<div class="small warn">未付 ${money(left)}</div>` : left === 0 && b.amount !== '' ? '<div class="paid-mark small">✓</div>' : ''}</td>
+      <td><button class="btn sm" data-act="editBill" data-id="${b.id}">編輯</button></td></tr>`; }).join('');
+  return `
+    <div class="toolbar">
+      <h2>帳單</h2>
+      <button class="btn primary" data-act="newBill">＋ 新增帳單</button>
+    </div>
+    <div class="filter-bar">
+      ${rangeBar('bill', billFrom, billTo, [['month','本月'],['year','今年'],['lastYear','去年'],['all','全部']])}
+      <span class="small muted" style="margin-left:8px">類別</span>
+      <select id="billType" class="tool-select"><option value="all">全部類別</option>${allTypes.map(tp => `<option ${billType===tp?'selected':''}>${esc(tp)}</option>`).join('')}</select>
+      <span class="small muted" style="margin-left:auto">類別可以到「⚙ 設定」新增或刪除</span>
+    </div>
+    <div class="sum-row four">
+      <div>帳單合計<span class="small">（帳單日期 ${rangeText(billFrom, billTo)}${billType === 'all' ? '' : '・' + esc(billType)}）</span><b>${money(total)}</b><span class="small">${list.length} 筆</span></div>
+      <div>已付<b style="color:#2f8a3a">${money(paid)}</b></div>
+      <div>未付<b class="${total-paid>0?'owe-text':''}">${money(total - paid)}</b></div>
+      <div>依類別<span class="small">（點類別可篩選）</span>
+        <span class="type-sum">${byType.length ? byType.map(([tp,v]) => `<button class="type-btn ${billType===tp?'on':''}" data-act="billTypePick" data-v="${esc(tp)}">${billChip(tp)} ${money(v)}</button>`).join('') : '—'}</span></div>
+    </div>
+    ${list.length ? `<div class="tbl-wrap panel-table"><table class="mtable maint-table">
+        <thead><tr><th>帳單日期</th><th>類別</th><th>位置</th><th>帳單期間</th><th class="num">用量</th><th>對象／電號</th><th class="num">金額</th><th class="num">已付金額</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`
+      : '<div class="empty">沒有符合的帳單，按右上角「＋ 新增帳單」開始記錄。</div>'}`;
+}
+
+function openBillForm(b){
+  const isNew = !b || !b.id;
+  b = b || { date: today(), type: billTypesOf()[0], location:'全棟' };
+  openModal(`
+    <h3>${isNew ? '新增帳單' : '編輯帳單'}</h3>
+    <div class="form" style="margin-top:12px">
+      <label>類別<select id="b_type">${billTypeOptions(b.type)}</select></label>
+      <label>位置<select id="b_location">${BILL_LOCS.map(l => `<option ${ (b.location||'全棟')===l?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>帳單期間（起）<input type="date" id="b_from" value="${esc(b.from)}"></label>
+      <label>帳單期間（迄）<input type="date" id="b_to" value="${esc(b.to)}"></label>
+      <label>帳單日期／繳費期限<input type="date" id="b_date" value="${esc(b.date || today())}"></label>
+      <label>用量（度，選填）<input type="number" min="0" id="b_usage" value="${esc(b.usage)}"></label>
+      <label>金額<input type="number" min="0" id="b_amount" value="${esc(b.amount)}"></label>
+      <label>已付金額<span class="inline-field"><input type="number" min="0" id="b_paid" value="${b.id ? esc(paidOf(b)) : ''}"><button type="button" class="btn sm" data-act="billPaidAll">全額已付</button></span></label>
+      <label class="full">對象／電號<input id="b_vendor" value="${esc(b.vendor)}" placeholder="例如：台電 電號 01-2345-6789"></label>
+      <label class="full">備註<textarea id="b_note">${esc(b.note)}</textarea></label>
+    </div>
+    <div class="small muted" style="margin-top:8px">「帳單期間」用來在報表的權責看法裡，把帳單金額依天數攤到各月；沒填期間就算在帳單日期那個月。</div>
+    <div class="form-actions">
+      ${!isNew ? `<button class="btn danger" style="margin-right:auto" data-act="deleteBill" data-id="${b.id}">刪除</button>` : ''}
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveBill" data-id="${b.id || ''}">儲存</button>
+    </div>`);
+}
+function saveBill(id){
+  const v = k => $('#b_' + k).value.trim();
+  if(!v('date')){ alert('請選擇帳單日期'); return; }
+  if(v('amount') === ''){ alert('請輸入金額'); return; }
+  if(v('from') && v('to') && v('to') < v('from')){ alert('帳單期間的迄日要在起日之後'); return; }
+  const amount = Number(v('amount')), paid = v('paid') === '' ? 0 : Number(v('paid'));
+  if(paid > amount){ if(!confirm('已付金額比金額還多，確定嗎？')) return; }
+  const rec = { type:v('type'), location:v('location'), from:v('from'), to:v('to'), date:v('date'),
+                usage: v('usage') === '' ? '' : Number(v('usage')), amount, paid, vendor:v('vendor'), note:$('#b_note').value };
+  if(id) Object.assign(data.bills.find(b => b.id === id), rec);
+  else data.bills.push({ id:'b'+Date.now(), ...rec });
+  save(); closeModal(); render();
+}
+function deleteBill(id){
+  const b = data.bills.find(x => x.id === id);
+  if(!confirm(`確定刪除「${b.date} ${b.type} ${money(b.amount)}」這張帳單？`)) return;
+  data.bills = data.bills.filter(x => x.id !== id);
+  save(); closeModal(); render();
+}
+
+// 設定分頁：帳單類別
+function addBillType(){
+  const name = $('#newBillType').value.trim();
+  if(!name){ alert('請輸入類別名稱'); return; }
+  const types = billTypesOf();
+  if(types.includes(name)){ alert('已經有這個類別了'); return; }
+  data.settings.billTypes = [...types, name]; save(); render();
+}
+function removeBillType(name){
+  const used = data.bills.filter(b => b.type === name).length;
+  if(billTypesOf().length <= 1){ alert('至少要保留一個類別'); return; }
+  if(!confirm(used ? `「${name}」已經有 ${used} 筆帳單在用。刪除類別後，這些帳單會保留原本的類別名稱，只是新增帳單時不能再選它。確定刪除？` : `確定刪除類別「${name}」？`)) return;
+  data.settings.billTypes = billTypesOf().filter(t => t !== name); save(); render();
+}
+function moveBillType(name, dir){
+  const t = [...billTypesOf()], i = t.indexOf(name), j = i + dir;
+  if(j < 0 || j >= t.length) return;
+  [t[i], t[j]] = [t[j], t[i]]; data.settings.billTypes = t; save(); render();
+}
+
+/* =========================================================
    範例資料：按 Tenant 分頁的「載入範例資料」會整個換成這組資料
    ========================================================= */
 function buildSample(){
@@ -1499,10 +2096,26 @@ function buildSample(){
     { id:'ot1', name:'每月管理員薪資', type:'管理人事', item:'管理員薪資', amount:6000, vendor:'管理員 王先生', note:'' },
     { id:'ot2', name:'591 刊登 30 天', type:'廣告', item:'591 租屋網刊登（30 天）', amount:1200, vendor:'591 租屋網', note:'' }
   ];
-  return { tenants, meters, waterMeters, payments, equipment, maintenance, maintTemplates, opex, opexTemplates };
+  const settings = { bankName:'台灣銀行（004）', bankAccount:'012-345-678901', bankHolder:'園後街房東', billTypes:['電費','水費','網路費','其他'] };
+  // 台電、自來水都是兩個月一期
+  const B = (id, type, from, to, date, usage, amount, paid, vendor, note='') => ({ id, type, location:'全棟', from, to, date, usage, amount, paid, vendor, note });
+  const bills = [
+    B('b01','電費','2026-01-01','2026-02-28','2026-03-10',420,1380,1380,'台電 電號 01-2345-6789'),
+    B('b02','電費','2026-03-01','2026-04-30','2026-05-10',720,2450,2450,'台電 電號 01-2345-6789'),
+    B('b03','電費','2026-05-01','2026-06-30','2026-07-10',1050,3990,3990,'台電 電號 01-2345-6789','夏月電價'),
+    B('b04','電費','2026-07-01','2026-08-31','2026-09-10',1450,6090,6090,'台電 電號 01-2345-6789','夏月電價'),
+    B('b05','電費','2026-09-01','2026-10-31','2026-11-10',1280,4480,0,'台電 電號 01-2345-6789','還沒繳'),
+    B('b06','水費','2026-01-01','2026-02-28','2026-03-15',14,190,190,'自來水 水號 A1234567'),
+    B('b07','水費','2026-03-01','2026-04-30','2026-05-15',22,300,300,'自來水 水號 A1234567'),
+    B('b08','水費','2026-05-01','2026-06-30','2026-07-15',36,480,480,'自來水 水號 A1234567'),
+    B('b09','水費','2026-07-01','2026-08-31','2026-09-15',48,650,650,'自來水 水號 A1234567'),
+    B('b10','水費','2026-09-01','2026-10-31','2026-11-15',46,620,620,'自來水 水號 A1234567'),
+    { id:'b11', type:'網路費', location:'全棟', from:'2026-11-01', to:'2026-11-30', date:'2026-11-20', usage:'', amount:1299, paid:1299, vendor:'中華電信 光世代', note:'公共 Wi-Fi' }
+  ];
+  return { tenants, meters, waterMeters, payments, equipment, maintenance, maintTemplates, opex, opexTemplates, settings, msgRead:{}, bills };
 }
 function loadSample(){
-  if(!confirm('載入範例資料會「取代」目前所有資料（房客、抄表、收款、設備、維護整修、管銷），確定嗎？')) return;
+  if(!confirm('載入範例資料會「取代」目前所有資料（房客、抄表、收款、設備、維護整修、管銷、帳單），確定嗎？')) return;
   data = buildSample(); save(); currentPage = 'account'; render();
 }
 
@@ -1534,6 +2147,18 @@ const ACTIONS = {
   maintRange:   el => { [maintFrom, maintTo] = presetRange(el.dataset.v); render(); },
   equipRange:   el => { [equipFrom, equipTo] = presetRange(el.dataset.v); render(); },
   maintTypePick:el => { maintType = maintType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  rptRange:     el => { [rptFrom, rptTo] = presetRange(el.dataset.v); render(); },
+  rptBasis:     el => { rptBasis = el.dataset.v; render(); },
+  billRange:    el => { [billFrom, billTo] = presetRange(el.dataset.v); render(); },
+  billTypePick: el => { billType = billType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  newBill:      () => openBillForm(),
+  editBill:     el => openBillForm(data.bills.find(b => b.id === el.dataset.id)),
+  saveBill:     el => saveBill(el.dataset.id),
+  deleteBill:   el => deleteBill(el.dataset.id),
+  billPaidAll:  () => { $('#b_paid').value = $('#b_amount').value; },
+  addBillType:  () => addBillType(),
+  removeBillType: el => removeBillType(el.dataset.v),
+  moveBillType: el => moveBillType(el.dataset.v, Number(el.dataset.dir)),
   opexRange:    el => { [opexFrom, opexTo] = presetRange(el.dataset.v); render(); },
   opexTypePick: el => { opexType = opexType === el.dataset.v ? 'all' : el.dataset.v; render(); },
   newOpex:      () => openOpexForm(),
@@ -1547,6 +2172,11 @@ const ACTIONS = {
   editOpexTemplate:   el => openOpexTemplateForm(data.opexTemplates.find(t => t.id === el.dataset.id)),
   saveOpexTemplate:   el => saveOpexTemplate(el.dataset.id),
   deleteOpexTemplate: el => deleteOpexTemplate(el.dataset.id),
+  openMessage:  el => openMessage(el.dataset.id),
+  msgKind:      el => openMessage(el.dataset.id, el.dataset.v),
+  copyMsg:      () => copyMsg(),
+  insertPh:     el => insertPlaceholder(el.dataset.v),
+  resetTemplates: () => { if(!confirm('把兩段訊息恢復成預設內容？')) return; data.settings.tplUpcoming = DEFAULT_SETTINGS.tplUpcoming; data.settings.tplOverdue = DEFAULT_SETTINGS.tplOverdue; save(); render(); },
   useOpexTemplate:    el => { openOpexForm(); $('#o_template').value = el.dataset.id; applyOpexTemplate(el.dataset.id); },
   paidAll:      () => { $('#m_paid').value = $('#m_amount').value; },
   saveAsTemplate: () => saveAsTemplate(),
@@ -1600,7 +2230,13 @@ document.addEventListener('change', e => {
   if(el.id === 'opexFrom'){ opexFrom = el.value; render(); return; }
   if(el.id === 'opexTo'){ opexTo = el.value; render(); return; }
   if(el.id === 'opexType'){ opexType = el.value; render(); return; }
+  if(el.id === 'rptFrom'){ rptFrom = el.value; render(); return; }
+  if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }
+  if(el.id === 'billTo'){ billTo = el.value; render(); return; }
+  if(el.id === 'billType'){ billType = el.value; render(); return; }
+  if(el.id === 'rptTo'){ rptTo = el.value; render(); return; }
   if(el.id === 'o_template'){ applyOpexTemplate(el.value); return; }
+  if(el.dataset.set){ saveSetting(el); render(); return; }
   if(el.id === 'equipFrom'){ equipFrom = el.value; render(); return; }
   if(el.id === 'equipTo'){ equipTo = el.value; render(); return; }
   if(el.id === 'm_location'){ $('#m_equip').innerHTML = equipOptions(el.value, ''); return; }
@@ -1611,7 +2247,10 @@ document.addEventListener('change', e => {
   }
 });
 // 在抄表度數欄按 Enter 也可以新增
+document.addEventListener('input', e => { if(e.target.dataset && e.target.dataset.set && e.target.tagName === 'TEXTAREA') saveSetting(e.target); });
+document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('tpl-area')) lastTplArea = e.target; });
 document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.id === 'newBillType'){ addBillType(); return; }
   if(e.key === 'Enter' && e.target.id && e.target.id.startsWith('mv_')) addReading(e.target.dataset.kind, e.target.dataset.meter);
 });
 
