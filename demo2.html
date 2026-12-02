@@ -1,0 +1,1621 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>園後街套房管理 Demo2</title>
+<style>
+:root{
+  --bg:#f4eee4;                       /* 背景（指定） */
+  --panel:#fffdf9;                    /* 卡片、視窗 */
+  --panel-soft:#faf6ef;               /* 空房、輸入框底色 */
+  --ink:#2f2a25; --muted:#857b6f;     /* 文字 */
+  --line:#e6ddd0; --line-strong:#d6cab8;
+  --header:#e8dcc9;                   /* 上方標題列：暖沙色 */
+  --accent:#a9583a;                   /* 主色：赤陶色 */
+  --accent-hover:#93492f;
+  --accent-soft:#f3e3d9;
+  --bad:#b23b2e;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+button,input,select,textarea{font:inherit}
+
+/* ---------- 版面 ---------- */
+header{background:var(--header);color:var(--ink);border-bottom:1px solid var(--line-strong);padding:0 24px;display:flex;align-items:center;gap:24px;position:sticky;top:0;z-index:5}
+header .brand{font-weight:700;padding:16px 0}
+.tabs{display:flex;gap:4px}
+.version{margin-left:auto;font-size:12px;color:var(--muted);background:var(--panel);border:1px solid var(--line-strong);border-radius:20px;padding:2px 10px}
+.tabs a{color:#7d7163;padding:16px 18px;cursor:pointer;border-bottom:3px solid transparent}
+.tabs a:hover{color:var(--ink)}
+.tabs a.active{color:var(--accent);font-weight:600;border-bottom-color:var(--accent)}
+main{padding:24px;max-width:1200px;margin:0 auto}
+.toolbar{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.toolbar h2{margin:0;font-size:20px;flex:1}
+.muted{color:var(--muted)} .small{font-size:13px}
+
+/* ---------- 按鈕 ---------- */
+.btn{border:1px solid var(--line-strong);background:var(--panel);color:var(--ink);border-radius:7px;padding:7px 14px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.btn.primary:hover{background:var(--accent-hover);border-color:var(--accent-hover);color:#fff}
+.btn.danger{color:var(--bad)}
+.btn.sm{padding:4px 10px;font-size:13px}
+
+/* ---------- Room：房間容器 ---------- */
+.room-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:16px}
+.room{background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 2px rgba(60,45,30,.04);border-radius:12px;padding:14px}
+.room-title{font-size:18px;font-weight:700;margin-bottom:10px}
+.room-box{border:1.5px dashed var(--line-strong);background:var(--panel-soft);border-radius:10px;min-height:120px;display:flex;flex-direction:column;gap:10px;align-items:center;justify-content:center;color:var(--muted);font-size:14px;padding:12px}
+.room-box.filled{border:1px solid #e3cbbd;background:var(--accent-soft);color:var(--ink);align-items:stretch;justify-content:flex-start}
+.room-box.filled .btn{align-self:flex-start}
+.rt-name{font-weight:700;font-size:15px}
+.rt-dl{grid-template-columns:44px 1fr;font-size:13px;gap:3px 6px}
+.rt-dl dd{white-space:nowrap}
+.room-title{display:flex;justify-content:space-between;align-items:center}
+.chip{font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--panel-soft);color:var(--muted);border:1px solid var(--line)}
+.chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.util{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:13px}
+.util-h{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:700;margin-bottom:3px}
+.util-h .small{font-weight:400;font-size:12px}
+.pick-list{display:flex;flex-direction:column;gap:8px}
+.pick{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;border:1px solid var(--line-strong);background:#fff;border-radius:8px;padding:10px 14px;cursor:pointer}
+.pick:hover{border-color:var(--accent);background:var(--accent-soft)}
+
+/* ---------- Tenant：人的卡片 ---------- */
+.person-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.person{background:var(--panel);border:1px solid var(--line);box-shadow:0 1px 2px rgba(60,45,30,.04);border-radius:12px;padding:16px;display:flex;flex-direction:column}
+.person-name{font-size:18px;font-weight:700;margin-bottom:10px}
+.section{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:5px;margin:12px 0 6px}
+dl{display:grid;grid-template-columns:110px 1fr;gap:5px 10px;margin:0;font-size:14px}
+dt{color:var(--muted)} dd{margin:0}
+.person-actions{display:flex;gap:8px;margin-top:14px}
+.meter-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:16px}
+.meter{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;box-shadow:0 1px 2px rgba(60,45,30,.04)}
+.meter-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:12px}
+.meter-form{gap:10px 12px}
+.mtable{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+.mtable th,.mtable td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}
+.mtable th{color:var(--muted);font-weight:600}
+.mtable .num{text-align:right;font-variant-numeric:tabular-nums}
+.latest-label{font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--accent);border-bottom:1px solid var(--line);padding-bottom:5px;margin-top:14px}
+.latest-label + .mtable{margin-top:2px}
+.btn:disabled{opacity:.45;cursor:default;border-color:var(--line);color:var(--muted)}
+.period{font-size:11px;color:var(--muted);white-space:nowrap}
+.modal-box.wide{max-width:860px}
+.sum-row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.sum-row div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--muted)}
+.sum-row b{display:block;font-size:20px;color:var(--ink);margin-top:2px;font-variant-numeric:tabular-nums}
+.owe-text{color:var(--bad)!important}
+.chip.owe{background:#f7dcd6;color:var(--bad);border-color:#efc4bb}
+.chip.ok{background:#e4efe2;color:#3d6b3a;border-color:#cfe0cb}
+.form.pay-form{grid-template-columns:repeat(4,minmax(0,1fr))}
+.tbl-wrap{overflow-x:auto}
+.mtable td.desc{white-space:normal;font-size:12px;color:var(--muted)}
+.mtable tr.future td{color:var(--muted)}
+.mtable td,.mtable th{white-space:nowrap}
+.paid-mark{color:#2f8a3a;font-weight:700;font-size:15px}
+.part-mark{font-size:11px;color:#b26a00;background:#fdf0dc;border-radius:4px;padding:1px 6px}
+.mtable td.mark-cell{padding-left:2px;width:1%}
+.mtable.items td{border-bottom:none;padding-top:5px;padding-bottom:5px}
+.mtable.items tr.grp-first td{border-top:1px solid var(--line);padding-top:9px}
+.sum-row.four{grid-template-columns:repeat(4,1fr)}
+.month-pick{display:flex;align-items:center;gap:6px}
+.month-pick input{border:1px solid var(--line-strong);border-radius:7px;padding:5px 8px;background:#fff;color:var(--ink);font:inherit}
+.chip.part{background:#fdf0dc;color:#b26a00;border-color:#f3dcb4}
+.mtable.month-items td{padding:4px 6px;border-bottom:none}
+.mtable.month-items tfoot td{border-top:1px solid var(--line);font-weight:700;padding-top:6px}
+.arrears{margin-top:8px;font-size:13px;color:var(--bad);background:#fbe9e5;border-radius:6px;padding:5px 9px}
+.hint-box{margin-top:12px;font-size:13px;color:#7a5a1e;background:#fdf3e1;border:1px solid #f1dfba;border-radius:8px;padding:8px 12px}
+.rate-block{margin-bottom:12px}
+.rate-block .mtable{margin-top:4px;table-layout:fixed}
+.rate-block .mtable td:nth-child(1){width:55%}
+.rate-block .mtable td:nth-child(3){width:80px}
+.form.rate-form{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tool-select{border:1px solid var(--line-strong);border-radius:7px;padding:6px 8px;background:#fff;color:var(--ink);font:inherit}
+.check{display:flex;align-items:center;gap:5px;cursor:pointer}
+.eq-list{border-top:1px solid var(--line)}
+.eq-item{padding:10px 2px;border-bottom:1px solid var(--line);font-size:14px}
+.eq-item.scrapped{opacity:.7;background:var(--panel-soft);padding-left:8px;padding-right:8px}
+.eq-top{display:flex;justify-content:space-between;gap:10px}
+.eq-price{font-variant-numeric:tabular-nums}
+.eq-act{display:flex;gap:6px;margin-top:6px}
+.panel-table{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:4px 14px}
+.maint-table td{vertical-align:top}
+.maint-table td.desc-strong{white-space:normal;min-width:220px}
+.type-chip{font-size:12px;font-weight:600;background:var(--accent-soft);color:var(--accent);border-radius:4px;padding:1px 7px;white-space:nowrap}
+.type-sum{display:block;font-size:13px;color:var(--ink);margin-top:4px;line-height:1.6}
+.pre{white-space:pre-wrap}
+.inline-field{display:flex;gap:6px}
+.inline-field input{flex:1}
+.tpl-pick{display:flex;align-items:center;gap:8px;margin-top:10px;background:var(--accent-soft);border-radius:8px;padding:8px 12px}
+.tpl-item{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.tpl-act{display:flex;gap:6px;flex-shrink:0}
+.sum-row label.sum-toggle{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:13px;color:var(--muted);cursor:pointer;display:block}
+.sum-row label.sum-toggle:hover{border-color:var(--accent)}
+.sum-toggle b{display:block;font-size:20px;color:var(--ink);margin:2px 0 4px;font-variant-numeric:tabular-nums}
+.sum-toggle .small{display:flex;align-items:center;gap:5px;color:var(--ink)}
+.filter-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-bottom:12px}
+.filter-bar input[type=date]{border:1px solid var(--line-strong);border-radius:7px;padding:5px 8px;background:#fff;color:var(--ink);font:inherit;font-size:14px}
+.seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:7px;overflow:hidden;margin-left:4px}
+.seg button{border:none;background:#fff;padding:5px 11px;cursor:pointer;font-size:13px;color:var(--ink);border-left:1px solid var(--line)}
+.seg button:first-child{border-left:none}
+.seg button.on{background:var(--accent);color:#fff}
+.sum-row .small{font-size:12px;color:var(--muted)}
+.sum-hl{border-color:var(--accent)!important}
+.type-sum{display:flex!important;flex-wrap:wrap;gap:4px 6px;margin-top:6px}
+.type-btn{border:1px solid transparent;background:none;padding:2px 4px;border-radius:6px;cursor:pointer;font-size:13px;color:var(--ink)}
+.type-btn:hover{border-color:var(--line-strong)}
+.type-btn.on{border-color:var(--accent);background:#fff}
+.warn{color:var(--bad);font-size:12px}
+.person.archived{background:var(--panel-soft)}
+.tag{display:inline-block;font-size:12px;font-weight:400;color:var(--muted);background:var(--accent-soft);border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:middle}
+.empty{background:var(--panel-soft);border-color:var(--line-strong)!important;border:2px dashed var(--line);border-radius:12px;padding:40px;text-align:center;color:var(--muted)}
+
+/* ---------- 表單視窗 ---------- */
+.modal{position:fixed;inset:0;background:rgba(47,42,37,.45);display:flex;align-items:flex-start;justify-content:center;padding:40px 16px;overflow-y:auto;z-index:50}
+.modal.hidden{display:none}
+.modal-box{background:var(--panel);box-shadow:0 20px 50px rgba(47,42,37,.25);border-radius:12px;width:100%;max-width:640px;padding:22px 24px}
+.modal-box h3{margin:0 0 6px;font-size:18px}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 14px}
+.form label{display:flex;flex-direction:column;gap:5px;font-size:13px;color:var(--muted)}
+.form label.full{grid-column:1/-1}
+.form input,.form select,.form textarea{width:100%;min-width:0;border:1px solid var(--line-strong);background:#fff;border-radius:7px;padding:8px 10px;color:var(--ink)}
+.form input:focus,.form select:focus,.form textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.form textarea{min-height:60px;resize:vertical}
+.req{color:var(--bad)}
+.form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:20px}
+
+@media (max-width:600px){
+  header{flex-wrap:wrap;gap:0 12px;padding:0 16px}
+  .form,.form.pay-form,.form.rate-form{grid-template-columns:1fr}
+  .sum-row,.sum-row.four{grid-template-columns:1fr 1fr}
+  dl{grid-template-columns:95px 1fr}
+  main{padding:16px}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">園後街套房管理</div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="version" id="version"></div>
+</header>
+<main id="view"></main>
+<div class="modal hidden" id="modal"><div class="modal-box" id="modalBox"></div></div>
+
+<script>
+/* =========================================================
+   1. 基本設定
+   ========================================================= */
+const STORAGE_KEY = 'suiteDemo2';
+
+// 版本號：每次修改程式就 +1
+const APP_VERSION = 22;
+
+// 房間清單（固定）
+const ROOMS = ['101','102','103','201','202','203','301','302','303','車庫'];
+
+// 選項
+const PAY_CYCLE = { month:'月繳', quarter:'季繳', year:'年繳' };
+const UTIL_MODE = { monthly:'每月 5 號收款', withRent:'跟房租一起收' };
+
+/* =========================================================
+   2. 資料（存在瀏覽器 localStorage）
+   ========================================================= */
+let data = load();
+
+function load(){
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if(saved){ const d = JSON.parse(saved); d.meters = d.meters || {}; d.waterMeters = d.waterMeters || {}; d.payments = d.payments || []; d.equipment = d.equipment || []; d.maintenance = d.maintenance || []; d.maintTemplates = d.maintTemplates || []; d.opex = d.opex || []; d.opexTemplates = d.opexTemplates || []; return d; }
+  }catch(e){}
+  return { tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [], opex: [], opexTemplates: [] };
+}
+function save(){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
+}
+
+/* =========================================================
+   3. 小工具
+   ========================================================= */
+const $ = sel => document.querySelector(sel);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => (n === '' || n == null) ? '—' : '$' + Number(n).toLocaleString();
+const show = v => (v === '' || v == null) ? '—' : esc(v);
+
+/* =========================================================
+   4. 分頁
+   ========================================================= */
+const PAGES = {
+  room:   { title:'Room',   render: renderRoom },
+  tenant: { title:'Tenant', render: renderTenant },
+  meter:  { title:'電表',   render: () => renderMeterPage('elec') },
+  water:  { title:'水費',   render: () => renderMeterPage('water') },
+  account:{ title:'帳款',   render: renderAccount },
+  equip:  { title:'設備',   render: renderEquip },
+  maint:  { title:'維護整修', render: renderMaint },
+  opex:   { title:'管銷',   render: renderOpex }
+};
+let currentPage = 'room';
+
+function render(){
+  $('#tabs').innerHTML = Object.entries(PAGES).map(([key, p]) =>
+    `<a data-act="go" data-page="${key}" class="${key===currentPage?'active':''}">${p.title}</a>`
+  ).join('');
+  $('#view').innerHTML = PAGES[currentPage].render();
+}
+
+/* =========================================================
+   5. Room 分頁：房間容器
+   ========================================================= */
+// 目前住在某房間的房客（沒有就回傳 null）
+const tenantInRoom = no => data.tenants.find(t => !t.archived && t.roomId === no) || null;
+
+// 單價（可調整）：
+//   t.elecRate / t.waterRate = 起租時的單價
+//   t.rateChanges = [{ kind:'elec'|'water', from:'生效日', rate:新單價 }]
+//   計算某次抄表時，用「抄表日」當天有效的單價
+function rateAt(t, kind, date){
+  let rate = kind === 'elec' ? t.elecRate : t.waterRate;
+  (t.rateChanges || []).filter(c => c.kind === kind && c.from <= date)
+    .sort((a,b) => a.from < b.from ? -1 : 1).forEach(c => { rate = c.rate; });
+  return rate;
+}
+const rateChangesOf = (t, kind) => (t.rateChanges || []).filter(c => c.kind === kind).sort((a,b) => a.from < b.from ? -1 : 1);
+
+// 這一段抄表期間能不能向房客收費：
+//   期間的「起算日」必須在入住日當天或之後（空房期間表也會走，不能算到新房客頭上）
+//   所以新房客入住當天最好抄一次表，當作他的起算度數
+function chargeableFor(t, r){
+  if(!r.fromDate) return false;                                  // 沒有起算日，無法判斷
+  if(t.startDate && r.fromDate < t.startDate) return false;      // 起算日在入住前 → 不收
+  if(t.endDate && r.fromDate > t.endDate) return false;          // 退租後才開始的期間 → 不收
+  return true;
+}
+
+// 房間卡片裡的電費／水費小區塊：最新抄表＋本期用量＋金額（有房客才知道單價）
+function roomUtility(kind, no, t){
+  const K = METER_KINDS[kind], rows = meterRows(meterOf(kind, no)), last = rows[rows.length-1];
+  const rate = t && last ? rateAt(t, kind, last.date) : '';
+  const name = kind === 'elec' ? '電費' : '水費';
+  if(!last) return `<div class="util"><div class="util-h">${K.icon} ${name}</div><div class="small muted">尚無抄表紀錄</div></div>`;
+  const usage = last.usage;
+  const before = t && usage != null && usage >= 0 && !chargeableFor(t, last);   // 這段期間包含入住前
+  const fee = (!before && usage != null && usage >= 0 && rate !== '' && rate != null) ? Math.round(usage * rate) : null;
+  return `<div class="util">
+    <div class="util-h">${K.icon} ${name}<span class="small muted">最新抄表 ${esc(last.date)}・${last.value} 度</span></div>
+    <div class="util-b">
+      ${usage == null ? '<span class="muted">本期用量：—（沒有初始度數或上一筆）</span>'
+        : usage < 0 ? '<span class="warn">度數比上次小，請確認</span>'
+        : `<div class="small muted">本期 ${periodText(last)}</div>
+           ${K.usageName} <b>${usage} 度</b>${before ? '<div class="small" style="color:#b26a00">此期間從入住前開始，不向房客收費（請在入住日抄表作為起算）</div>'
+             : fee != null ? ` × $${rate} ＝ <b>${money(fee)}</b>` : t ? '<span class="muted small">（房客未設單價）</span>' : ''}`}
+    </div></div>`;
+}
+
+function renderRoom(){
+  const cards = ROOMS.map(no => {
+    const t = tenantInRoom(no);
+    const box = t ? `
+      <div class="room-box filled">
+        <div class="rt-name">👤 ${esc(t.name)} <span class="small muted">${esc(t.phone)}</span></div>
+        <dl class="rt-dl">
+          <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}</dd>
+          <dt>月租金</dt><dd>${money(t.rent)}・${PAY_CYCLE[t.payCycle] || '—'}</dd>
+        </dl>
+        <button class="btn sm danger" data-act="removeFromRoom" data-room="${no}">移出房客</button>
+      </div>`
+    : `<div class="room-box">
+        <div>空房</div>
+        <button class="btn sm primary" data-act="pickTenant" data-room="${no}">＋ 放入房客</button>
+      </div>`;
+    return `
+    <div class="room">
+      <div class="room-title">${no === '車庫' ? '🚗 車庫' : '🚪 ' + no}
+        <span class="chip ${t ? 'on' : ''}">${t ? '出租中' : '空房'}</span></div>
+      ${box}
+      ${roomUtility('elec', no, t)}
+      ${roomUtility('water', no, t)}
+    </div>`;
+  }).join('');
+  const used = ROOMS.filter(tenantInRoom).length;
+  return `
+    <div class="toolbar"><h2>Room</h2><span class="muted small">出租中 ${used} / ${ROOMS.length} 間</span></div>
+    <div class="room-grid">${cards}</div>`;
+}
+
+// 選擇要放入房間的房客（只列出還沒有房間的目前房客）
+function openPickTenant(no){
+  const free = data.tenants.filter(t => !t.archived && !t.roomId);
+  openModal(`
+    <h3>放入房客・${no}</h3>
+    ${free.length ? `
+      <div class="small muted" style="margin-bottom:10px">以下是還沒有房間的房客：</div>
+      <div class="pick-list">${free.map(t => `
+        <button class="pick" data-act="putInRoom" data-room="${no}" data-id="${t.id}">
+          <b>👤 ${esc(t.name)}</b><span class="small muted">${esc(t.phone)}　月租 ${money(t.rent)}</span>
+        </button>`).join('')}</div>`
+    : `<div class="muted" style="padding:16px 0">沒有可以放入的房客。請先到「Tenant」新增房客（已經在其他房間的房客不會出現在這裡）。</div>`}
+    <div class="form-actions"><button class="btn" data-act="closeModal">取消</button></div>`);
+}
+function putInRoom(no, id){
+  data.tenants.find(t => t.id === id).roomId = no;
+  save(); closeModal(); render();
+}
+function removeFromRoom(no){
+  const t = tenantInRoom(no);
+  if(!confirm(`確定要把「${t.name}」移出 ${no} 嗎？\n（房客資料會保留在 Tenant 分頁）`)) return;
+  t.roomId = '';
+  save(); render();
+}
+
+/* =========================================================
+   6. Tenant 分頁：人
+   ========================================================= */
+let tenantView = 'current';   // 'current' 目前房客 ／ 'history' 歷史房客
+
+// 一個人的卡片（目前房客、歷史房客共用）
+function personCard(t){
+  return `
+    <div class="person ${t.archived ? 'archived' : ''}">
+      <div class="person-name">👤 ${esc(t.name)}
+        ${t.archived ? `<span class="tag">${esc(t.archivedAt)} 移至歷史</span>`
+                     : `<span class="tag">${t.roomId ? '🚪 ' + esc(t.roomId) : '尚未入住房間'}</span>`}</div>
+
+      <div class="section">房客資料</div>
+      <dl>
+        <dt>電話</dt><dd>${show(t.phone)}</dd>
+        <dt>緊急聯絡人</dt><dd>${show(t.emergencyName)}</dd>
+        <dt>緊急聯絡電話</dt><dd>${show(t.emergencyPhone)}</dd>
+        <dt>同住人</dt><dd>${show(t.roommateName)}</dd>
+        <dt>同住人電話</dt><dd>${show(t.roommatePhone)}</dd>
+        <dt>常用匯款銀行</dt><dd>${show(t.bankName)}</dd>
+        <dt>常用匯款帳號</dt><dd>${show(t.bankAccount)}</dd>
+        <dt>備註</dt><dd>${show(t.note)}</dd>
+      </dl>
+
+      <div class="section">租約資料</div>
+      <dl>
+        <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}</dd>
+        <dt>月租金</dt><dd>${money(t.rent)}</dd>
+        <dt>繳費週期</dt><dd>${PAY_CYCLE[t.payCycle] || '—'}</dd>
+        <dt>電費</dt><dd>${rateDisplay(t, 'elec')}</dd>
+        <dt>水費</dt><dd>${rateDisplay(t, 'water')}</dd>
+        <dt>水電費收款</dt><dd>${UTIL_MODE[t.utilMode] || '—'}</dd>
+        <dt>押金</dt><dd>${money(t.deposit)}</dd>
+      </dl>
+
+      <div class="person-actions">
+        ${t.archived
+          ? `<button class="btn sm" data-act="restoreTenant" data-id="${t.id}">移回目前房客</button>`
+          : `<button class="btn sm" data-act="editTenant" data-id="${t.id}">編輯</button>
+             <button class="btn sm" data-act="openRates" data-id="${t.id}">調整單價</button>`}
+        <button class="btn sm danger" data-act="deleteTenant" data-id="${t.id}">刪除</button>
+      </div>
+    </div>`;
+}
+
+// 卡片上的單價：目前單價；有調整過就註明生效日和原價
+function rateDisplay(t, kind){
+  const now = rateAt(t, kind, today()), ch = rateChangesOf(t, kind), last = ch.filter(c => c.from <= today()).pop();
+  const next = ch.find(c => c.from > today());
+  return `每度 ${money(now)}`
+    + (last ? `<span class="small muted">（${esc(last.from)} 起調整）</span>` : '')
+    + (next ? `<div class="small" style="color:#b26a00">${esc(next.from)} 起改為每度 ${money(next.rate)}</div>` : '');
+}
+
+function renderTenant(){
+  const current = data.tenants.filter(t => !t.archived);
+  const history = data.tenants.filter(t => t.archived).sort((a,b) => (b.archivedAt||'').localeCompare(a.archivedAt||''));
+
+  // 歷史房客畫面
+  if(tenantView === 'history'){
+    return `
+      <div class="toolbar">
+        <button class="btn" data-act="tenantView" data-v="current">← 返回</button>
+        <h2>歷史房客</h2><span class="muted small">共 ${history.length} 人</span>
+      </div>
+      ${history.length ? `<div class="person-grid">${history.map(personCard).join('')}</div>`
+                       : `<div class="empty">目前沒有歷史房客。在房客的「編輯」畫面按「移至歷史房客」，就會移到這裡。</div>`}`;
+  }
+
+  // 目前房客畫面
+  return `
+    <div class="toolbar">
+      <h2>Tenant</h2><span class="muted small">共 ${current.length} 人</span>
+      <button class="btn" data-act="loadSample">載入範例資料</button>
+      <button class="btn" data-act="tenantView" data-v="history">📁 歷史房客（${history.length}）</button>
+      <button class="btn primary" data-act="newTenant">＋ 新增房客</button>
+    </div>
+    ${current.length ? `<div class="person-grid">${current.map(personCard).join('')}</div>`
+                     : `<div class="empty">還沒有房客，按右上角「＋ 新增房客」開始建立。</div>`}`;
+}
+
+/* ---------- 新增／編輯 房客表單 ---------- */
+function openTenantForm(t){
+  t = t || {};
+  const opt = (obj, val) => Object.entries(obj).map(([k,v]) =>
+    `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('');
+
+  openModal(`
+    <h3>${t.id ? '編輯房客' : '新增房客'}</h3>
+
+    <div class="section">房客資料</div>
+    <div class="form">
+      <label><span>姓名 <span class="req">*</span></span><input id="f_name" value="${esc(t.name)}"></label>
+      <label>電話<input id="f_phone" type="tel" value="${esc(t.phone)}"></label>
+      <label>緊急聯絡人<input id="f_emergencyName" value="${esc(t.emergencyName)}"></label>
+      <label>緊急聯絡人電話<input id="f_emergencyPhone" type="tel" value="${esc(t.emergencyPhone)}"></label>
+      <label>同住人姓名<input id="f_roommateName" value="${esc(t.roommateName)}"></label>
+      <label>同住人電話<input id="f_roommatePhone" type="tel" value="${esc(t.roommatePhone)}"></label>
+      <label>常用匯款銀行<input id="f_bankName" value="${esc(t.bankName)}" placeholder="例如：台灣銀行"></label>
+      <label>常用匯款帳號<input id="f_bankAccount" inputmode="numeric" value="${esc(t.bankAccount)}"></label>
+      <label class="full">備註<textarea id="f_note">${esc(t.note)}</textarea></label>
+    </div>
+
+    <div class="section">租約資料</div>
+    <div class="form">
+      <label>起租日<input id="f_startDate" type="date" value="${esc(t.startDate)}"></label>
+      <label>到期日<input id="f_endDate" type="date" value="${esc(t.endDate)}"></label>
+      <label>月租金<input id="f_rent" type="number" min="0" value="${esc(t.rent)}"></label>
+      <label>繳費週期<select id="f_payCycle">${opt(PAY_CYCLE, t.payCycle || 'month')}</select></label>
+      <label>電費（一度幾元，起租時）<input id="f_elecRate" type="number" min="0" step="0.1" value="${esc(t.elecRate)}"></label>
+      <label>水費（一度幾元，起租時）<input id="f_waterRate" type="number" min="0" step="0.1" value="${esc(t.waterRate)}"></label>
+      <label>水電費收費方式<select id="f_utilMode">${opt(UTIL_MODE, t.utilMode || 'monthly')}</select></label>
+      <label>押金金額<input id="f_deposit" type="number" min="0" value="${esc(t.deposit)}"></label>
+    </div>
+
+    <div class="form-actions">
+      ${t.id ? `<button class="btn danger" style="margin-right:auto" data-act="archiveTenant" data-id="${t.id}">移至歷史房客</button>` : ''}
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveTenant" data-id="${t.id || ''}">儲存</button>
+    </div>`);
+}
+
+function saveTenant(id){
+  const v = key => $('#f_' + key).value.trim();
+  const num = key => v(key) === '' ? '' : Number(v(key));
+
+  if(!v('name')){ alert('請輸入姓名'); return; }
+  if(v('startDate') && v('endDate') && v('endDate') <= v('startDate')){ alert('到期日要晚於起租日'); return; }
+
+  const record = {
+    // 房客資料
+    name: v('name'), phone: v('phone'),
+    emergencyName: v('emergencyName'), emergencyPhone: v('emergencyPhone'),
+    roommateName: v('roommateName'), roommatePhone: v('roommatePhone'),
+    bankName: v('bankName'), bankAccount: v('bankAccount'),
+    note: v('note'),
+    // 租約資料
+    startDate: v('startDate'), endDate: v('endDate'),
+    rent: num('rent'), payCycle: v('payCycle'),
+    elecRate: num('elecRate'), waterRate: num('waterRate'),
+    utilMode: v('utilMode'), deposit: num('deposit')
+  };
+
+  if(id){
+    Object.assign(data.tenants.find(t => t.id === id), record);
+  }else{
+    data.tenants.push({ id: 't' + Date.now(), ...record });
+  }
+  save(); closeModal(); render();
+}
+
+// ---------- 調整單價 ----------
+function openRates(id){
+  const t = data.tenants.find(x => x.id === id);
+  const table = kind => {
+    const name = kind === 'elec' ? '⚡ 電費' : '💧 水費', base = kind === 'elec' ? t.elecRate : t.waterRate;
+    const rows = rateChangesOf(t, kind).map(c => `
+      <tr><td>${esc(c.from)} 起</td><td class="num">每度 ${money(c.rate)}</td>
+        <td><button class="btn sm danger" data-act="deleteRate" data-id="${t.id}" data-cid="${c.id}">刪除</button></td></tr>`).join('');
+    return `<div class="rate-block"><div class="util-h">${name}</div>
+      <table class="mtable"><tbody>
+        <tr><td>${esc(t.startDate || '起租時')}${t.startDate ? ' 起（起租）' : ''}</td><td class="num">每度 ${money(base)}</td><td></td></tr>${rows}
+      </tbody></table></div>`;
+  };
+  openModal(`
+    <h3>調整單價・${esc(t.name)}</h3>
+    <div class="small muted" style="margin-bottom:10px">每次抄表會用「抄表日」當天有效的單價計算，已經算過的舊帳不會變。</div>
+    ${table('elec')}${table('water')}
+    <div class="section">新增調整</div>
+    <div class="form rate-form">
+      <label>項目<select id="r_kind"><option value="elec">電費</option><option value="water">水費</option></select></label>
+      <label>生效日<input type="date" id="r_from" value="${today()}"></label>
+      <label>新單價（一度幾元）<input type="number" min="0" step="0.1" id="r_rate"></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">關閉</button>
+      <button class="btn primary" data-act="addRate" data-id="${t.id}">＋ 新增調整</button>
+    </div>`);
+}
+function addRate(id){
+  const t = data.tenants.find(x => x.id === id);
+  const kind = $('#r_kind').value, from = $('#r_from').value, rate = $('#r_rate').value;
+  if(!from){ alert('請選擇生效日'); return; }
+  if(rate === ''){ alert('請輸入新單價'); return; }
+  if(t.startDate && from <= t.startDate){ alert('生效日要在起租日之後。起租時的單價請直接在「編輯」修改。'); return; }
+  t.rateChanges = t.rateChanges || [];
+  if(t.rateChanges.some(c => c.kind === kind && c.from === from)){ alert('這一天已經有同項目的調整了'); return; }
+  t.rateChanges.push({ id:'c'+Date.now(), kind, from, rate:Number(rate) });
+  save(); render(); openRates(id);
+}
+function deleteRate(id, cid){
+  const t = data.tenants.find(x => x.id === id), c = t.rateChanges.find(x => x.id === cid);
+  if(!confirm(`確定刪除「${c.from} 起每度 ${money(c.rate)}」這筆調整？`)) return;
+  t.rateChanges = t.rateChanges.filter(x => x.id !== cid);
+  save(); render(); openRates(id);
+}
+
+function archiveTenant(id){
+  const t = data.tenants.find(x => x.id === id);
+  if(!confirm(`確定要把「${t.name}」移至歷史房客嗎？
+（資料會保留，之後可以在「歷史房客」查看或移回）`)) return;
+  t.archived = true; t.archivedAt = today(); t.roomId = '';   // 移至歷史時一併移出房間
+  save(); closeModal(); render();
+}
+function restoreTenant(id){
+  const t = data.tenants.find(x => x.id === id);
+  if(!confirm(`確定要把「${t.name}」移回目前房客嗎？`)) return;
+  t.archived = false; delete t.archivedAt;
+  save(); render();
+}
+
+function deleteTenant(id){
+  const t = data.tenants.find(x => x.id === id);
+  if(!confirm(`確定要刪除「${t.name}」嗎？`)) return;
+  data.tenants = data.tenants.filter(x => x.id !== id);
+  save(); render();
+}
+
+/* =========================================================
+   7. 電表／水表分頁（共用同一套程式）
+      每個表記錄「初始度數」和「抄表紀錄」
+   ========================================================= */
+// 兩種表的設定：清單、資料存放位置、圖示、用量名稱
+const METER_KINDS = {
+  elec:  { title:'電表', page:'電表', store:'meters',      list:[...ROOMS, '公共用電'], icon:'⚡', usageName:'用電',
+           label: id => id==='車庫' ? '🚗 車庫' : id==='公共用電' ? '💡 公共用電' : '⚡ ' + id },
+  water: { title:'水表', page:'水費', store:'waterMeters', list:[...ROOMS, '公共用水'], icon:'💧', usageName:'用水',
+           label: id => id==='車庫' ? '🚗 車庫' : id==='公共用水' ? '🚰 公共用水' : '💧 ' + id }
+};
+
+function meterOf(kind, id){
+  const store = METER_KINDS[kind].store;
+  data[store] = data[store] || {};
+  if(!data[store][id]) data[store][id] = { initial:'', readings:[] };
+  return data[store][id];
+}
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const domId = (kind, id) => kind + '_' + ROOMS.concat(['公共用電','公共用水']).indexOf(id);   // 欄位 id 用編號，避免中文
+
+// 依日期排序後，算出每一筆和「上一筆」的差＝用量（第一筆和初始度數比）
+//   每一筆會帶：usage 用量、fromDate 起算日（上一筆日期，第一筆用初始日期）、days 天數
+function meterRows(m){
+  const sorted = [...m.readings].sort((a,b)=> a.date<b.date ? -1 : a.date>b.date ? 1 : 0);
+  let prev = m.initial === '' ? null : Number(m.initial);
+  let prevDate = m.initialDate || '';
+  return sorted.map(r => {
+    const usage = prev==null ? null : r.value - prev;
+    const fromDate = prev==null ? '' : prevDate;
+    const days = fromDate ? daysBetween(fromDate, r.date) : null;
+    prev = r.value; prevDate = r.date;
+    return {...r, usage, fromDate, days};
+  });
+}
+const daysBetween = (a,b) => Math.round((new Date(b+'T00:00:00') - new Date(a+'T00:00:00')) / 86400000);
+const md = d => d ? d.slice(5).replace('-','/') : '';      // 2026-11-05 → 11/05
+// 期間文字：11/05～12/02（27 天）；沒有起算日就寫「起算日未設定」
+const periodText = r => r.fromDate ? `${md(r.fromDate)}～${md(r.date)}（${r.days} 天）` : `?～${md(r.date)}（起算日未設定）`;
+
+// 一列抄表紀錄（卡片和歷史視窗共用）
+function readingRow(kind, id, r){
+  return `<tr><td>${esc(r.date)}</td><td class="num">${r.value}</td>
+    <td class="num">${r.usage==null ? '—' : r.usage<0 ? '<span class="warn">比上次小</span>' : r.usage+' 度'}
+      ${r.usage!=null ? `<div class="period">${periodText(r)}</div>` : ''}</td>
+    <td><button class="btn sm danger" data-act="deleteReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}">刪除</button></td></tr>`;
+}
+const readingHead = kind => `<thead><tr><th>抄表日期</th><th class="num">度數</th><th class="num">${METER_KINDS[kind].usageName}</th><th></th></tr></thead>`;
+
+function renderMeterPage(kind){
+  const K = METER_KINDS[kind];
+  const cards = K.list.map(id => {
+    const m = meterOf(kind, id), rows = meterRows(m), last = rows[rows.length-1], d = domId(kind, id);
+    return `
+    <div class="meter">
+      <div class="meter-head">
+        <div class="room-title" style="margin:0">${K.label(id)}</div>
+        <button class="btn sm" data-act="meterHistory" data-kind="${kind}" data-meter="${id}">歷史紀錄</button>
+      </div>
+
+      <div class="form meter-form">
+        <label>初始度數<input type="number" min="0" data-chg="initial" data-kind="${kind}" data-meter="${id}" value="${esc(m.initial)}" placeholder="例如 1200"></label>
+        <label>初始日期<input type="date" data-chg="initialDate" data-kind="${kind}" data-meter="${id}" value="${esc(m.initialDate||'')}"></label>
+        <label>抄表日期<input type="date" id="md_${d}" value="${today()}"></label>
+        <label>抄表度數<input type="number" min="0" id="mv_${d}" data-kind="${kind}" data-meter="${id}" placeholder="輸入度數"></label>
+      </div>
+      <button class="btn primary sm" style="margin-top:10px;align-self:flex-end" data-act="addReading" data-kind="${kind}" data-meter="${id}">＋ 新增抄表</button>
+
+      <div class="latest-label">最新抄表</div>
+      ${last ? `<table class="mtable">${readingHead(kind)}<tbody>${readingRow(kind, id, last)}</tbody></table>`
+             : '<div class="small muted" style="padding:8px 0">尚無抄表紀錄</div>'}
+    </div>`;
+  }).join('');
+  return `
+    <div class="toolbar"><h2>${K.page}</h2><span class="muted small">共 ${K.list.length} 個${K.title}</span></div>
+    <div class="meter-grid">${cards}</div>`;
+}
+
+// 歷史抄表紀錄視窗
+function openMeterHistory(kind, id){
+  const K = METER_KINDS[kind], m = meterOf(kind, id), rows = meterRows(m);
+  const total = rows.reduce((a,r)=> a + (r.usage>0 ? r.usage : 0), 0);
+  openModal(`
+    <h3>${K.label(id)} 歷史抄表紀錄</h3>
+    ${rows.length ? `
+      <div class="small muted" style="margin-bottom:8px">共 ${rows.length} 筆${m.initial!=='' ? `・初始度數 ${m.initial}${m.initialDate ? `（${m.initialDate}）` : ''}` : ''}・累計${K.usageName} ${total} 度</div>
+      <table class="mtable">${readingHead(kind)}<tbody>${rows.slice().reverse().map(r => readingRow(kind, id, r)).join('')}</tbody></table>`
+      : '<div class="muted" style="padding:20px 0;text-align:center">尚無抄表紀錄</div>'}
+    <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`);
+}
+
+function addReading(kind, id){
+  const d = domId(kind, id), date = $('#md_'+d).value, val = $('#mv_'+d).value;
+  if(!date){ alert('請選擇抄表日期'); return; }
+  if(val === ''){ alert('請輸入抄表度數'); return; }
+  const m = meterOf(kind, id);
+  if(m.readings.some(r => r.date === date)){ alert('這一天已經有抄表紀錄了'); return; }
+  m.readings.push({ id:'r'+Date.now(), date, value:Number(val) });
+  save(); render();
+  const row = meterRows(m).find(r => r.date === date);
+  if(row.usage != null && row.usage < 0) alert('提醒：這次度數比上一次小，請確認是否輸入錯誤');
+}
+function deleteReading(kind, id, rid){
+  const m = meterOf(kind, id), r = m.readings.find(x => x.id === rid);
+  if(!confirm(`確定刪除 ${r.date} 的抄表紀錄（${r.value} 度）？`)) return;
+  m.readings = m.readings.filter(x => x.id !== rid);
+  save(); render();
+  if(!$('#modal').classList.contains('hidden')) openMeterHistory(kind, id);   // 在歷史視窗裡刪除，就更新視窗
+}
+
+/* =========================================================
+   8. 帳款分頁：已入住房間的房客，應收（房租＋水電）與收款紀錄
+      做法：先算出「應收項目」，再減掉「收款紀錄」＝尚欠
+   ========================================================= */
+const CYCLE_MONTHS = { month:1, quarter:3, year:12 };
+const PAY_METHODS  = ['轉帳','現金','其他'];
+
+// 日期加幾個月（1/31 加一個月會變 2/28，不會跳到 3 月）
+function addMonths(dateStr, n){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const last = new Date(y, m-1+n+1, 0).getDate();
+  const dt = new Date(y, m-1+n, Math.min(d, last));
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0');
+}
+const addDays = (dateStr, n) => { const dt = new Date(dateStr+'T00:00:00'); dt.setDate(dt.getDate()+n);
+  return dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0')+'-'+String(dt.getDate()).padStart(2,'0'); };
+
+// 房租期別：從起租日開始，每 1／3／12 個月一期，期初收款
+function rentPeriods(t){
+  if(!t.startDate || t.rent === '' || t.rent == null) return [];
+  const n = CYCLE_MONTHS[t.payCycle] || 1, out = [];
+  for(let i=0; i<600; i++){
+    const from = addMonths(t.startDate, i*n);
+    if(t.endDate && from > t.endDate) break;
+    let to = addDays(addMonths(t.startDate, (i+1)*n), -1);
+    if(t.endDate && to > t.endDate) to = t.endDate;
+    out.push({ from, to, amount: Number(t.rent) * n });
+    if(out.length > 1 && from > addMonths(today(), 24)) break;   // 只算到兩年後，避免無限長
+  }
+  return out;
+}
+
+// 水電費什麼時候收：每月 5 號收款 → 抄表後的下一個 5 號；跟房租一起收 → 抄表後的下一期房租
+function utilDueDate(t, readingDate){
+  if(t.utilMode === 'withRent'){
+    const next = rentPeriods(t).find(p => p.from >= readingDate);
+    if(next) return next.from;
+  }
+  const [y,m,d] = readingDate.split('-').map(Number);
+  return d <= 5 ? `${y}-${String(m).padStart(2,'0')}-05` : addMonths(`${y}-${String(m).padStart(2,'0')}-05`, 1);
+}
+
+// 某位房客的全部應收項目
+function chargesOf(t){
+  const items = rentPeriods(t).map(p => ({
+    type:'房租', due:p.from, desc:`${p.from} ～ ${p.to}（${PAY_CYCLE[t.payCycle]||'月繳'}）`, amount:p.amount }));
+  ['elec','water'].forEach(kind => {
+    const name = kind === 'elec' ? '電費' : '水費';
+    meterRows(meterOf(kind, t.roomId)).forEach(r => {
+      if(r.usage == null || r.usage < 0) return;                       // 沒有起算度數或度數異常，不計費
+      if(!chargeableFor(t, r)) return;                                 // 起算日在入住前（含空房期間）不算這位房客
+      const rate = rateAt(t, kind, r.date);                            // 用抄表日當天的單價
+      if(rate === '' || rate == null) return;
+      items.push({ type:name, due:utilDueDate(t, r.date),
+        desc:`${periodText(r)}　${r.usage} 度 × $${rate}`, amount: Math.round(r.usage * rate) });
+    });
+  });
+  return items.sort((a,b) => a.due < b.due ? -1 : a.due > b.due ? 1 : 0);
+}
+
+// 帳務總覽：已到期應收、已收、尚欠、還沒到期的
+function accountOf(t){
+  const items = chargesOf(t), now = today();
+  const pays = (data.payments || []).filter(p => p.tenantId === t.id).sort((a,b) => a.date < b.date ? 1 : -1);
+  const dueItems = items.filter(i => i.due <= now), upcoming = items.filter(i => i.due > now);
+  const dueTotal = dueItems.reduce((a,i)=>a+i.amount,0), paid = pays.reduce((a,p)=>a+p.amount,0);
+  // 收款依應收日先後依序沖銷：每一筆記下已收多少（covered）
+  let left = paid;
+  items.forEach(i => { i.covered = Math.max(0, Math.min(i.amount, left)); left -= i.covered; });
+  return { items, dueItems, upcoming, pays, dueTotal, paid, balance: dueTotal - paid,
+           nextDue: upcoming[0] || null };
+}
+
+let accountMonth = today().slice(0,7);   // 帳款分頁目前看的月份（YYYY-MM）
+const shiftMonth = (ym, n) => addMonths(ym + '-01', n).slice(0,7);
+const ymText = ym => { const [y,m] = ym.split('-'); return `${y} 年 ${Number(m)} 月`; };
+
+function renderAccount(){
+  const M = accountMonth, monthStart = M + '-01', now = today();
+  const list = data.tenants.filter(t => !t.archived && t.roomId)
+                 .sort((a,b) => ROOMS.indexOf(a.roomId) - ROOMS.indexOf(b.roomId));
+  let sumDue = 0, sumCovered = 0, sumOwe = 0;
+
+  const cards = list.map(t => {
+    const a = accountOf(t);
+    const mItems = a.items.filter(i => i.due.slice(0,7) === M);
+    const mDue = mItems.reduce((x,i)=>x+i.amount,0), mCovered = mItems.reduce((x,i)=>x+i.covered,0), mLeft = mDue - mCovered;
+    const arrears = a.items.filter(i => i.due < monthStart && i.due <= now).reduce((x,i)=>x+(i.amount-i.covered),0);  // 前期欠款
+    sumDue += mDue; sumCovered += mCovered; if(a.balance > 0) sumOwe += a.balance;
+
+    // 本月狀態
+    let status;
+    if(!mItems.length)            status = '<span class="chip">本月無應收</span>';
+    else if(mLeft <= 0)           status = '<span class="chip ok">已收齊 ✓</span>';
+    else if(mCovered > 0)         status = `<span class="chip part">部分收款</span>`;
+    else if(mItems.every(i => i.due > now)) status = '<span class="chip">尚未到期</span>';
+    else                          status = '<span class="chip owe">未收</span>';
+
+    const lines = mItems.map((i,k) => `
+      <tr><td>${k===0 || mItems[k-1].due !== i.due ? i.due.slice(5).replace('-','/') : ''}</td><td>${i.type}</td>
+        <td class="num">${money(i.amount)}</td>
+        <td class="mark-cell">${i.covered >= i.amount ? '<span class="paid-mark">✓</span>' : i.covered > 0 ? `<span class="part-mark">已收 ${money(i.covered)}</span>` : ''}</td></tr>`).join('');
+
+    return `
+    <div class="person">
+      <div class="room-title" style="margin-bottom:4px">
+        <span>${t.roomId === '車庫' ? '🚗 車庫' : '🚪 ' + esc(t.roomId)}　<span style="font-weight:600">${esc(t.name)}</span></span>${status}</div>
+      <div class="small muted" style="margin-bottom:8px">${PAY_CYCLE[t.payCycle]||'—'}・水電${UTIL_MODE[t.utilMode]||'—'}</div>
+
+      <div class="latest-label" style="margin-top:4px">${Number(M.slice(5))} 月要收</div>
+      ${mItems.length ? `
+        <table class="mtable month-items"><tbody>${lines}</tbody>
+          <tfoot><tr><td colspan="2">合計</td><td class="num">${money(mDue)}</td><td></td></tr></tfoot></table>
+        ${mLeft > 0 && mCovered > 0 ? `<div class="small" style="margin-top:4px">本月還差 <b class="owe-text">${money(mLeft)}</b></div>` : ''}`
+      : '<div class="small muted" style="padding:6px 0">這個月沒有應收項目</div>'}
+
+      ${arrears > 0 ? `<div class="arrears">⚠ 另有前期欠款 ${money(arrears)}</div>` : ''}
+      <div class="small muted" style="margin-top:8px">累計${a.balance >= 0 ? '尚欠' : '預收'} ${money(Math.abs(a.balance))}・最近收款 ${a.pays[0] ? `${esc(a.pays[0].date)} ${money(a.pays[0].amount)}` : '—'}</div>
+
+      <div class="person-actions">
+        <button class="btn sm primary" data-act="openAccount" data-id="${t.id}">明細／收款</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="toolbar">
+      <h2>帳款</h2>
+      <div class="month-pick">
+        <button class="btn sm" data-act="accountMonth" data-v="-1">‹</button>
+        <input type="month" id="accountMonth" value="${M}">
+        <button class="btn sm" data-act="accountMonth" data-v="1">›</button>
+        ${M !== now.slice(0,7) ? `<button class="btn sm" data-act="accountMonth" data-v="0">回到本月</button>` : ''}
+      </div>
+    </div>
+    ${list.length ? `
+      <div class="sum-row four">
+        <div>${ymText(M)} 應收<b>${money(sumDue)}</b></div>
+        <div>本月已收齊<b style="color:#2f8a3a">${money(sumCovered)}</b></div>
+        <div>本月未收<b class="${sumDue-sumCovered>0?'owe-text':''}">${money(sumDue - sumCovered)}</b></div>
+        <div>累計尚欠（至今天）<b class="${sumOwe?'owe-text':''}">${money(sumOwe)}</b></div></div>
+      <div class="person-grid">${cards}</div>`
+    : `<div class="empty">目前沒有已入住房間的房客。請先到「Room」把房客放入房間。</div>`}`;
+}
+
+// 單一房客的帳務明細＋收款
+function openAccount(id){
+  const t = data.tenants.find(x => x.id === id), a = accountOf(t), now = today();
+  // 同一天收的（例如房租＋電＋水）日期只寫在第一列
+  const itemRows = a.items.map((i, k) => {
+    const first = k === 0 || a.items[k-1].due !== i.due;
+    const mark = i.covered >= i.amount ? '<span class="paid-mark" title="已收">✓</span>'
+               : i.covered > 0 ? `<span class="part-mark">已收 ${money(i.covered)}</span>` : '';
+    return `
+    <tr class="${i.due > now ? 'future' : ''} ${first ? 'grp-first' : 'grp-rest'}"><td>${first ? esc(i.due) : ''}</td><td>${i.type}</td>
+      <td class="desc">${esc(i.desc)}</td><td class="num">${money(i.amount)}</td>
+      <td class="mark-cell">${mark}</td>
+      <td>${i.due > now && i.covered < i.amount ? '<span class="small muted">未到期</span>' : ''}</td></tr>`; }).join('');
+  const payRows = a.pays.map(p => `
+    <tr><td>${esc(p.date)}</td><td class="num">${money(p.amount)}</td><td>${esc(p.method)}</td><td class="desc">${show(p.note)}</td>
+      <td><button class="btn sm danger" data-act="deletePayment" data-id="${p.id}" data-tenant="${t.id}">刪除</button></td></tr>`).join('');
+  openModal(`
+    <h3>${t.roomId === '車庫' ? '🚗 車庫' : '🚪 ' + esc(t.roomId)}　${esc(t.name)} 的帳款</h3>
+    <div class="sum-row" style="margin:10px 0 4px">
+      <div>到期應收<b>${money(a.dueTotal)}</b></div><div>已收<b>${money(a.paid)}</b></div>
+      <div>${a.balance >= 0 ? '尚欠' : '預收'}<b class="${a.balance>0?'owe-text':''}">${money(Math.abs(a.balance))}</b></div></div>
+
+    <div class="section">新增收款</div>
+    <div class="form pay-form">
+      <label>收款日期<input type="date" id="p_date" value="${today()}"></label>
+      <label>金額<input type="number" min="0" id="p_amount" value="${a.balance > 0 ? a.balance : ''}"></label>
+      <label>方式<select id="p_method">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label>
+      <label>備註<input id="p_note" placeholder="例如：轉帳末五碼"></label>
+    </div>
+    <div style="display:flex;justify-content:flex-end;margin-top:10px">
+      <button class="btn primary sm" data-act="addPayment" data-id="${t.id}">＋ 記錄收款</button></div>
+
+    ${(() => {   // 提醒：有被排除的入住前抄表期間
+      const ex = ['elec','water'].reduce((n,k) => n + meterRows(meterOf(k, t.roomId))
+        .filter(r => r.usage != null && r.usage >= 0 && r.date >= (t.startDate||'') && !chargeableFor(t, r)).length, 0);
+      return ex ? `<div class="hint-box">有 ${ex} 筆抄表期間是從入住日（${esc(t.startDate)}）之前開始的，已排除不收費。水電費從入住日當天或之後的抄表開始算。</div>` : '';
+    })()}
+    <div class="section">應收明細</div>
+    ${a.items.length ? `<div class="tbl-wrap"><table class="mtable items"><thead><tr><th>應收日</th><th>項目</th><th>說明</th><th class="num">金額</th><th></th><th></th></tr></thead>
+      <tbody>${itemRows}</tbody></table></div>`
+      : '<div class="small muted" style="padding:8px 0">沒有應收項目（請確認房客的起租日、月租金、水電單價）</div>'}
+
+    <div class="section">收款紀錄</div>
+    ${a.pays.length ? `<div class="tbl-wrap"><table class="mtable"><thead><tr><th>日期</th><th class="num">金額</th><th>方式</th><th>備註</th><th></th></tr></thead>
+      <tbody>${payRows}</tbody></table></div>`
+      : '<div class="small muted" style="padding:8px 0">還沒有收款紀錄</div>'}
+
+    <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`, true);
+}
+
+function addPayment(id){
+  const date = $('#p_date').value, amount = $('#p_amount').value;
+  if(!date){ alert('請選擇收款日期'); return; }
+  if(amount === '' || Number(amount) <= 0){ alert('請輸入收款金額'); return; }
+  data.payments = data.payments || [];
+  data.payments.push({ id:'p'+Date.now(), tenantId:id, date, amount:Number(amount), method:$('#p_method').value, note:$('#p_note').value.trim() });
+  save(); render(); openAccount(id);
+}
+function deletePayment(pid, tid){
+  const p = data.payments.find(x => x.id === pid);
+  if(!confirm(`確定刪除 ${p.date} 的收款 ${money(p.amount)}？`)) return;
+  data.payments = data.payments.filter(x => x.id !== pid);
+  save(); render(); openAccount(tid);
+}
+
+/* =========================================================
+   8-1. 設備分頁：每個位置有哪些設備、購入金額、報廢紀錄
+   ========================================================= */
+const LOCATIONS = [...ROOMS, '公共區域'];
+const locLabel = l => l === '車庫' ? '🚗 車庫' : l === '公共區域' ? '🏢 公共區域' : '🚪 ' + l;
+let equipFilter = 'all', equipShowScrapped = false;
+let equipSumWithScrapped = false;   // 購入金額合計是否包含已報廢設備
+let equipFrom = '', equipTo = '';    // 購入金額合計的日期區間（空白＝不限）
+
+// 日期區間共用工具
+const inRange = (d, from, to) => (!from && !to) ? true : (!!d && (!from || d >= from) && (!to || d <= to));
+const rangeText = (from, to) => (!from && !to) ? '全部期間' : `${from || '最早'} ～ ${to || '今天以後'}`;
+function presetRange(key){
+  const t = today(), y = t.slice(0,4), m = t.slice(0,7);
+  if(key === 'month')    return [m + '-01', addDays(addMonths(m + '-01', 1), -1)];
+  if(key === 'year')     return [y + '-01-01', y + '-12-31'];
+  if(key === 'lastYear') return [(y-1) + '-01-01', (y-1) + '-12-31'];
+  return ['', ''];
+}
+// 日期區間選擇列（prefix 用來區分是哪個分頁）
+function rangeBar(prefix, from, to, presets){
+  const cur = presets.find(([k]) => { const [f,tt] = presetRange(k); return f === from && tt === to; });
+  return `
+    <span class="small muted">日期</span>
+    <input type="date" id="${prefix}From" value="${from}"> <span class="muted">～</span> <input type="date" id="${prefix}To" value="${to}">
+    <span class="seg">${presets.map(([k,label]) => `<button class="${cur && cur[0]===k ? 'on' : ''}" data-act="${prefix}Range" data-v="${k}">${label}</button>`).join('')}</span>`;
+}
+const priceSum = list => list.reduce((a,e)=>a+(Number(e.price)||0),0);
+
+function renderEquip(){
+  const all = data.equipment;
+  const locs = equipFilter === 'all' ? LOCATIONS : [equipFilter];
+  const scope = all.filter(e => locs.includes(e.location)), inUse = scope.filter(e => e.status !== 'scrapped');
+  const sumList = (equipSumWithScrapped ? scope : inUse).filter(e => inRange(e.purchaseDate, equipFrom, equipTo));   // 區間內購入的設備
+  // 有使用篩選（日期、含報廢、位置）時，在算入合計的設備旁打綠勾
+  const filtering = !!(equipFrom || equipTo || equipSumWithScrapped || equipFilter !== 'all');
+  const counted = new Set(sumList.map(e => e.id));
+  const cards = locs.map(loc => {
+    const list = all.filter(e => e.location === loc && (equipShowScrapped || e.status !== 'scrapped'))
+                    .sort((a,b) => (a.status==='scrapped') - (b.status==='scrapped') || (a.purchaseDate||'').localeCompare(b.purchaseDate||''));
+    const using = all.filter(e => e.location === loc && e.status !== 'scrapped');
+    const rows = list.map(e => `
+      <div class="eq-item ${e.status === 'scrapped' ? 'scrapped' : ''}">
+        <div class="eq-top"><b>${esc(e.name)}${filtering && counted.has(e.id) ? ' <span class="paid-mark" title="有算入上方購入金額合計">✓</span>' : ''}</b><span class="eq-price">${money(e.price)}</span></div>
+        <div class="small muted">${[e.model, e.purchaseDate ? e.purchaseDate + ' 購入' : '', e.warranty ? '保固到 ' + e.warranty : ''].filter(Boolean).map(esc).join('・') || '—'}</div>
+        ${e.status === 'scrapped' ? `<div class="small warn">已報廢 ${esc(e.scrapDate)}${e.scrapReason ? '・' + esc(e.scrapReason) : ''}</div>` : ''}
+        ${e.note ? `<div class="small muted pre">${esc(e.note)}</div>` : ''}
+        <div class="eq-act">
+          <button class="btn sm" data-act="editEquip" data-id="${e.id}">編輯</button>
+          ${e.status === 'scrapped'
+            ? `<button class="btn sm" data-act="unscrapEquip" data-id="${e.id}">取消報廢</button>`
+            : `<button class="btn sm danger" data-act="scrapEquip" data-id="${e.id}">報廢</button>`}
+          <button class="btn sm danger" data-act="deleteEquip" data-id="${e.id}">刪除</button>
+        </div>
+      </div>`).join('');
+    return `
+    <div class="person">
+      <div class="room-title" style="margin-bottom:4px">${locLabel(loc)}
+        <button class="btn sm" data-act="newEquip" data-loc="${loc}">＋ 新增設備</button></div>
+      <div class="small muted" style="margin-bottom:6px">使用中 ${using.length} 項・${equipFrom || equipTo ? '區間內' : ''}購入金額${equipSumWithScrapped ? '（含報廢）' : ''} ${money(priceSum((equipSumWithScrapped ? all.filter(e => e.location === loc) : using).filter(e => inRange(e.purchaseDate, equipFrom, equipTo))))}</div>
+      ${rows ? `<div class="eq-list">${rows}</div>`
+             : '<div class="small muted" style="padding:8px 0">還沒有設備紀錄</div>'}
+    </div>`;
+  }).join('');
+  return `
+    <div class="toolbar">
+      <h2>設備</h2>
+      <select id="equipFilter" class="tool-select">
+        <option value="all">全部位置</option>${LOCATIONS.map(l => `<option value="${l}" ${equipFilter===l?'selected':''}>${l}</option>`).join('')}
+      </select>
+      <label class="small muted check"><input type="checkbox" id="equipShowScrapped" ${equipShowScrapped?'checked':''}> 顯示已報廢</label>
+      <button class="btn primary" data-act="newEquip" data-loc="${equipFilter === 'all' ? '' : equipFilter}">＋ 新增設備</button>
+    </div>
+    <div class="filter-bar">
+      <b class="small">購入金額統計</b>
+      ${rangeBar('equip', equipFrom, equipTo, [['year','今年'],['lastYear','去年'],['all','全部']])}
+      <label class="small check"><input type="checkbox" id="equipSumWithScrapped" ${equipSumWithScrapped?'checked':''}> 含已報廢設備</label>
+    </div>
+    <div class="sum-row">
+      <div>使用中設備<b>${inUse.length} 項</b></div>
+      <div class="sum-hl">購入金額合計<span class="small">（${rangeText(equipFrom, equipTo)}${equipFilter === 'all' ? '' : '・' + esc(equipFilter)}・${equipSumWithScrapped ? '含報廢' : '使用中'}）</span>
+        <b>${money(priceSum(sumList))}</b><span class="small">共 ${sumList.length} 項設備${filtering ? '・下方打 <span class="paid-mark">✓</span> 的就是算入的設備' : ''}</span></div>
+      <div>已報廢<b>${scope.length - inUse.length} 項</b></div>
+    </div>
+    <div class="person-grid">${cards}</div>`;
+}
+
+function openEquipForm(e, loc){
+  e = e || { location: loc || LOCATIONS[0] };
+  openModal(`
+    <h3>${e.id ? '編輯設備' : '新增設備'}</h3>
+    <div class="form" style="margin-top:12px">
+      <label>位置<select id="e_location">${LOCATIONS.map(l => `<option ${e.location===l?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label><span>設備名稱 <span class="req">*</span></span><input id="e_name" value="${esc(e.name)}" placeholder="例如：冷氣"></label>
+      <label>品牌／型號<input id="e_model" value="${esc(e.model)}" placeholder="例如：日立 RAS-22YSP"></label>
+      <label>購入日<input type="date" id="e_purchaseDate" value="${esc(e.purchaseDate || today())}"></label>
+      <label>購入金額<input type="number" min="0" id="e_price" value="${esc(e.price)}"></label>
+      <label>保固到期<input type="date" id="e_warranty" value="${esc(e.warranty)}"></label>
+      <label class="full">備註<textarea id="e_note">${esc(e.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      ${e.id ? `<button class="btn danger" style="margin-right:auto" data-act="deleteEquip" data-id="${e.id}">刪除</button>` : ''}
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveEquip" data-id="${e.id || ''}">儲存</button>
+    </div>`);
+}
+function saveEquip(id){
+  const v = k => $('#e_' + k).value.trim();
+  if(!v('name')){ alert('請輸入設備名稱'); return; }
+  const rec = { location:v('location'), name:v('name'), model:v('model'), purchaseDate:v('purchaseDate'),
+                price: v('price') === '' ? '' : Number(v('price')), warranty:v('warranty'), note:$('#e_note').value };
+  if(id) Object.assign(data.equipment.find(e => e.id === id), rec);
+  else data.equipment.push({ id:'e'+Date.now(), status:'inUse', ...rec });
+  save(); closeModal(); render();
+}
+function openScrap(id){
+  const e = data.equipment.find(x => x.id === id);
+  openModal(`
+    <h3>報廢設備・${esc(e.location)} ${esc(e.name)}</h3>
+    <div class="form" style="margin-top:12px">
+      <label>報廢日期<input type="date" id="s_date" value="${today()}"></label>
+      <label>原因<input id="s_reason" placeholder="例如：壓縮機壞掉，修理不划算"></label>
+    </div>
+    <div class="small muted" style="margin-top:8px">報廢後設備紀錄會保留（勾選「顯示已報廢」可以看到）。如果有換新，請另外新增一筆設備。</div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="doScrap" data-id="${id}">確定報廢</button>
+    </div>`);
+}
+function doScrap(id){
+  const e = data.equipment.find(x => x.id === id);
+  e.status = 'scrapped'; e.scrapDate = $('#s_date').value || today(); e.scrapReason = $('#s_reason').value.trim();
+  save(); closeModal(); render();
+}
+function unscrapEquip(id){
+  const e = data.equipment.find(x => x.id === id);
+  if(!confirm(`確定把「${e.name}」改回使用中？`)) return;
+  e.status = 'inUse'; delete e.scrapDate; delete e.scrapReason;
+  save(); render();
+}
+function deleteEquip(id){
+  const e = data.equipment.find(x => x.id === id);
+  if(!confirm(`確定刪除「${e.location} ${e.name}」這筆設備紀錄？（報廢請用「報廢」，刪除會完全消失）`)) return;
+  data.equipment = data.equipment.filter(x => x.id !== id);
+  save(); closeModal(); render();
+}
+
+/* =========================================================
+   8-2. 維護整修分頁：各位置的開銷、維修紀錄（金額／已付金額）＋常用樣板
+   ========================================================= */
+const MAINT_TYPES = ['維修','清潔','耗材','其他'];
+let maintFilter = 'all', maintType = 'all';
+let [maintFrom, maintTo] = presetRange('year');   // 預設看今年
+
+// 類別標籤顏色
+const TYPE_COLORS = { '維修':['#b2452e','#f8e0d9'], '清潔':['#2b6a99','#dcebf6'], '耗材':['#3b7a37','#e0f0dc'], '其他':['#6e6458','#ebe5dc'],
+                      '保養':['#7d4fa8','#eee2f6'], '整修':['#a66d12','#f8ebcf'] };
+const typeChip = tp => { const [fg,bg] = TYPE_COLORS[tp] || TYPE_COLORS['其他'];
+  return `<span class="type-chip" style="color:${fg};background:${bg}">${esc(tp)}</span>`; };
+
+// 已付金額：舊資料沒有這欄時，當作已全額付清
+const paidOf = m => (m.paid === undefined || m.paid === null) ? (Number(m.amount)||0) : (m.paid === '' ? 0 : Number(m.paid));
+const typeOptions = cur => [...MAINT_TYPES, ...(cur && !MAINT_TYPES.includes(cur) ? [cur] : [])]
+  .map(tp => `<option ${cur===tp?'selected':''}>${tp}</option>`).join('');
+
+function renderMaint(){
+  const base = data.maintenance.filter(m => (maintFilter === 'all' || m.location === maintFilter) && inRange(m.date, maintFrom, maintTo));
+  const list = base.filter(m => maintType === 'all' || m.type === maintType).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const allTypes = [...new Set([...MAINT_TYPES, ...data.maintenance.map(m => m.type).filter(Boolean)])];
+  const total = list.reduce((a,m)=>a+(Number(m.amount)||0),0), paid = list.reduce((a,m)=>a+paidOf(m),0);
+  // 依類別：用「不篩類別」的資料算，點一下可以切換篩選
+  const byType = allTypes.map(tp => [tp, base.filter(m => m.type === tp).reduce((a,m)=>a+(Number(m.amount)||0),0)]).filter(x => x[1] > 0);
+  const eqName = id => { const e = data.equipment.find(x => x.id === id); return e ? e.name : ''; };
+  const rows = list.map(m => {
+    const left = (Number(m.amount)||0) - paidOf(m);
+    return `
+    <tr>
+      <td>${esc(m.date)}</td><td>${esc(m.location)}</td><td>${typeChip(m.type)}</td>
+      <td class="desc-strong"><b>${esc(m.item)}</b>${m.equipmentId && eqName(m.equipmentId) ? `<div class="small muted">設備：${esc(eqName(m.equipmentId))}</div>` : ''}
+        ${m.note ? `<div class="small muted pre">${esc(m.note)}</div>` : ''}</td>
+      <td>${show(m.vendor)}</td>
+      <td class="num">${money(m.amount)}</td>
+      <td class="num">${money(paidOf(m))}${left > 0 ? `<div class="small warn">未付 ${money(left)}</div>` : left === 0 && m.amount !== '' ? '<div class="paid-mark small">✓</div>' : ''}</td>
+      <td><button class="btn sm" data-act="editMaint" data-id="${m.id}">編輯</button></td></tr>`; }).join('');
+  return `
+    <div class="toolbar">
+      <h2>維護整修</h2>
+      <select id="maintFilter" class="tool-select"><option value="all">全部位置</option>${LOCATIONS.map(l => `<option ${maintFilter===l?'selected':''}>${l}</option>`).join('')}</select>
+      <button class="btn" data-act="openTemplates">📋 常用樣板（${data.maintTemplates.length}）</button>
+      <button class="btn primary" data-act="newMaint">＋ 新增紀錄</button>
+    </div>
+    <div class="filter-bar">
+      ${rangeBar('maint', maintFrom, maintTo, [['month','本月'],['year','今年'],['lastYear','去年'],['all','全部']])}
+      <span class="small muted" style="margin-left:8px">類別</span>
+      <select id="maintType" class="tool-select"><option value="all">全部類別</option>${allTypes.map(tp => `<option ${maintType===tp?'selected':''}>${tp}</option>`).join('')}</select>
+    </div>
+    <div class="sum-row four">
+      <div>開銷合計<span class="small">（${rangeText(maintFrom, maintTo)}${maintFilter === 'all' ? '' : '・' + esc(maintFilter)}${maintType === 'all' ? '' : '・' + esc(maintType)}）</span><b>${money(total)}</b><span class="small">${list.length} 筆</span></div>
+      <div>已付<b style="color:#2f8a3a">${money(paid)}</b></div>
+      <div>未付<b class="${total-paid>0?'owe-text':''}">${money(total - paid)}</b></div>
+      <div>依類別<span class="small">（點類別可篩選）</span>
+        <span class="type-sum">${byType.length ? byType.map(([tp,v]) => `<button class="type-btn ${maintType===tp?'on':''}" data-act="maintTypePick" data-v="${tp}">${typeChip(tp)} ${money(v)}</button>`).join('') : '—'}</span></div>
+    </div>
+    ${list.length ? `<div class="tbl-wrap panel-table"><table class="mtable maint-table">
+        <thead><tr><th>日期</th><th>位置</th><th>類別</th><th>項目</th><th>廠商</th><th class="num">金額</th><th class="num">已付金額</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`
+      : '<div class="empty">沒有符合的紀錄，按右上角「＋ 新增紀錄」開始記錄，或從「常用樣板」直接帶入。</div>'}`;
+}
+
+function equipOptions(loc, selected){
+  const list = data.equipment.filter(e => e.location === loc);
+  return `<option value="">（不指定）</option>` + list.map(e =>
+    `<option value="${e.id}" ${selected===e.id?'selected':''}>${esc(e.name)}${e.model ? '（'+esc(e.model)+'）' : ''}${e.status==='scrapped'?'［已報廢］':''}</option>`).join('');
+}
+
+// 新增／編輯紀錄（m.fromTemplate：從樣板帶入時的預設值）
+function openMaintForm(m){
+  const isNew = !m || !m.id;
+  m = m || { location: maintFilter === 'all' ? LOCATIONS[0] : maintFilter, date: today(), type:'維修' };
+  openModal(`
+    <h3>${isNew ? '新增維護整修紀錄' : '編輯紀錄'}</h3>
+    ${isNew && data.maintTemplates.length ? `
+      <div class="tpl-pick"><span class="small muted">從樣板帶入：</span>
+        <select id="m_template" class="tool-select"><option value="">（選擇樣板）</option>
+          ${data.maintTemplates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>` : ''}
+    <div class="form" style="margin-top:12px">
+      <label>日期<input type="date" id="m_date" value="${esc(m.date || today())}"></label>
+      <label>位置<select id="m_location">${LOCATIONS.map(l => `<option ${m.location===l?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>類別<select id="m_type">${typeOptions(m.type)}</select></label>
+      <label>相關設備（選填）<select id="m_equip">${equipOptions(m.location, m.equipmentId)}</select></label>
+      <label class="full"><span>項目 <span class="req">*</span></span><input id="m_item" value="${esc(m.item)}" placeholder="例如：冷氣清洗、補冷媒"></label>
+      <label>金額<input type="number" min="0" id="m_amount" value="${esc(m.amount)}"></label>
+      <label>已付金額<span class="inline-field"><input type="number" min="0" id="m_paid" value="${m.id ? esc(paidOf(m)) : esc(m.paid)}"><button type="button" class="btn sm" data-act="paidAll">全額已付</button></span></label>
+      <label class="full">廠商／師傅<input id="m_vendor" value="${esc(m.vendor)}"></label>
+      <label class="full">備註<textarea id="m_note">${esc(m.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      ${!isNew ? `<button class="btn danger" data-act="deleteMaint" data-id="${m.id}">刪除</button>` : ''}
+      <button class="btn" style="margin-right:auto" data-act="saveAsTemplate">另存為樣板</button>
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveMaint" data-id="${m.id || ''}">儲存</button>
+    </div>`);
+}
+// 選了樣板 → 把樣板內容填進表單（日期維持今天）
+function applyTemplate(tid){
+  const t = data.maintTemplates.find(x => x.id === tid); if(!t) return;
+  $('#m_location').value = t.location; $('#m_equip').innerHTML = equipOptions(t.location, t.equipmentId || '');
+  $('#m_type').innerHTML = typeOptions(t.type); $('#m_item').value = t.item || '';
+  $('#m_amount').value = t.amount ?? ''; $('#m_vendor').value = t.vendor || ''; $('#m_note').value = t.note || '';
+}
+function saveMaint(id){
+  const v = k => $('#m_' + k).value.trim();
+  if(!v('item')){ alert('請輸入項目'); return; }
+  if(!v('date')){ alert('請選擇日期'); return; }
+  const amount = v('amount') === '' ? '' : Number(v('amount')), paid = v('paid') === '' ? 0 : Number(v('paid'));
+  if(amount !== '' && paid > amount){ if(!confirm('已付金額比金額還多，確定嗎？')) return; }
+  const rec = { date:v('date'), location:v('location'), type:v('type'), equipmentId:v('equip'), item:v('item'),
+                amount, paid, vendor:v('vendor'), note:$('#m_note').value };
+  if(id) Object.assign(data.maintenance.find(m => m.id === id), rec);
+  else data.maintenance.push({ id:'m'+Date.now(), ...rec });
+  save(); closeModal(); render();
+}
+function deleteMaint(id){
+  const m = data.maintenance.find(x => x.id === id);
+  if(!confirm(`確定刪除「${m.date} ${m.location} ${m.item}」？`)) return;
+  data.maintenance = data.maintenance.filter(x => x.id !== id);
+  save(); closeModal(); render();
+}
+
+// ---------- 常用樣板 ----------
+function openTemplates(){
+  const rows = data.maintTemplates.map(t => `
+    <div class="tpl-item">
+      <div><b>${esc(t.name)}</b>
+        <div class="small muted">${esc(t.location)}・${esc(t.type)}・${esc(t.item)}${t.amount !== '' && t.amount != null ? '・' + money(t.amount) : ''}${t.vendor ? '・' + esc(t.vendor) : ''}</div></div>
+      <div class="tpl-act">
+        <button class="btn sm primary" data-act="useTemplate" data-id="${t.id}">使用</button>
+        <button class="btn sm" data-act="editTemplate" data-id="${t.id}">編輯</button>
+        <button class="btn sm danger" data-act="deleteTemplate" data-id="${t.id}">刪除</button>
+      </div></div>`).join('');
+  openModal(`
+    <h3>常用樣板</h3>
+    <div class="small muted" style="margin-bottom:10px">把固定會做的項目（例如每月公共區域清潔）存成樣板，按「使用」就會開好一筆新紀錄，日期是今天，確認後儲存即可。</div>
+    ${rows || '<div class="muted" style="padding:16px 0;text-align:center">還沒有樣板</div>'}
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">關閉</button>
+      <button class="btn primary" data-act="newTemplate">＋ 新增樣板</button>
+    </div>`);
+}
+function openTemplateForm(t){
+  t = t || { location: LOCATIONS[LOCATIONS.length-1], type:'清潔' };
+  openModal(`
+    <h3>${t.id ? '編輯樣板' : '新增樣板'}</h3>
+    <div class="form" style="margin-top:12px">
+      <label class="full"><span>樣板名稱 <span class="req">*</span></span><input id="t_name" value="${esc(t.name)}" placeholder="例如：每月公共區域清潔"></label>
+      <label>位置<select id="t_location">${LOCATIONS.map(l => `<option ${t.location===l?'selected':''}>${l}</option>`).join('')}</select></label>
+      <label>類別<select id="t_type">${typeOptions(t.type)}</select></label>
+      <label class="full">項目<input id="t_item" value="${esc(t.item)}"></label>
+      <label>金額<input type="number" min="0" id="t_amount" value="${esc(t.amount)}"></label>
+      <label>廠商／師傅<input id="t_vendor" value="${esc(t.vendor)}"></label>
+      <label class="full">備註<textarea id="t_note">${esc(t.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="openTemplates">返回</button>
+      <button class="btn primary" data-act="saveTemplate" data-id="${t.id || ''}">儲存樣板</button>
+    </div>`);
+}
+function saveTemplate(id){
+  const v = k => $('#t_' + k).value.trim();
+  if(!v('name')){ alert('請輸入樣板名稱'); return; }
+  const rec = { name:v('name'), location:v('location'), type:v('type'), item:v('item'),
+                amount: v('amount') === '' ? '' : Number(v('amount')), vendor:v('vendor'), note:$('#t_note').value };
+  if(id) Object.assign(data.maintTemplates.find(t => t.id === id), rec);
+  else data.maintTemplates.push({ id:'t'+Date.now(), ...rec });
+  save(); render(); openTemplates();
+}
+function deleteTemplate(id){
+  const t = data.maintTemplates.find(x => x.id === id);
+  if(!confirm(`確定刪除樣板「${t.name}」？（已經用樣板建立的紀錄不受影響）`)) return;
+  data.maintTemplates = data.maintTemplates.filter(x => x.id !== id);
+  save(); render(); openTemplates();
+}
+// 從目前表單另存為樣板
+function saveAsTemplate(){
+  const item = $('#m_item').value.trim();
+  if(!item){ alert('請先填寫項目'); return; }
+  const name = prompt('樣板名稱：', `${$('#m_location').value} ${item}`);
+  if(!name) return;
+  data.maintTemplates.push({ id:'t'+Date.now(), name:name.trim(), location:$('#m_location').value, type:$('#m_type').value,
+    item, amount: $('#m_amount').value === '' ? '' : Number($('#m_amount').value), vendor:$('#m_vendor').value.trim(),
+    note:$('#m_note').value, equipmentId:$('#m_equip').value });
+  save(); render(); alert(`已存成樣板「${name.trim()}」`);
+}
+
+/* =========================================================
+   8-3. 管銷分頁：廣告、請人管理、稅費等營運開銷（金額／已付金額）＋常用樣板
+   ========================================================= */
+const OPEX_TYPES = ['廣告','管理人事','稅費','保險','雜支','其他'];
+const OPEX_COLORS = { '廣告':['#a63f73','#f6dfeb'], '管理人事':['#2b6a99','#dcebf6'], '稅費':['#8a5a12','#f6e9cf'],
+                      '保險':['#3b7a37','#e0f0dc'], '雜支':['#5b5fa8','#e4e5f6'], '其他':['#6e6458','#ebe5dc'] };
+const opexChip = tp => { const [fg,bg] = OPEX_COLORS[tp] || OPEX_COLORS['其他'];
+  return `<span class="type-chip" style="color:${fg};background:${bg}">${esc(tp)}</span>`; };
+const opexTypeOptions = cur => [...OPEX_TYPES, ...(cur && !OPEX_TYPES.includes(cur) ? [cur] : [])]
+  .map(tp => `<option ${cur===tp?'selected':''}>${tp}</option>`).join('');
+let opexType = 'all';
+let [opexFrom, opexTo] = presetRange('year');   // 預設看今年
+
+function renderOpex(){
+  const base = data.opex.filter(x => inRange(x.date, opexFrom, opexTo));
+  const list = base.filter(x => opexType === 'all' || x.type === opexType).sort((a,b) => (b.date||'').localeCompare(a.date||''));
+  const total = list.reduce((a,x)=>a+(Number(x.amount)||0),0), paid = list.reduce((a,x)=>a+paidOf(x),0);
+  const allTypes = [...new Set([...OPEX_TYPES, ...data.opex.map(x => x.type).filter(Boolean)])];
+  const byType = allTypes.map(tp => [tp, base.filter(x => x.type === tp).reduce((a,x)=>a+(Number(x.amount)||0),0)]).filter(x => x[1] > 0);
+  const rows = list.map(x => {
+    const left = (Number(x.amount)||0) - paidOf(x);
+    return `
+    <tr>
+      <td>${esc(x.date)}</td><td>${opexChip(x.type)}</td>
+      <td class="desc-strong"><b>${esc(x.item)}</b>${x.note ? `<div class="small muted pre">${esc(x.note)}</div>` : ''}</td>
+      <td>${show(x.vendor)}</td>
+      <td class="num">${money(x.amount)}</td>
+      <td class="num">${money(paidOf(x))}${left > 0 ? `<div class="small warn">未付 ${money(left)}</div>` : left === 0 && x.amount !== '' ? '<div class="paid-mark small">✓</div>' : ''}</td>
+      <td><button class="btn sm" data-act="editOpex" data-id="${x.id}">編輯</button></td></tr>`; }).join('');
+  return `
+    <div class="toolbar">
+      <h2>管銷</h2>
+      <button class="btn" data-act="openOpexTemplates">📋 常用樣板（${data.opexTemplates.length}）</button>
+      <button class="btn primary" data-act="newOpex">＋ 新增紀錄</button>
+    </div>
+    <div class="filter-bar">
+      ${rangeBar('opex', opexFrom, opexTo, [['month','本月'],['year','今年'],['lastYear','去年'],['all','全部']])}
+      <span class="small muted" style="margin-left:8px">類別</span>
+      <select id="opexType" class="tool-select"><option value="all">全部類別</option>${allTypes.map(tp => `<option ${opexType===tp?'selected':''}>${tp}</option>`).join('')}</select>
+    </div>
+    <div class="sum-row four">
+      <div>管銷合計<span class="small">（${rangeText(opexFrom, opexTo)}${opexType === 'all' ? '' : '・' + esc(opexType)}）</span><b>${money(total)}</b><span class="small">${list.length} 筆</span></div>
+      <div>已付<b style="color:#2f8a3a">${money(paid)}</b></div>
+      <div>未付<b class="${total-paid>0?'owe-text':''}">${money(total - paid)}</b></div>
+      <div>依類別<span class="small">（點類別可篩選）</span>
+        <span class="type-sum">${byType.length ? byType.map(([tp,v]) => `<button class="type-btn ${opexType===tp?'on':''}" data-act="opexTypePick" data-v="${tp}">${opexChip(tp)} ${money(v)}</button>`).join('') : '—'}</span></div>
+    </div>
+    ${list.length ? `<div class="tbl-wrap panel-table"><table class="mtable maint-table">
+        <thead><tr><th>日期</th><th>類別</th><th>項目</th><th>對象／廠商</th><th class="num">金額</th><th class="num">已付金額</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>`
+      : '<div class="empty">沒有符合的紀錄，按右上角「＋ 新增紀錄」開始記錄，或從「常用樣板」直接帶入。</div>'}`;
+}
+
+function openOpexForm(x){
+  const isNew = !x || !x.id;
+  x = x || { date: today(), type:'廣告' };
+  openModal(`
+    <h3>${isNew ? '新增管銷紀錄' : '編輯管銷紀錄'}</h3>
+    ${isNew && data.opexTemplates.length ? `
+      <div class="tpl-pick"><span class="small muted">從樣板帶入：</span>
+        <select id="o_template" class="tool-select"><option value="">（選擇樣板）</option>
+          ${data.opexTemplates.map(t => `<option value="${t.id}">${esc(t.name)}</option>`).join('')}</select></div>` : ''}
+    <div class="form" style="margin-top:12px">
+      <label>日期<input type="date" id="o_date" value="${esc(x.date || today())}"></label>
+      <label>類別<select id="o_type">${opexTypeOptions(x.type)}</select></label>
+      <label class="full"><span>項目 <span class="req">*</span></span><input id="o_item" value="${esc(x.item)}" placeholder="例如：591 刊登廣告、12 月管理員薪資"></label>
+      <label>金額<input type="number" min="0" id="o_amount" value="${esc(x.amount)}"></label>
+      <label>已付金額<span class="inline-field"><input type="number" min="0" id="o_paid" value="${x.id ? esc(paidOf(x)) : ''}"><button type="button" class="btn sm" data-act="opexPaidAll">全額已付</button></span></label>
+      <label class="full">對象／廠商<input id="o_vendor" value="${esc(x.vendor)}" placeholder="例如：591 租屋網、管理員 王先生"></label>
+      <label class="full">備註<textarea id="o_note">${esc(x.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      ${!isNew ? `<button class="btn danger" data-act="deleteOpex" data-id="${x.id}">刪除</button>` : ''}
+      <button class="btn" style="margin-right:auto" data-act="opexSaveAsTemplate">另存為樣板</button>
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveOpex" data-id="${x.id || ''}">儲存</button>
+    </div>`);
+}
+function applyOpexTemplate(tid){
+  const t = data.opexTemplates.find(x => x.id === tid); if(!t) return;
+  $('#o_type').innerHTML = opexTypeOptions(t.type); $('#o_item').value = t.item || '';
+  $('#o_amount').value = t.amount ?? ''; $('#o_vendor').value = t.vendor || ''; $('#o_note').value = t.note || '';
+}
+function saveOpex(id){
+  const v = k => $('#o_' + k).value.trim();
+  if(!v('item')){ alert('請輸入項目'); return; }
+  if(!v('date')){ alert('請選擇日期'); return; }
+  const amount = v('amount') === '' ? '' : Number(v('amount')), paid = v('paid') === '' ? 0 : Number(v('paid'));
+  if(amount !== '' && paid > amount){ if(!confirm('已付金額比金額還多，確定嗎？')) return; }
+  const rec = { date:v('date'), type:v('type'), item:v('item'), amount, paid, vendor:v('vendor'), note:$('#o_note').value };
+  if(id) Object.assign(data.opex.find(x => x.id === id), rec);
+  else data.opex.push({ id:'o'+Date.now(), ...rec });
+  save(); closeModal(); render();
+}
+function deleteOpex(id){
+  const x = data.opex.find(r => r.id === id);
+  if(!confirm(`確定刪除「${x.date} ${x.item}」？`)) return;
+  data.opex = data.opex.filter(r => r.id !== id);
+  save(); closeModal(); render();
+}
+
+// ---------- 管銷常用樣板 ----------
+function openOpexTemplates(){
+  const rows = data.opexTemplates.map(t => `
+    <div class="tpl-item">
+      <div><b>${esc(t.name)}</b>
+        <div class="small muted">${esc(t.type)}・${esc(t.item)}${t.amount !== '' && t.amount != null ? '・' + money(t.amount) : ''}${t.vendor ? '・' + esc(t.vendor) : ''}</div></div>
+      <div class="tpl-act">
+        <button class="btn sm primary" data-act="useOpexTemplate" data-id="${t.id}">使用</button>
+        <button class="btn sm" data-act="editOpexTemplate" data-id="${t.id}">編輯</button>
+        <button class="btn sm danger" data-act="deleteOpexTemplate" data-id="${t.id}">刪除</button>
+      </div></div>`).join('');
+  openModal(`
+    <h3>管銷常用樣板</h3>
+    <div class="small muted" style="margin-bottom:10px">固定會發生的開銷（例如每月管理員薪資、定期刊登廣告）存成樣板，按「使用」就會開好一筆新紀錄，日期是今天。</div>
+    ${rows || '<div class="muted" style="padding:16px 0;text-align:center">還沒有樣板</div>'}
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">關閉</button>
+      <button class="btn primary" data-act="newOpexTemplate">＋ 新增樣板</button>
+    </div>`);
+}
+function openOpexTemplateForm(t){
+  t = t || { type:'管理人事' };
+  openModal(`
+    <h3>${t.id ? '編輯樣板' : '新增樣板'}</h3>
+    <div class="form" style="margin-top:12px">
+      <label class="full"><span>樣板名稱 <span class="req">*</span></span><input id="ot_name" value="${esc(t.name)}" placeholder="例如：每月管理員薪資"></label>
+      <label>類別<select id="ot_type">${opexTypeOptions(t.type)}</select></label>
+      <label>金額<input type="number" min="0" id="ot_amount" value="${esc(t.amount)}"></label>
+      <label class="full">項目<input id="ot_item" value="${esc(t.item)}"></label>
+      <label class="full">對象／廠商<input id="ot_vendor" value="${esc(t.vendor)}"></label>
+      <label class="full">備註<textarea id="ot_note">${esc(t.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="openOpexTemplates">返回</button>
+      <button class="btn primary" data-act="saveOpexTemplate" data-id="${t.id || ''}">儲存樣板</button>
+    </div>`);
+}
+function saveOpexTemplate(id){
+  const v = k => $('#ot_' + k).value.trim();
+  if(!v('name')){ alert('請輸入樣板名稱'); return; }
+  const rec = { name:v('name'), type:v('type'), item:v('item'), amount: v('amount') === '' ? '' : Number(v('amount')), vendor:v('vendor'), note:$('#ot_note').value };
+  if(id) Object.assign(data.opexTemplates.find(t => t.id === id), rec);
+  else data.opexTemplates.push({ id:'ot'+Date.now(), ...rec });
+  save(); render(); openOpexTemplates();
+}
+function deleteOpexTemplate(id){
+  const t = data.opexTemplates.find(x => x.id === id);
+  if(!confirm(`確定刪除樣板「${t.name}」？（已經用樣板建立的紀錄不受影響）`)) return;
+  data.opexTemplates = data.opexTemplates.filter(x => x.id !== id);
+  save(); render(); openOpexTemplates();
+}
+function opexSaveAsTemplate(){
+  const item = $('#o_item').value.trim();
+  if(!item){ alert('請先填寫項目'); return; }
+  const name = prompt('樣板名稱：', item);
+  if(!name) return;
+  data.opexTemplates.push({ id:'ot'+Date.now(), name:name.trim(), type:$('#o_type').value, item,
+    amount: $('#o_amount').value === '' ? '' : Number($('#o_amount').value), vendor:$('#o_vendor').value.trim(), note:$('#o_note').value });
+  save(); render(); alert(`已存成樣板「${name.trim()}」`);
+}
+
+/* =========================================================
+   範例資料：按 Tenant 分頁的「載入範例資料」會整個換成這組資料
+   ========================================================= */
+function buildSample(){
+  const T = (id, room, o) => ({ id, roomId:room, archived:false, emergencyName:'', emergencyPhone:'', roommateName:'', roommatePhone:'', bankName:'', bankAccount:'', note:'', ...o });
+  const tenants = [
+    T('s1','101',{ name:'王小明', phone:'0912-345-678', emergencyName:'王媽媽', emergencyPhone:'0922-111-222', bankName:'台灣銀行', bankAccount:'12345',
+      startDate:'2026-06-01', endDate:'2027-05-31', rent:7500, payCycle:'month', elecRate:5, waterRate:15, utilMode:'monthly', deposit:15000,
+      rateChanges:[{ id:'c1', kind:'elec', from:'2026-12-01', rate:5.5 }],
+      note:'月繳，水電每月 5 號收；12/01 起電費調為 $5.5（範例：12 月房租還沒繳）' }),
+    T('s2','102',{ name:'陳怡君', phone:'0933-222-111', emergencyName:'陳先生', emergencyPhone:'0911-000-333', roommateName:'林佳蓉', roommatePhone:'0955-666-777', bankName:'國泰世華', bankAccount:'67890',
+      startDate:'2026-08-01', endDate:'2027-07-31', rent:8000, payCycle:'quarter', elecRate:5, waterRate:15, utilMode:'withRent', deposit:16000,
+      note:'季繳，水電跟房租一起收（範例：第二季還沒繳）' }),
+    T('s3','201',{ name:'林志豪', phone:'0955-888-777', emergencyName:'林太太', emergencyPhone:'0966-123-456', bankName:'中國信託', bankAccount:'24680',
+      startDate:'2026-03-01', endDate:'2027-02-28', rent:7000, payCycle:'year', elecRate:5.5, waterRate:15, utilMode:'monthly', deposit:14000,
+      note:'年繳房租，水電每月 5 號收（範例：最近一期水電只付一部分）' }),
+    T('s4','203',{ name:'張雅婷', phone:'0920-456-789', emergencyName:'張爸爸', emergencyPhone:'0937-555-666', bankName:'郵局', bankAccount:'13579',
+      startDate:'2026-10-15', endDate:'2027-10-14', rent:7800, payCycle:'month', elecRate:5, waterRate:15, utilMode:'monthly', deposit:15600,
+      note:'月中起租（範例：多匯了一個月，所以是預收）' }),
+    T('s5','車庫',{ name:'周國華', phone:'0921-999-000', bankName:'玉山銀行', bankAccount:'11223',
+      startDate:'2026-09-10', endDate:'2027-09-09', rent:3000, payCycle:'quarter', elecRate:'', waterRate:'', utilMode:'monthly', deposit:6000,
+      note:'車庫季繳，不收水電（範例：已結清）' })
+  ];
+
+  // 抄表：每月 1 號抄一次；初始度數／日期設在起租日
+  const meters = {}, waterMeters = {};
+  const plan = [
+    // 房間, 起租日, 電初始, 每月用電, 水初始, 每月用水, 抄表月份
+    ['101','2026-06-01',1200,[180,210,205,160,140,120],  85,[6,7,7,6,5,5], ['07','08','09','10','11','12']],
+    ['102','2026-08-01', 800,[150,160,130,110],           40,[5,6,5,4],     ['09','10','11','12']],
+    ['201','2026-03-01',3000,[120,130,150,190,220,230,200,150,130],  200,[4,4,5,6,6,6,5,5,4], ['04','05','06','07','08','09','10','11','12']],
+    ['203','2026-10-15',2500,[95,120],                    60,[3,5],         ['11','12']]
+  ];
+  plan.forEach(([room, start, e0, eUse, w0, wUse, months]) => {
+    let e = e0, w = w0;
+    meters[room]      = { initial:e0, initialDate:start, readings:[] };
+    waterMeters[room] = { initial:w0, initialDate:start, readings:[] };
+    months.forEach((mm, i) => {
+      e += eUse[i]; w += wUse[i];
+      meters[room].readings.push({ id:`re${room}${mm}`, date:`2026-${mm}-01`, value:e });
+      waterMeters[room].readings.push({ id:`rw${room}${mm}`, date:`2026-${mm}-01`, value:w });
+    });
+  });
+
+  const P = (id, tid, date, amount, method, note='') => ({ id, tenantId:tid, date, amount, method, note });
+  const payments = [
+    // 王小明：6～11 月房租＋水電都付了，12 月還沒付
+    P('p01','s1','2026-06-01',7500,'轉帳','6月房租'),
+    P('p02','s1','2026-07-03',7500+990,'轉帳','7月房租＋6月水電'),
+    P('p03','s1','2026-08-02',7500+1155,'轉帳','8月房租＋7月水電'),
+    P('p04','s1','2026-09-01',7500+1130,'轉帳','9月房租＋8月水電'),
+    P('p05','s1','2026-10-02',7500+890,'現金','10月房租＋9月水電'),
+    P('p06','s1','2026-11-03',7500+775,'轉帳','11月房租＋10月水電'),
+    // 陳怡君：只付了第一季
+    P('p07','s2','2026-08-02',24000,'轉帳','第一季房租'),
+    // 林志豪：年租已付，水電大致都付，最後一期只付一部分
+    P('p08','s3','2026-03-01',84000,'轉帳','一年房租'),
+    P('p09','s3','2026-11-06',8000,'轉帳','4～10月水電（部分）'),
+    // 張雅婷：多付了一個月
+    P('p10','s4','2026-10-15',7800,'轉帳','10/15起第1個月'),
+    P('p11','s4','2026-11-14',7800*2+520,'轉帳','第2、3個月一起付＋水電'),
+    // 周國華：每季都付清
+    P('p12','s5','2026-09-10',9000,'現金','第一季'),
+  ];
+  const E = (id, location, name, model, purchaseDate, price, extra={}) => ({ id, location, name, model, purchaseDate, price, warranty:'', note:'', status:'inUse', ...extra });
+  const equipment = [
+    E('e01','101','冷氣','日立 RAS-22YSP','2022-05-10',23500),
+    E('e02','101','冰箱','聲寶 SR-C10','2023-03-15',6990),
+    E('e03','101','電熱水器','櫻花 EH-1210','2019-06-01',9800, { status:'scrapped', scrapDate:'2026-07-20', scrapReason:'內膽漏水，換新' }),
+    E('e04','101','電熱水器','櫻花 EH-1251','2026-07-20',11500, { warranty:'2029-07-20' }),
+    E('e05','102','冷氣','大金 RXV22','2024-04-02',26800),
+    E('e06','102','洗衣機','國際 NA-V110','2021-09-20',15900),
+    E('e07','201','冷氣','日立 RAS-22YSP','2020-06-18',22800),
+    E('e08','203','冷氣','大金 RXV22','2025-05-05',26800),
+    E('e09','車庫','電動鐵捲門','華豐','2020-05-01',32000),
+    E('e10','公共區域','監視器（4 鏡頭）','海康威視','2023-01-12',12800),
+    E('e11','公共區域','飲水機','賀眾 UR-632','2024-08-30',18500)
+  ];
+  const M = (id, date, location, type, item, amount, paid, vendor='', equipmentId='', note='') => ({ id, date, location, type, item, amount, paid, vendor, equipmentId, note });
+  const maintenance = [
+    M('m01','2026-02-10','公共區域','清潔','樓梯間、走廊大掃除',2500,2500,'清潔阿姨'),
+    M('m02','2026-04-15','101','清潔','冷氣清洗',1200,1200,'陳師傅','e01'),
+    M('m03','2026-04-15','102','清潔','冷氣清洗',1200,1200,'陳師傅','e05'),
+    M('m04','2026-04-15','201','清潔','冷氣清洗',1200,1200,'陳師傅','e07'),
+    M('m05','2026-07-20','101','維修','熱水器漏水，評估後換新（設備另列）',800,800,'水電行','e03','出勤費'),
+    M('m06','2026-08-05','201','維修','冷氣不冷，補冷媒',1800,1800,'陳師傅','e07'),
+    M('m07','2026-09-12','車庫','維修','鐵捲門遙控器更換',1500,1500,'華豐','e09'),
+    M('m08','2026-10-03','公共區域','耗材','走廊燈管更換 6 支',900,900,'自行更換'),
+    M('m09','2026-11-18','203','維修','退租後牆面重新油漆',6500,3000,'油漆師傅','', '前房客退租\n先付訂金 3,000，完工驗收後付尾款'),
+    M('m10','2026-11-28','公共區域','耗材','飲水機換濾心',1600,0,'賀眾','e11','月底請款'),
+    M('m11','2026-11-30','公共區域','清潔','樓梯間、走廊每月清潔',1500,1500,'清潔阿姨')
+  ];
+  const maintTemplates = [
+    { id:'t1', name:'每月公共區域清潔', location:'公共區域', type:'清潔', item:'樓梯間、走廊每月清潔', amount:1500, vendor:'清潔阿姨', note:'' },
+    { id:'t2', name:'冷氣清洗（每間）', location:'101', type:'清潔', item:'冷氣清洗', amount:1200, vendor:'陳師傅', note:'一年一次，記得改位置' },
+    { id:'t3', name:'飲水機換濾心', location:'公共區域', type:'耗材', item:'飲水機換濾心', amount:1600, vendor:'賀眾', note:'每半年' }
+  ];
+  const O = (id, date, type, item, amount, paid, vendor='', note='') => ({ id, date, type, item, amount, paid, vendor, note });
+  const opex = [
+    O('o01','2026-01-10','廣告','591 租屋網刊登（30 天）',1200,1200,'591 租屋網'),
+    O('o02','2026-05-15','稅費','房屋稅',18600,18600,'稅捐處'),
+    O('o03','2026-07-05','廣告','591 租屋網刊登（30 天）',1200,1200,'591 租屋網','203 招租'),
+    O('o04','2026-09-01','保險','住宅火險＋地震險（一年）',3800,3800,'國泰產險'),
+    O('o05','2026-10-05','管理人事','10 月管理員薪資',6000,6000,'管理員 王先生'),
+    O('o06','2026-10-18','廣告','591 租屋網刊登（30 天）',1200,1200,'591 租屋網','203 招租'),
+    O('o07','2026-11-05','管理人事','11 月管理員薪資',6000,6000,'管理員 王先生'),
+    O('o08','2026-11-20','雜支','影印租約、文具',350,350,''),
+    O('o09','2026-11-30','稅費','地價稅',5200,0,'稅捐處','繳費期限 11/30，還沒繳')
+  ];
+  const opexTemplates = [
+    { id:'ot1', name:'每月管理員薪資', type:'管理人事', item:'管理員薪資', amount:6000, vendor:'管理員 王先生', note:'' },
+    { id:'ot2', name:'591 刊登 30 天', type:'廣告', item:'591 租屋網刊登（30 天）', amount:1200, vendor:'591 租屋網', note:'' }
+  ];
+  return { tenants, meters, waterMeters, payments, equipment, maintenance, maintTemplates, opex, opexTemplates };
+}
+function loadSample(){
+  if(!confirm('載入範例資料會「取代」目前所有資料（房客、抄表、收款、設備、維護整修、管銷），確定嗎？')) return;
+  data = buildSample(); save(); currentPage = 'account'; render();
+}
+
+/* =========================================================
+   9. 視窗
+   ========================================================= */
+function openModal(html, wide){ $('#modalBox').innerHTML = html; $('#modalBox').classList.toggle('wide', !!wide); $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); }
+
+/* =========================================================
+   10. 按鈕事件（統一處理 data-act）
+   ========================================================= */
+const ACTIONS = {
+  go:           el => { currentPage = el.dataset.page; tenantView = 'current'; render(); },
+  newTenant:    () => openTenantForm(),
+  editTenant:   el => openTenantForm(data.tenants.find(t => t.id === el.dataset.id)),
+  saveTenant:   el => saveTenant(el.dataset.id),
+  deleteTenant: el => deleteTenant(el.dataset.id),
+  archiveTenant:el => archiveTenant(el.dataset.id),
+  openRates:    el => openRates(el.dataset.id),
+  newEquip:     el => openEquipForm(null, el.dataset.loc),
+  editEquip:    el => openEquipForm(data.equipment.find(e => e.id === el.dataset.id)),
+  saveEquip:    el => saveEquip(el.dataset.id),
+  scrapEquip:   el => openScrap(el.dataset.id),
+  doScrap:      el => doScrap(el.dataset.id),
+  unscrapEquip: el => unscrapEquip(el.dataset.id),
+  deleteEquip:  el => deleteEquip(el.dataset.id),
+  newMaint:     () => openMaintForm(),
+  maintRange:   el => { [maintFrom, maintTo] = presetRange(el.dataset.v); render(); },
+  equipRange:   el => { [equipFrom, equipTo] = presetRange(el.dataset.v); render(); },
+  maintTypePick:el => { maintType = maintType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  opexRange:    el => { [opexFrom, opexTo] = presetRange(el.dataset.v); render(); },
+  opexTypePick: el => { opexType = opexType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  newOpex:      () => openOpexForm(),
+  editOpex:     el => openOpexForm(data.opex.find(x => x.id === el.dataset.id)),
+  saveOpex:     el => saveOpex(el.dataset.id),
+  deleteOpex:   el => deleteOpex(el.dataset.id),
+  opexPaidAll:  () => { $('#o_paid').value = $('#o_amount').value; },
+  opexSaveAsTemplate: () => opexSaveAsTemplate(),
+  openOpexTemplates:  () => openOpexTemplates(),
+  newOpexTemplate:    () => openOpexTemplateForm(),
+  editOpexTemplate:   el => openOpexTemplateForm(data.opexTemplates.find(t => t.id === el.dataset.id)),
+  saveOpexTemplate:   el => saveOpexTemplate(el.dataset.id),
+  deleteOpexTemplate: el => deleteOpexTemplate(el.dataset.id),
+  useOpexTemplate:    el => { openOpexForm(); $('#o_template').value = el.dataset.id; applyOpexTemplate(el.dataset.id); },
+  paidAll:      () => { $('#m_paid').value = $('#m_amount').value; },
+  saveAsTemplate: () => saveAsTemplate(),
+  openTemplates:() => openTemplates(),
+  newTemplate:  () => openTemplateForm(),
+  editTemplate: el => openTemplateForm(data.maintTemplates.find(t => t.id === el.dataset.id)),
+  saveTemplate: el => saveTemplate(el.dataset.id),
+  deleteTemplate: el => deleteTemplate(el.dataset.id),
+  useTemplate:  el => { openMaintForm(); $('#m_template').value = el.dataset.id; applyTemplate(el.dataset.id); },
+  editMaint:    el => openMaintForm(data.maintenance.find(m => m.id === el.dataset.id)),
+  saveMaint:    el => saveMaint(el.dataset.id),
+  deleteMaint:  el => deleteMaint(el.dataset.id),
+  addRate:      el => addRate(el.dataset.id),
+  deleteRate:   el => deleteRate(el.dataset.id, el.dataset.cid),
+  pickTenant:   el => openPickTenant(el.dataset.room),
+  putInRoom:    el => putInRoom(el.dataset.room, el.dataset.id),
+  removeFromRoom: el => removeFromRoom(el.dataset.room),
+  restoreTenant:el => restoreTenant(el.dataset.id),
+  openAccount:  el => openAccount(el.dataset.id),
+  accountMonth: el => { const n = Number(el.dataset.v); accountMonth = n === 0 ? today().slice(0,7) : shiftMonth(accountMonth, n); render(); },
+  loadSample:   () => loadSample(),
+  addPayment:   el => addPayment(el.dataset.id),
+  deletePayment:el => deletePayment(el.dataset.id, el.dataset.tenant),
+  tenantView:   el => { tenantView = el.dataset.v; render(); },
+  closeModal:   () => closeModal(),
+  addReading:   el => addReading(el.dataset.kind, el.dataset.meter),
+  meterHistory: el => openMeterHistory(el.dataset.kind, el.dataset.meter),
+  deleteReading:el => deleteReading(el.dataset.kind, el.dataset.meter, el.dataset.id)
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if(el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el);
+});
+
+$('#version').textContent = 'v' + APP_VERSION;
+// 初始度數：輸入完（離開欄位）就自動儲存
+document.addEventListener('change', e => {
+  const el = e.target;
+  if(el.dataset.chg === 'initial'){
+    meterOf(el.dataset.kind, el.dataset.meter).initial = el.value === '' ? '' : Number(el.value);
+    save(); render();
+  }
+  if(el.id === 'accountMonth' && el.value){ accountMonth = el.value; render(); return; }
+  if(el.id === 'equipFilter'){ equipFilter = el.value; render(); return; }
+  if(el.id === 'equipShowScrapped'){ equipShowScrapped = el.checked; render(); return; }
+  if(el.id === 'equipSumWithScrapped'){ equipSumWithScrapped = el.checked; render(); return; }
+  if(el.id === 'maintFilter'){ maintFilter = el.value; render(); return; }
+  if(el.id === 'maintFrom'){ maintFrom = el.value; render(); return; }
+  if(el.id === 'maintTo'){ maintTo = el.value; render(); return; }
+  if(el.id === 'maintType'){ maintType = el.value; render(); return; }
+  if(el.id === 'opexFrom'){ opexFrom = el.value; render(); return; }
+  if(el.id === 'opexTo'){ opexTo = el.value; render(); return; }
+  if(el.id === 'opexType'){ opexType = el.value; render(); return; }
+  if(el.id === 'o_template'){ applyOpexTemplate(el.value); return; }
+  if(el.id === 'equipFrom'){ equipFrom = el.value; render(); return; }
+  if(el.id === 'equipTo'){ equipTo = el.value; render(); return; }
+  if(el.id === 'm_location'){ $('#m_equip').innerHTML = equipOptions(el.value, ''); return; }
+  if(el.id === 'm_template'){ applyTemplate(el.value); return; }
+  if(el.dataset.chg === 'initialDate'){
+    meterOf(el.dataset.kind, el.dataset.meter).initialDate = el.value;
+    save(); render();
+  }
+});
+// 在抄表度數欄按 Enter 也可以新增
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.id && e.target.id.startsWith('mv_')) addReading(e.target.dataset.kind, e.target.dataset.meter);
+});
+
+render();
+</script>
+</body>
+</html>
