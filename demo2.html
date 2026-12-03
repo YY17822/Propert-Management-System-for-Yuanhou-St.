@@ -185,6 +185,67 @@ dt{color:var(--muted)} dd{margin:0}
 .type-list{display:flex;flex-direction:column;gap:4px;margin-top:6px}
 .type-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
 .type-row-act{display:flex;gap:4px}
+.recon-top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.recon-box{border-color:var(--accent)!important}
+.recon-result{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.recon-result > div{background:var(--panel-soft);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+.recon-result b{display:block;font-size:18px;margin-top:2px;font-variant-numeric:tabular-nums}
+.recon-result .ok b{color:#2f8a3a} .recon-result .bad b{color:var(--bad)}
+.recon-result .ok{border-color:#cfe0cb;background:#eef6ec} .recon-result .bad{border-color:#efc4bb;background:#fbe9e5}
+.ledger td{vertical-align:top}
+.ledger tr.cleared td{color:var(--muted);background:#f3f7f1}
+.ledger td.desc{white-space:normal;min-width:200px}
+.btn:disabled{opacity:.45;cursor:default}
+@media (max-width:900px){.recon-top{grid-template-columns:1fr}.recon-result{grid-template-columns:1fr}}
+.refund-box{margin-top:16px;border:1px dashed var(--line-strong);border-radius:10px;padding:8px 12px;background:var(--panel-soft)}
+.refund-box summary{cursor:pointer;display:flex;align-items:center;gap:10px;list-style:none}
+.refund-box summary::before{content:'▸';color:var(--muted);font-size:12px}
+.refund-box[open] summary::before{content:'▾'}
+.refund-box summary::-webkit-details-marker{display:none}
+.refund-inner{padding:8px 0 4px}
+.form input[readonly]{background:var(--panel-soft);color:var(--muted)}
+.mtable tr.dep-row td{background:#f6f1fa}
+.tabs a.icon-tab{font-size:18px;padding-left:14px;padding-right:14px}
+.nb-block{margin-bottom:16px}
+.nb-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.nb-head .section{font-size:14px;letter-spacing:.04em;flex:1}
+.note-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+/* 備忘錄區塊最多顯示三列，超過就上下捲動 */
+.note-scroll{max-height:calc(3 * 170px + 2 * 12px + 6px);overflow-y:auto;padding:3px 6px 3px 3px;margin:-3px -6px -3px -3px}
+.note-scroll.compact{max-height:calc(3 * 48px + 2 * 12px + 6px)}
+.note-scroll .note{height:170px;min-height:0}
+.note-scroll .note-body{flex:none;max-height:6.4em}
+.note-scroll .note-date{margin-top:auto}
+.note-scroll.compact .note{height:48px;padding:12px 14px 10px;justify-content:center}
+.note-scroll.compact .note-title{margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.note-scroll::-webkit-scrollbar{width:8px}
+.note-scroll::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:4px}
+.form label.inline-check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-size:14px;cursor:pointer;padding-bottom:8px}
+.form label.inline-check input{width:auto;margin:0;flex:none}
+.note{background:#fff;border:1px solid var(--line);border-top:4px solid #d6cab8;border-radius:10px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;min-height:130px;transition:.15s}
+.note:hover{box-shadow:0 4px 14px rgba(60,45,30,.1);transform:translateY(-1px)}
+.note.pinned{background:#fffaf2}
+.note-title{font-weight:700;margin-bottom:6px}
+.note-body{font-size:13px;color:var(--ink);white-space:pre-wrap;line-height:1.6;flex:1;overflow:hidden;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical}
+.note-date{font-size:11px;color:var(--muted);margin-top:8px}
+.note-area{min-height:240px!important;line-height:1.7}
+.color-row{display:flex;gap:8px;padding-top:4px}
+.color-dot{width:24px;height:24px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line-strong);cursor:pointer}
+.color-dot.on{box-shadow:0 0 0 2px var(--ink)}
+.nb-act{white-space:nowrap;text-align:right}
+.contract-scroll{overflow-y:auto;position:relative}
+.contract-scroll thead th{position:sticky;top:0;background:var(--panel);z-index:1;box-shadow:0 1px 0 var(--line)}
+.nb-act .btn{margin-left:2px}
+.dropzone{border:2px dashed var(--line-strong);border-radius:10px;padding:18px;text-align:center;color:var(--muted);font-size:13px;background:var(--panel-soft);margin-bottom:14px;transition:.15s}
+.dropzone.over{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.misc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.misc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:3px;font-size:13px}
+.misc-thumb{height:120px;border-radius:7px;background:var(--panel-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:pointer;margin-bottom:4px}
+.misc-thumb img{width:100%;height:100%;object-fit:cover}
+.misc-thumb span{font-size:44px}
+.misc-name{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.misc-note{max-height:3.2em;overflow:hidden}
+.misc-act{display:flex;gap:4px;margin-top:auto;padding-top:6px}
 .warn{color:var(--bad);font-size:12px}
 .person.archived{background:var(--panel-soft)}
 .tag{display:inline-block;font-size:12px;font-weight:400;color:var(--muted);background:var(--accent-soft);border-radius:4px;padding:1px 7px;margin-left:6px;vertical-align:middle}
@@ -231,7 +292,7 @@ dt{color:var(--muted)} dd{margin:0}
 const STORAGE_KEY = 'suiteDemo2';
 
 // 版本號：每次修改程式就 +1
-const APP_VERSION = 29;
+const APP_VERSION = 36;
 
 // 房間清單（固定）
 const ROOMS = ['101','102','103','201','202','203','301','302','303','車庫'];
@@ -248,9 +309,9 @@ let data = load();
 function load(){
   try{
     const saved = localStorage.getItem(STORAGE_KEY);
-    if(saved){ const d = JSON.parse(saved); d.meters = d.meters || {}; d.waterMeters = d.waterMeters || {}; d.payments = d.payments || []; d.equipment = d.equipment || []; d.maintenance = d.maintenance || []; d.maintTemplates = d.maintTemplates || []; d.opex = d.opex || []; d.opexTemplates = d.opexTemplates || []; d.settings = d.settings || {}; d.msgRead = d.msgRead || {}; d.bills = d.bills || []; return d; }
+    if(saved){ const d = JSON.parse(saved); d.meters = d.meters || {}; d.waterMeters = d.waterMeters || {}; d.payments = d.payments || []; d.equipment = d.equipment || []; d.maintenance = d.maintenance || []; d.maintTemplates = d.maintTemplates || []; d.opex = d.opex || []; d.opexTemplates = d.opexTemplates || []; d.settings = d.settings || {}; d.msgRead = d.msgRead || {}; d.bills = d.bills || []; d.bank = d.bank || {}; d.bankAdj = d.bankAdj || []; d.recons = d.recons || []; d.reconCleared = d.reconCleared || []; d.refunds = d.refunds || []; d.notes = d.notes || []; d.contracts = d.contracts || []; d.misc = d.misc || []; return d; }
   }catch(e){}
-  return { tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [], opex: [], opexTemplates: [], settings: {}, msgRead: {}, bills: [] };
+  return { tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [], opex: [], opexTemplates: [], settings: {}, msgRead: {}, bills: [], bank: {}, bankAdj: [], recons: [], reconCleared: [], refunds: [], notes: [], contracts: [], misc: [] };
 }
 function save(){
   try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }catch(e){}
@@ -278,6 +339,8 @@ const PAGES = {
   opex:   { title:'管銷',   render: renderOpex },
   bills:  { title:'帳單',   render: renderBills },
   report: { title:'報表',   render: renderReport },
+  recon:  { title:'對帳',   render: renderRecon },
+  notebook:{ title:'📒', tip:'筆記本', render: renderNotebook },
   settings:{ title:'設定',  render: renderSettings }
 };
 let currentPage = 'room';
@@ -286,9 +349,18 @@ function render(){
   const unread = unreadCount();
   $('#settingsLink').classList.toggle('active', currentPage === 'settings');
   $('#tabs').innerHTML = Object.entries(PAGES).filter(([key]) => key !== 'settings').map(([key, p]) =>
-    `<a data-act="go" data-page="${key}" class="${key===currentPage?'active':''}">${p.title}${key==='account' && unread ? `<span class="tab-badge">${unread}</span>` : ''}</a>`
+    `<a data-act="go" data-page="${key}" class="${key===currentPage?'active':''} ${p.tip ? 'icon-tab' : ''}" ${p.tip ? `title="${p.tip}"` : ''}>${p.title}${key==='account' && unread ? `<span class="tab-badge">${unread}</span>` : ''}</a>`
   ).join('');
   $('#view').innerHTML = PAGES[currentPage].render();
+  limitRows('.contract-scroll', 8);
+}
+// 表格最多顯示 n 列，超過就讓外框上下捲動（每列高度不一定一樣，所以用實際位置算）
+function limitRows(sel, n){
+  const box = $(sel); if(!box) return;
+  const rows = box.querySelectorAll('tbody tr');
+  if(rows.length <= n){ box.style.maxHeight = ''; return; }
+  const top = box.getBoundingClientRect().top - box.scrollTop;
+  box.style.maxHeight = Math.ceil(rows[n].getBoundingClientRect().top - top) + 'px';
 }
 
 /* =========================================================
@@ -784,7 +856,16 @@ function utilDueDate(t, readingDate){
 
 // 某位房客的全部應收項目
 function chargesOf(t){
-  const items = rentPeriods(t).map(p => ({
+  // 押金：起租日應收；退還押金後，這筆就結清（金額變 0，只留紀錄）
+  const depRefund = (data.refunds || []).find(r => r.tenantId === t.id && r.kind === 'deposit');
+  const items = [];
+  if(t.startDate && Number(t.deposit)) items.push({ type:'押金', deposit:true, due:t.startDate, origAmount:Number(t.deposit),
+    refunded: depRefund ? depRefund.date : '', amount: depRefund ? 0 : Number(t.deposit),
+    desc: depRefund ? `押金 ${money(t.deposit)}（${depRefund.date} 已退還／扣抵）` : '押金' });
+  // 退押金時的扣款（清潔費、損壞賠償…）列成一筆應收
+  (data.refunds || []).filter(r => r.tenantId === t.id && r.kind === 'deposit' && r.deduct > 0)
+    .forEach(r => items.push({ type:'押金扣款', due:r.date, desc:r.deductNote || '清潔、損壞等', amount:r.deduct }));
+  rentPeriods(t).forEach(p => items.push({
     type:'房租', due:p.from, desc:`${p.from} ～ ${p.to}（${PAY_CYCLE[t.payCycle]||'月繳'}）`, amount:p.amount }));
   ['elec','water'].forEach(kind => {
     const name = kind === 'elec' ? '電費' : '水費';
@@ -805,11 +886,13 @@ function accountOf(t){
   const items = chargesOf(t), now = today();
   const pays = (data.payments || []).filter(p => p.tenantId === t.id).sort((a,b) => a.date < b.date ? 1 : -1);
   const dueItems = items.filter(i => i.due <= now), upcoming = items.filter(i => i.due > now);
-  const dueTotal = dueItems.reduce((a,i)=>a+i.amount,0), paid = pays.reduce((a,p)=>a+p.amount,0);
+  const refunds = (data.refunds || []).filter(r => r.tenantId === t.id);
+  const refunded = refunds.reduce((a,r)=>a+(Number(r.payout)||0),0);
+  const dueTotal = dueItems.reduce((a,i)=>a+i.amount,0), paid = pays.reduce((a,p)=>a+p.amount,0) - refunded;   // 已收＝收款－退款
   // 收款依應收日先後依序沖銷：每一筆記下已收多少（covered）
   let left = paid;
   items.forEach(i => { i.covered = Math.max(0, Math.min(i.amount, left)); left -= i.covered; });
-  return { items, dueItems, upcoming, pays, dueTotal, paid, balance: dueTotal - paid,
+  return { items, dueItems, upcoming, pays, refunds, refunded, dueTotal, paid, balance: dueTotal - paid,
            nextDue: upcoming[0] || null };
 }
 
@@ -894,17 +977,105 @@ function renderAccount(){
     : `<div class="empty">目前沒有已入住房間的房客。請先到「Room」把房客放入房間。</div>`}`;
 }
 
+// ---------- 退款（明細／收款視窗裡，可展開／收合） ----------
+const REFUND_KINDS = { deposit:'退還押金', over:'退還多收的錢', other:'其他退款' };
+function refundSection(t, a){
+  const refs = (data.refunds || []).filter(r => r.tenantId === t.id).sort((x,y) => y.date.localeCompare(x.date));
+  const depItem = a.items.find(i => i.deposit);
+  const depDone = refs.some(r => r.kind === 'deposit');
+  const owedExDep = Math.max(0, a.items.filter(i => !i.deposit && i.due <= today()).reduce((s,i) => s + i.amount - i.covered, 0));
+  const kindDefault = a.balance < 0 ? 'over' : (!depDone && depItem) ? 'deposit' : 'other';   // 有多收的錢就預設「退還多收的錢」
+  return `
+    <details class="refund-box" ${refs.length ? '' : ''}>
+      <summary><span class="section" style="display:inline;border:none;margin:0">退款</span>
+        <span class="small muted">${refs.length ? `已有 ${refs.length} 筆退款紀錄` : '退押金、退還多收的錢時再展開'}</span></summary>
+      <div class="refund-inner">
+        <div class="form" style="margin-top:4px">
+          <label>退款種類<select id="r_kind">${Object.entries(REFUND_KINDS).map(([k,v]) =>
+            `<option value="${k}" ${k===kindDefault?'selected':''} ${k==='deposit' && (depDone || !depItem) ? 'disabled' : ''}>${v}${k==='deposit' && depDone ? '（已退過）' : k==='deposit' && !depItem ? '（沒有押金）' : ''}</option>`).join('')}</select></label>
+          <label>退款日期<input type="date" id="r_date" value="${today()}"></label>
+        </div>
+        <div id="r_depositFields" class="form" style="margin-top:12px;${kindDefault==='deposit'?'':'display:none'}">
+          <label>押金金額<input type="number" id="r_deposit" value="${depItem ? (depItem.origAmount ?? depItem.amount) : 0}" readonly></label>
+          <label>押金實收<input type="number" value="${depItem ? depItem.covered : 0}" readonly></label>
+          <label>扣款（清潔、損壞等）<input type="number" min="0" id="r_deduct" value="0"></label>
+          <label>扣款說明<input id="r_deductNote" placeholder="例如：清潔費、冷氣遙控器遺失"></label>
+          <label>抵扣尚未繳清的帳款<input type="number" min="0" id="r_offset" value="${owedExDep}"></label>
+          <label>實際退還金額<input type="number" id="r_payout" readonly></label>
+        </div>
+        <div id="r_amountFields" class="form" style="margin-top:12px;${kindDefault==='deposit'?'display:none':''}">
+          <label>退款金額<input type="number" min="0" id="r_amount" value="${a.balance < 0 ? -a.balance : ''}"></label>
+          <span></span>
+        </div>
+        <div class="form" style="margin-top:12px">
+          <label>方式<select id="r_method">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label>
+          <span></span>
+          <label class="full">備註<textarea id="r_note" placeholder="例如：退租日 12/31，鑰匙已收回"></textarea></label>
+        </div>
+        <div id="r_hint" class="small muted" style="margin-top:8px"></div>
+        <div style="display:flex;justify-content:flex-end;margin-top:10px">
+          <button class="btn sm danger" data-act="addRefund" data-id="${t.id}">－ 記錄退款</button></div>
+        ${refs.length ? `<table class="mtable" style="margin-top:12px"><thead><tr><th>日期</th><th>種類</th><th>說明</th><th class="num">退還金額</th><th></th></tr></thead><tbody>
+          ${refs.map(r => `<tr><td>${esc(r.date)}</td><td>${REFUND_KINDS[r.kind]}</td>
+            <td class="desc">${r.kind === 'deposit' ? `押金 ${money(r.deposit)}${r.deduct ? `・扣款 ${money(r.deduct)}${r.deductNote ? '（' + esc(r.deductNote) + '）' : ''}` : ''}${r.offset ? `・抵扣欠款 ${money(r.offset)}` : ''}・` : ''}${esc(r.method || '')}
+              ${r.note ? `<div class="pre">${esc(r.note)}</div>` : ''}</td>
+            <td class="num warn" style="font-size:14px">－${money(r.payout)}</td>
+            <td><button class="btn sm danger" data-act="deleteRefund" data-id="${r.id}" data-tenant="${t.id}">刪除</button></td></tr>`).join('')}</tbody></table>` : ''}
+      </div>
+    </details>`;
+}
+function updateRefundForm(){
+  if(!$('#r_kind')) return;
+  const dep = $('#r_kind').value === 'deposit';
+  $('#r_depositFields').style.display = dep ? '' : 'none';
+  $('#r_amountFields').style.display = dep ? 'none' : '';
+  if(dep){
+    const payout = (Number($('#r_deposit').value)||0) - (Number($('#r_deduct').value)||0) - (Number($('#r_offset').value)||0);
+    $('#r_payout').value = payout;
+    $('#r_hint').innerHTML = payout < 0 ? '<span class="warn">扣款＋抵扣超過押金，請確認金額。</span>'
+      : '押金會從應收項目中結清；扣款會列成一筆「押金扣款」應收；抵扣的金額會拿去付尚未繳清的帳款；剩下的才是實際退還金額。';
+  } else $('#r_hint').textContent = '退款會從「已收」扣掉，例如房客多付的錢退回給他。';
+}
+function addRefund(id){
+  const t = data.tenants.find(x => x.id === id), kind = $('#r_kind').value, date = $('#r_date').value;
+  if(!date){ alert('請選擇退款日期'); return; }
+  const base = { id:'rf'+Date.now(), tenantId:id, kind, date, method:$('#r_method').value, note:$('#r_note').value.trim() };
+  let rec;
+  if(kind === 'deposit'){
+    const deposit = Number($('#r_deposit').value)||0, deduct = Number($('#r_deduct').value)||0, offset = Number($('#r_offset').value)||0;
+    const payout = deposit - deduct - offset;
+    if(payout < 0){ alert('扣款＋抵扣超過押金，請確認金額'); return; }
+    if(!confirm(`確定記錄退還押金？\n押金 ${money(deposit)}${deduct ? `\n扣款 ${money(deduct)}` : ''}${offset ? `\n抵扣欠款 ${money(offset)}` : ''}\n實際退還 ${money(payout)}`)) return;
+    rec = { ...base, deposit, deduct, deductNote:$('#r_deductNote').value.trim(), offset, payout };
+  } else {
+    const amt = Number($('#r_amount').value);
+    if(!(amt > 0)){ alert('請輸入退款金額'); return; }
+    rec = { ...base, payout: amt };
+  }
+  data.refunds = data.refunds || []; data.refunds.push(rec);
+  save(); render(); openAccount(id);
+  const box = $('.refund-box'); if(box) box.open = true;
+}
+function deleteRefund(rid, tid){
+  const r = data.refunds.find(x => x.id === rid);
+  if(!confirm(`確定刪除 ${r.date} 的${REFUND_KINDS[r.kind]}（${money(r.payout)}）？`)) return;
+  data.refunds = data.refunds.filter(x => x.id !== rid);
+  save(); render(); openAccount(tid);
+  const box = $('.refund-box'); if(box) box.open = true;
+}
+
 // 單一房客的帳務明細＋收款
 function openAccount(id){
   const t = data.tenants.find(x => x.id === id), a = accountOf(t), now = today();
   // 同一天收的（例如房租＋電＋水）日期只寫在第一列
   const itemRows = a.items.map((i, k) => {
     const first = k === 0 || a.items[k-1].due !== i.due;
-    const mark = i.covered >= i.amount ? '<span class="paid-mark" title="已收">✓</span>'
+    const mark = i.refunded ? '<span class="small muted">已退</span>'
+               : i.covered >= i.amount ? '<span class="paid-mark" title="已收">✓</span>'
                : i.covered > 0 ? `<span class="part-mark">已收 ${money(i.covered)}</span>` : '';
     return `
-    <tr class="${i.due > now ? 'future' : ''} ${first ? 'grp-first' : 'grp-rest'}"><td>${first ? esc(i.due) : ''}</td><td>${i.type}</td>
-      <td class="desc">${esc(i.desc)}</td><td class="num">${money(i.amount)}</td>
+    <tr class="${i.due > now ? 'future' : ''} ${first ? 'grp-first' : 'grp-rest'} ${i.deposit ? 'dep-row' : ''}"><td>${first ? esc(i.due) : ''}</td><td>${i.type}</td>
+      <td class="desc">${esc(i.desc)}</td><td class="num">${i.refunded ? `<s class="muted">${money(i.origAmount)}</s>` : money(i.amount)}</td>
       <td class="mark-cell">${mark}</td>
       <td>${i.due > now && i.covered < i.amount ? '<span class="small muted">未到期</span>' : ''}</td></tr>`; }).join('');
   const payRows = a.pays.map(p => `
@@ -913,7 +1084,7 @@ function openAccount(id){
   openModal(`
     <h3>${t.roomId === '車庫' ? '🚗 車庫' : '🚪 ' + esc(t.roomId)}　${esc(t.name)} 的帳款</h3>
     <div class="sum-row" style="margin:10px 0 4px">
-      <div>到期應收<b>${money(a.dueTotal)}</b></div><div>已收<b>${money(a.paid)}</b></div>
+      <div>到期應收<b>${money(a.dueTotal)}</b></div><div>已收${a.refunded ? '<span class="small">（已扣退款）</span>' : ''}<b>${money(a.paid)}</b></div>
       <div>${a.balance >= 0 ? '尚欠' : '預收'}<b class="${a.balance>0?'owe-text':''}">${money(Math.abs(a.balance))}</b></div></div>
 
     <div class="section">新增收款</div>
@@ -941,7 +1112,10 @@ function openAccount(id){
       <tbody>${payRows}</tbody></table></div>`
       : '<div class="small muted" style="padding:8px 0">還沒有收款紀錄</div>'}
 
+    ${refundSection(t, a)}
+
     <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`, true);
+  updateRefundForm();
 }
 
 function addPayment(id){
@@ -1521,7 +1695,9 @@ function buildMessage(t, kind, r){
   const st = settingsOf();
   const detail = r.items.map(i => {
     const left = i.amount - i.covered;
-    const what = i.reading ? `${i.type} ${md(i.reading.fromDate)}～${md(i.reading.date)} ${i.reading.usage} 度` : `${i.type} ${i.desc.split('（')[0].replace(/ /g,'').replace(/\d{4}-(\d{2})-(\d{2})/g,'$1/$2')}`;
+    const what = i.reading ? `${i.type} ${md(i.reading.fromDate)}～${md(i.reading.date)} ${i.reading.usage} 度`
+               : i.type !== '房租' ? `${i.type}${i.desc && i.desc !== i.type ? '（' + i.desc + '）' : ''}`
+               : `${i.type} ${i.desc.split('（')[0].replace(/ /g,'').replace(/\d{4}-(\d{2})-(\d{2})/g,'$1/$2')}`;
     return `・${kind === 'overdue' ? md(i.due) + ' ' : ''}${what}：${money(left)}${i.covered > 0 ? `（已收 ${money(i.covered)}）` : ''}`;
   }).join('\n');
   const acct = [st.bankName, st.bankAccount].filter(Boolean).join(' ') + (st.bankHolder ? `（戶名：${st.bankHolder}）` : '');
@@ -1694,11 +1870,16 @@ function cashIncomeEntries(t){
       if(money_ <= 0) break;
       if(i.left <= 0) continue;
       const use = Math.min(i.left, money_); i.left -= use; money_ -= use;
+      if(i.type === '押金') continue;                                  // 押金是要退的錢，不算收入
       out.push(i.type === '房租' ? { date:p.date, kind:'rent', amount:use, room, sub:t.name }
-                                 : { date:p.date, kind:'util', amount:use, room, sub:i.type });
+             : i.type === '押金扣款' ? { date:p.date, kind:'other', amount:use, room, sub:'押金扣款' }
+             : { date:p.date, kind:'util', amount:use, room, sub:i.type });
     }
     if(money_ > 0) out.push({ date:p.date, kind:'prepaid', amount:money_, room, sub:t.name });
   });
+  // 退還多收的錢、其他退款：從預收款扣掉（退押金不影響收入）
+  (data.refunds || []).filter(r => r.tenantId === t.id && r.kind !== 'deposit')
+    .forEach(r => out.push({ date:r.date, kind:'prepaid', amount:-r.payout, room, sub:t.name }));
   return out;
 }
 
@@ -1730,6 +1911,7 @@ function reportEntries(){
       else amortize(p, CYCLE_MONTHS[t.payCycle] || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room, sub:t.name }));
     });
     // 水電費：按應收日 → 算在收款日；權責 → 依抄表期間的天數攤到各月
+    chargesOf(t).filter(i => i.type === '押金扣款').forEach(i => out.push({ date:i.due, kind:'other', amount:i.amount, room, sub:'押金扣款' }));
     chargesOf(t).filter(i => i.reading).forEach(i => {
       if(t.archived && t.archivedAt && i.reading.fromDate >= t.archivedAt) return;
       if(due) out.push({ date:i.due, kind:'util', amount:i.amount, room, sub:i.type });
@@ -1750,7 +1932,7 @@ function reportEntries(){
   return out.filter(e => e.amount && e.date);
 }
 
-const isIncome = k => k === 'rent' || k === 'util' || k === 'prepaid';
+const isIncome = k => k === 'rent' || k === 'util' || k === 'prepaid' || k === 'other';
 const EXP_KINDS = [['equip','設備'],['maint','維護整修'],['opex','管銷'],['bill','帳單']];
 const signMoney = v => `<span style="color:${v >= 0 ? '#2f8a3a' : 'var(--bad)'}">${v < 0 ? '－' : ''}${money(Math.abs(v))}</span>`;
 
@@ -1773,7 +1955,7 @@ function renderReport(){
   const months = []; for(let m = start; m <= end && months.length < 120; m = shiftMonth(m, 1)) months.push(m);
   const mRows = months.map(m => {
     const inM = list.filter(e => e.date.slice(0,7) === m);
-    const r = { m, rent: sum(inM, e => e.kind==='rent' || e.kind==='prepaid'), util: sum(inM, e => e.kind==='util') };
+    const r = { m, rent: sum(inM, e => e.kind==='rent' || e.kind==='prepaid' || e.kind==='other'), util: sum(inM, e => e.kind==='util') };
     EXP_KINDS.forEach(([k]) => r[k] = sum(inM, e => e.kind === k));
     r.inc = r.rent + r.util; r.exp = EXP_KINDS.reduce((a,[k]) => a + r[k], 0); r.net = r.inc - r.exp;
     return r;
@@ -1784,7 +1966,7 @@ function renderReport(){
   const locs = [...LOCATIONS, ...new Set(list.filter(e => e.room && !LOCATIONS.includes(e.room)).map(e => e.room))];
   const roomRows = locs.map(l => {
     const inL = list.filter(e => e.room === l);
-    const r = { l, rent: sum(inL, e => e.kind==='rent' || e.kind==='prepaid'), util: sum(inL, e => e.kind==='util'),
+    const r = { l, rent: sum(inL, e => e.kind==='rent' || e.kind==='prepaid' || e.kind==='other'), util: sum(inL, e => e.kind==='util'),
                 eq: sum(inL, e => e.kind==='equip'), mt: sum(inL, e => e.kind==='maint'), bill: sum(inL, e => e.kind==='bill') };
     r.net = r.rent + r.util - r.eq - r.mt - r.bill; return r;
   }).filter(r => r.rent || r.util || r.eq || r.mt || r.bill);
@@ -1819,6 +2001,7 @@ function renderReport(){
           <tr class="grp"><td>收入</td><td></td></tr>
           ${line('　房租收入', byKind('rent'))}
           ${line('　水電費收入', byKind('util'), '', breakdown('util'))}
+          ${byKind('other') ? line('　其他收入（押金扣款）', byKind('other')) : ''}
           ${rptBasis === 'cash' && byKind('prepaid') ? line('　預收款（尚未對應帳款）', byKind('prepaid')) : ''}
           ${line('收入合計', income, 'total')}
           <tr class="grp"><td>支出</td><td></td></tr>
@@ -1854,7 +2037,7 @@ function renderReport(){
         <tbody>${mRows.map(r => `<tr><td>${ymText(r.m)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(r[k])}</td>`).join('')}
           <td class="num">${money(r.exp)}</td><td class="num">${signMoney(r.net)}</td>
           <td><div class="bar-pair"><i class="bar-in" style="width:${r.inc/maxAbs*100}%"></i><i class="bar-out" style="width:${r.exp/maxAbs*100}%"></i></div></td></tr>`).join('')}</tbody>
-        <tfoot><tr><td>合計</td><td class="num">${money(byKind('rent') + byKind('prepaid'))}</td><td class="num">${money(byKind('util'))}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(byKind(k))}</td>`).join('')}<td class="num">${money(expense)}</td>
+        <tfoot><tr><td>合計</td><td class="num">${money(byKind('rent') + byKind('prepaid') + byKind('other'))}</td><td class="num">${money(byKind('util'))}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(byKind(k))}</td>`).join('')}<td class="num">${money(expense)}</td>
           <td class="num">${signMoney(net)}</td><td class="small muted"><span class="lg in"></span>收入 <span class="lg out"></span>支出</td></tr></tfoot>
       </table></div>` : '<div class="small muted">沒有資料</div>'}
     </div>`;
@@ -1984,6 +2167,441 @@ function moveBillType(name, dir){
 }
 
 /* =========================================================
+   8-8. 對帳分頁：系統帳面餘額 vs 銀行實際餘額
+      帳面餘額 ＝ 起始餘額 ＋ 收入 － 支出（從起始日起，到對帳日為止）
+        收入：房客收款（含押金）、手動「其他收入」（利息、房東存入…）；退款算支出
+        支出：設備購入金額、維護整修／管銷／帳單的「已付金額」、手動「其他支出」（手續費、房東提領…）
+   ========================================================= */
+const BANK_DEFAULT = { startDate: '', openingBalance: 0, includeDeposit: true };
+const bankOf = () => ({ ...BANK_DEFAULT, ...(data.bank || {}) });
+let reconDate = today(), reconBankInput = '', ledgerOnlyOpen = false;
+let [ledgerFrom, ledgerTo] = ['', ''];
+
+// 所有會經過銀行帳戶的金流（含日期、來源、金額）
+function bankFlows(){
+  const b = bankOf(), out = [];
+  const tName = id => (data.tenants.find(t => t.id === id) || {}).name || '';
+  const tRoom = id => { const t = data.tenants.find(x => x.id === id); return t ? (t.roomId || t.lastRoomId || '') : ''; };
+  (data.payments || []).forEach(p => out.push({ id:p.id, date:p.date, src:'房客收款', desc:`${tRoom(p.tenantId)} ${tName(p.tenantId)}・${p.method || ''}${p.note ? '・' + p.note : ''}`, amt: p.amount }));
+  (data.refunds || []).forEach(r => { if(Number(r.payout)) out.push({ id:r.id, date:r.date, src:'退款', desc:`${tRoom(r.tenantId)} ${tName(r.tenantId)}・${REFUND_KINDS[r.kind]}${r.note ? '・' + r.note : ''}`, amt: -Number(r.payout) }); });
+  data.equipment.forEach(e => { if(Number(e.price)) out.push({ id:e.id, date:e.purchaseDate, src:'設備', desc:`${e.location} ${e.name}`, amt: -Number(e.price) }); });
+  data.maintenance.forEach(m => { const v = paidOf(m); if(v) out.push({ id:m.id, date:m.date, src:'維護整修', desc:`${m.location} ${m.item}`, amt: -v }); });
+  data.opex.forEach(x => { const v = paidOf(x); if(v) out.push({ id:x.id, date:x.date, src:'管銷', desc:x.item, amt: -v }); });
+  data.bills.forEach(x => { const v = paidOf(x); if(v) out.push({ id:x.id, date:x.date, src:'帳單', desc:`${x.type}${x.from ? ' ' + md(x.from) + '～' + md(x.to) : ''}`, amt: -v }); });
+  (data.bankAdj || []).forEach(a => out.push({ id:a.id, date:a.date, src: a.amount >= 0 ? '其他收入' : '其他支出', desc:a.item + (a.note ? '・' + a.note : ''), amt: a.amount, manual:true }));
+  return out.filter(f => f.date && (!b.startDate || f.date >= b.startDate)).sort((a,b2) => a.date < b2.date ? -1 : a.date > b2.date ? 1 : 0);
+}
+// 某天結束時的帳面餘額
+function bookBalance(asOf){
+  return Number(bankOf().openingBalance || 0) + bankFlows().filter(f => f.date <= asOf).reduce((a,f) => a + f.amt, 0);
+}
+const SRC_COLORS = { '房客收款':['#3b7a37','#e0f0dc'], '退款':['#2f7d7a','#dbefee'], '其他收入':['#2b6a99','#dcebf6'],
+                     '設備':['#a66d12','#f8ebcf'], '維護整修':['#b2452e','#f8e0d9'], '管銷':['#a63f73','#f6dfeb'], '帳單':['#5b5fa8','#e4e5f6'], '其他支出':['#6e6458','#ebe5dc'] };
+const srcChip = s => { const [fg,bg] = SRC_COLORS[s] || SRC_COLORS['其他支出']; return `<span class="type-chip" style="color:${fg};background:${bg}">${s}</span>`; };
+
+function renderRecon(){
+  const b = bankOf(), st = settingsOf();
+  const book = bookBalance(reconDate);
+  const bankVal = reconBankInput === '' ? null : Number(reconBankInput), diff = bankVal == null ? null : bankVal - book;
+  const recons = (data.recons || []).slice().sort((a,b2) => b2.date.localeCompare(a.date));
+  // 流水帳：預設從上次對帳日的隔天開始
+  const lastRecon = recons.find(r => r.date < reconDate);
+  const from = ledgerFrom || (lastRecon ? addDays(lastRecon.date, 1) : (b.startDate || '')), to = ledgerTo || reconDate;
+  const flows = bankFlows();
+  let run = Number(b.openingBalance || 0) + flows.filter(f => from && f.date < from).reduce((a,f) => a + f.amt, 0);
+  const startBal = run;
+  const cleared = new Set(data.reconCleared || []);
+  const rows = flows.filter(f => (!from || f.date >= from) && f.date <= to).map(f => { run += f.amt; return { ...f, bal: run }; });
+  const shown = ledgerOnlyOpen ? rows.filter(r => !cleared.has(r.id)) : rows;
+  const inSum = rows.filter(r => r.amt > 0).reduce((a,r) => a + r.amt, 0), outSum = rows.filter(r => r.amt < 0).reduce((a,r) => a - r.amt, 0);
+  const openCount = rows.filter(r => !cleared.has(r.id)).length;
+
+  return `
+    <div class="toolbar"><h2>對帳</h2>
+      <button class="btn" data-act="newAdj">＋ 其他收支（利息、手續費、提領…）</button></div>
+
+    <div class="recon-top">
+      <div class="person">
+        <div class="section" style="margin-top:0">帳戶</div>
+        <div style="font-size:15px;margin-bottom:8px">🏦 ${esc([st.bankName, st.bankAccount].filter(Boolean).join(' ') || '（請到「⚙ 設定」填寫收款帳號）')}${st.bankHolder ? `<span class="small muted">　戶名：${esc(st.bankHolder)}</span>` : ''}</div>
+        <div class="form">
+          <label>起始日（從這天開始記帳）<input type="date" data-bank="startDate" value="${esc(b.startDate)}"></label>
+          <label>起始日前一天的銀行餘額<input type="number" data-bank="openingBalance" value="${esc(b.openingBalance)}"></label>
+        </div>
+        <div class="small muted" style="margin-top:10px">房客收款（含押金）、退款都會算入；現金收款假設收到後都存進這個帳戶。維護整修、管銷、帳單用「已付金額」，日期用紀錄日期。</div>
+      </div>
+
+      <div class="person recon-box">
+        <div class="section" style="margin-top:0">這次對帳</div>
+        <div class="form">
+          <label>對帳日期<input type="date" id="reconDate" value="${reconDate}"></label>
+          <label>銀行存摺／網銀上的餘額<input type="number" id="reconBank" value="${esc(reconBankInput)}" placeholder="輸入銀行實際餘額"></label>
+        </div>
+        <div class="recon-result">
+          <div><span class="small muted">系統帳面餘額</span><b>${money(book)}</b></div>
+          <div><span class="small muted">銀行實際餘額</span><b>${bankVal == null ? '—' : money(bankVal)}</b></div>
+          <div class="${diff == null ? '' : diff === 0 ? 'ok' : 'bad'}"><span class="small muted">差額（銀行－帳面）</span>
+            <b>${diff == null ? '—' : diff === 0 ? '✓ 對得起來' : (diff > 0 ? '＋' : '－') + money(Math.abs(diff))}</b></div>
+        </div>
+        ${diff ? `<div class="small" style="color:var(--bad);margin-top:6px">${diff > 0 ? '銀行比帳面多：可能有收款還沒記（房客匯款、利息…）' : '銀行比帳面少：可能有支出還沒記（手續費、提領、帳單扣款…），或收款記錯'}。可以對照下方流水帳逐筆打勾核對。</div>` : ''}
+        <div class="form-actions" style="margin-top:10px">
+          <input id="reconNote" class="tool-select" placeholder="備註（選填）" style="flex:1">
+          <button class="btn primary" data-act="saveRecon" ${bankVal == null ? 'disabled' : ''}>儲存這次對帳</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="person" style="margin-top:16px">
+      <div class="section" style="margin-top:0">對帳紀錄</div>
+      ${recons.length ? `<div class="tbl-wrap"><table class="mtable">
+        <thead><tr><th>對帳日期</th><th class="num">銀行餘額</th><th class="num">帳面餘額（現在重算）</th><th class="num">差額</th><th>備註</th><th></th></tr></thead>
+        <tbody>${recons.map(r => { const bk = bookBalance(r.date), d = r.bankBalance - bk; return `<tr>
+          <td>${esc(r.date)}</td><td class="num">${money(r.bankBalance)}</td><td class="num">${money(bk)}</td>
+          <td class="num">${d === 0 ? '<span class="paid-mark">✓ 0</span>' : `<span class="warn" style="font-size:14px">${d > 0 ? '＋' : '－'}${money(Math.abs(d))}</span>`}</td>
+          <td class="desc">${show(r.note)}</td>
+          <td><button class="btn sm danger" data-act="deleteRecon" data-id="${r.id}">刪除</button></td></tr>`; }).join('')}</tbody></table></div>
+        <div class="small muted" style="margin-top:6px">「帳面餘額」每次都用目前的資料重算。之後補記了漏掉的收支，舊的差額就會變成 0。</div>`
+      : '<div class="small muted">還沒有對帳紀錄。在上方輸入銀行餘額後按「儲存這次對帳」。</div>'}
+    </div>
+
+    <div class="person" style="margin-top:16px">
+      <div class="section" style="margin-top:0">流水帳（用來逐筆核對銀行明細）</div>
+      <div class="filter-bar" style="margin:8px 0">
+        <span class="small muted">期間</span>
+        <input type="date" id="ledgerFrom" value="${from}"> <span class="muted">～</span> <input type="date" id="ledgerTo" value="${to}">
+        ${ledgerFrom || ledgerTo ? '<button class="btn sm" data-act="ledgerReset">回到預設</button>' : '<span class="small muted">預設：上次對帳日隔天～這次對帳日</span>'}
+        <label class="small check" style="margin-left:auto"><input type="checkbox" id="ledgerOnlyOpen" ${ledgerOnlyOpen ? 'checked' : ''}> 只看還沒打勾的（${openCount} 筆）</label>
+      </div>
+      <div class="sum-row four" style="margin-bottom:10px">
+        <div>期初餘額<b>${money(startBal)}</b></div><div>收入<b style="color:#2f8a3a">${money(inSum)}</b></div>
+        <div>支出<b class="owe-text">${money(outSum)}</b></div><div>期末帳面餘額<b>${money(startBal + inSum - outSum)}</b></div>
+      </div>
+      ${shown.length ? `<div class="tbl-wrap"><table class="mtable ledger">
+        <thead><tr><th title="和銀行明細核對過就打勾">核對</th><th>日期</th><th>來源</th><th>說明</th><th class="num">存入</th><th class="num">支出</th><th class="num">餘額</th><th></th></tr></thead>
+        <tbody>${shown.map(r => `<tr class="${cleared.has(r.id) ? 'cleared' : ''}">
+          <td><input type="checkbox" data-clear="${r.id}" ${cleared.has(r.id) ? 'checked' : ''}></td>
+          <td>${esc(r.date)}</td><td>${srcChip(r.src)}</td><td class="desc">${esc(r.desc)}</td>
+          <td class="num">${r.amt > 0 ? money(r.amt) : ''}</td><td class="num">${r.amt < 0 ? money(-r.amt) : ''}</td>
+          <td class="num">${money(r.bal)}</td>
+          <td>${r.manual ? `<button class="btn sm" data-act="editAdj" data-id="${r.id}">編輯</button>` : ''}</td></tr>`).join('')}</tbody></table></div>`
+        : '<div class="small muted" style="padding:8px 0">這段期間沒有金流</div>'}
+    </div>`;
+}
+
+// 手動的其他收支（利息、手續費、房東存入／提領…）
+const ADJ_PRESETS = [['利息', 1], ['房東存入', 1], ['其他收入', 1], ['手續費', -1], ['房東提領', -1], ['其他支出', -1]];
+function openAdjForm(a){
+  a = a || { date: today(), amount: '' };
+  const dir = a.amount === '' ? -1 : (a.amount >= 0 ? 1 : -1);
+  openModal(`
+    <h3>${a.id ? '編輯其他收支' : '新增其他收支'}</h3>
+    <div class="small muted" style="margin:4px 0 10px">記錄不屬於房客、設備、維護、管銷、帳單的銀行進出，例如利息、跨行手續費、房東自己存入或提領。</div>
+    <div class="ph-row">${ADJ_PRESETS.map(([n,d]) => `<button class="ph-chip" data-act="adjPreset" data-v="${n}" data-dir="${d}">${d > 0 ? '＋' : '－'} ${n}</button>`).join('')}</div>
+    <div class="form">
+      <label>日期<input type="date" id="a_date" value="${esc(a.date)}"></label>
+      <label>收入或支出<select id="a_dir"><option value="1" ${dir>0?'selected':''}>存入（收入）</option><option value="-1" ${dir<0?'selected':''}>支出</option></select></label>
+      <label><span>項目 <span class="req">*</span></span><input id="a_item" value="${esc(a.item)}" placeholder="例如：利息、手續費"></label>
+      <label>金額<input type="number" min="0" id="a_amount" value="${a.amount === '' ? '' : Math.abs(a.amount)}"></label>
+      <label class="full">備註<input id="a_note" value="${esc(a.note)}"></label>
+    </div>
+    <div class="form-actions">
+      ${a.id ? `<button class="btn danger" style="margin-right:auto" data-act="deleteAdj" data-id="${a.id}">刪除</button>` : ''}
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveAdj" data-id="${a.id || ''}">儲存</button>
+    </div>`);
+}
+function saveAdj(id){
+  const item = $('#a_item').value.trim(), amt = $('#a_amount').value, date = $('#a_date').value;
+  if(!item){ alert('請輸入項目'); return; }
+  if(amt === '' || Number(amt) <= 0){ alert('請輸入金額'); return; }
+  if(!date){ alert('請選擇日期'); return; }
+  const rec = { date, item, amount: Number(amt) * Number($('#a_dir').value), note: $('#a_note').value.trim() };
+  data.bankAdj = data.bankAdj || [];
+  if(id) Object.assign(data.bankAdj.find(a => a.id === id), rec);
+  else data.bankAdj.push({ id:'adj'+Date.now(), ...rec });
+  save(); closeModal(); render();
+}
+function deleteAdj(id){
+  const a = data.bankAdj.find(x => x.id === id);
+  if(!confirm(`確定刪除「${a.date} ${a.item} ${money(Math.abs(a.amount))}」？`)) return;
+  data.bankAdj = data.bankAdj.filter(x => x.id !== id);
+  save(); closeModal(); render();
+}
+function saveRecon(){
+  if(reconBankInput === ''){ alert('請輸入銀行實際餘額'); return; }
+  data.recons = data.recons || [];
+  data.recons = data.recons.filter(r => r.date !== reconDate);   // 同一天只留最新一次
+  data.recons.push({ id:'rc'+Date.now(), date: reconDate, bankBalance: Number(reconBankInput), note: $('#reconNote').value.trim() });
+  reconBankInput = ''; save(); render();
+}
+
+/* =========================================================
+   8-9. 筆記本分頁：備忘錄、合約書、雜項檔案
+      檔案本身存在瀏覽器的 IndexedDB（demo 用；正式版改放 Supabase Storage）
+      清單資料（名稱、日期、備註）存在 data 裡
+   ========================================================= */
+const MAX_FILE_MB = 50;   // 和 Supabase 免費版單檔上限一樣
+const FileStore = {
+  db: null,
+  open(){
+    if(this.db) return Promise.resolve(this.db);
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('suiteDemo2Files', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('files');
+      r.onsuccess = () => { this.db = r.result; res(this.db); };
+      r.onerror = () => rej(r.error);
+    });
+  },
+  async put(id, blob){ const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('files','readwrite'); tx.objectStore('files').put(blob, id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); },
+  async get(id){ const db = await this.open(); return new Promise((res, rej) => { const q = db.transaction('files').objectStore('files').get(id); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); },
+  async del(id){ const db = await this.open(); return new Promise((res, rej) => { const tx = db.transaction('files','readwrite'); tx.objectStore('files').delete(id); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+};
+const fileSize = b => b >= 1048576 ? (b/1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b/1024)) + ' KB';
+const fileIcon = (name, type) => /pdf/i.test(type) || /\.pdf$/i.test(name) ? '📕' : /word|officedocument\.wordprocessing/i.test(type) || /\.docx?$/i.test(name) ? '📘'
+  : /sheet|excel/i.test(type) || /\.xlsx?$/i.test(name) ? '📗' : /^image\//.test(type) ? '🖼️' : '📄';
+const isImage = f => /^image\//.test(f.type);
+
+// 圖片：產生小縮圖（存在清單資料裡，畫面不用每次讀檔）；可選擇把大照片壓縮後再存
+function imageTo(file, maxW, quality){
+  return new Promise(res => {
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      const w = Math.min(maxW, img.width), h = Math.round(img.height * w / img.width);
+      const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url); c.toBlob(b => res({ blob:b, dataUrl: maxW <= 300 ? c.toDataURL('image/jpeg', quality) : '' }), 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); res(null); };
+    img.src = url;
+  });
+}
+async function storeFile(file, compressPhotos){
+  if(file.size > MAX_FILE_MB * 1048576) throw new Error(`「${file.name}」超過 ${MAX_FILE_MB} MB`);
+  const id = 'f' + Date.now() + Math.random().toString(36).slice(2,6);
+  let blob = file, thumb = '', type = file.type || '', name = file.name;
+  if(isImage(file)){
+    const t = await imageTo(file, 240, 0.7); thumb = t ? t.dataUrl : '';
+    if(compressPhotos && file.size > 400 * 1024 && !/gif|svg/.test(type)){
+      const big = await imageTo(file, 1600, 0.82);
+      if(big && big.blob && big.blob.size < file.size){ blob = big.blob; type = 'image/jpeg'; name = name.replace(/\.(heic|png|jpe?g|webp)$/i, '') + '.jpg'; }
+    }
+  }
+  await FileStore.put(id, blob);
+  return { fileId:id, fileName:name, fileType:type, fileSize:blob.size, thumb, uploadedAt: today(), uploadedTs: Date.now() };
+}
+async function openStoredFile(rec, download){
+  let blob;
+  try{ blob = await FileStore.get(rec.fileId); }catch(e){}
+  if(!blob){ alert('找不到這個檔案（可能是在別台電腦或別的瀏覽器上傳的）。'); return; }
+  const url = URL.createObjectURL(new Blob([blob], { type: rec.fileType || blob.type }));
+  const canView = /pdf|^image\//.test(rec.fileType || '');
+  if(!download && canView){ window.open(url, '_blank'); }
+  else { const a = document.createElement('a'); a.href = url; a.download = rec.fileName; document.body.appendChild(a); a.click(); a.remove(); }
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+let noteQuery = '', contractQuery = '';
+// 上傳時間（舊資料沒有 uploadedTs，就用 id 裡的時間）
+const uploadTs = r => r.uploadedTs || parseInt(String(r.id).replace(/\D/g, '').slice(0, 13)) || 0;
+// 模糊搜尋：關鍵字用空白分開，每個字都要出現；不用連在一起，只要照順序出現即可（例如「冷師」找得到「冷氣師傅」）
+const isSubseq = (q, text) => { let i = 0; for(const ch of text){ if(ch === q[i]) i++; if(i === q.length) return true; } return q.length === 0; };
+function fuzzyScore(text, query){
+  const t = text.toLowerCase().replace(/\s+/g, ''), toks = query.toLowerCase().split(/\s+/).filter(Boolean);
+  let score = 0;
+  for(const k of toks){
+    if(t.includes(k)) score += 10;          // 連續出現：分數高
+    else if(isSubseq(k, t)) score += 1;     // 照順序出現：分數低
+    else return 0;                          // 找不到：不顯示
+  }
+  return score;
+}
+function renderNotebook(){
+  const q = noteQuery.trim().toLowerCase();
+  const onlyPinned = !!data.settings.noteOnlyPinned, compact = !!data.settings.noteCompact;
+  const scored = data.notes.map(n => ({ n, sc: q ? fuzzyScore(n.title + ' ' + n.content, q) : 1 }))
+    .filter(x => x.sc > 0 && (!onlyPinned || x.n.pinned));
+  const notes = scored.sort((a,b) => (b.n.pinned?1:0) - (a.n.pinned?1:0) || b.sc - a.sc || (b.n.updatedAt||'').localeCompare(a.n.updatedAt||'')).map(x => x.n);
+  // 合約書：最新上傳的在最上面；有搜尋時，比對分數高的在前
+  const cq = contractQuery.trim();
+  const contracts = data.contracts
+    .map(c => ({ c, sc: cq ? fuzzyScore([c.title, c.fileName, c.relate, c.signDate, c.endDate, c.note].join(' '), cq) : 1 }))
+    .filter(x => x.sc > 0)
+    .sort((a,b) => b.sc - a.sc || uploadTs(b.c) - uploadTs(a.c)).map(x => x.c);
+  const misc = data.misc.slice().sort((a,b) => (b.uploadedAt||'').localeCompare(a.uploadedAt||'') || b.fileId.localeCompare(a.fileId));
+  const totalBytes = [...data.contracts, ...data.misc].reduce((s,f) => s + (f.fileSize||0), 0);
+  const now = today();
+  return `
+    <div class="toolbar"><h2>📒 筆記本</h2><span class="small muted">已上傳檔案共 ${fileSize(totalBytes)}</span></div>
+
+    <div class="person nb-block">
+      <div class="nb-head"><div class="section" style="margin:0;border:none">📝 備忘錄 <span class="small muted" style="font-weight:400;letter-spacing:0">${notes.length} / ${data.notes.length}</span></div>
+        <input id="noteQuery" class="tool-select" placeholder="🔍 模糊搜尋（可用空白分隔多個關鍵字）" value="${esc(noteQuery)}" style="width:260px">
+        <span class="seg">
+          <button class="${onlyPinned ? '' : 'on'}" data-act="noteFilter" data-v="all">全部</button>
+          <button class="${onlyPinned ? 'on' : ''}" data-act="noteFilter" data-v="pinned">📌 只看釘選</button></span>
+        <span class="seg">
+          <button class="${compact ? '' : 'on'}" data-act="noteView" data-v="full">展開內容</button>
+          <button class="${compact ? 'on' : ''}" data-act="noteView" data-v="compact">只顯示標題</button></span>
+        <button class="btn primary sm" data-act="newNote">＋ 新增備忘錄</button></div>
+      ${notes.length ? `<div class="note-scroll ${compact ? 'compact' : ''}"><div class="note-grid">${notes.map(n => `
+        <div class="note ${n.pinned ? 'pinned' : ''}" data-act="editNote" data-id="${n.id}" style="border-top-color:${n.color || '#d6cab8'}" title="${esc(n.title || '')}">
+          <div class="note-title">${n.pinned ? '📌 ' : ''}${esc(n.title || '（無標題）')}</div>
+          ${compact ? '' : `<div class="note-body">${esc(n.content)}</div>
+          <div class="note-date">${esc(n.updatedAt)}</div>`}
+        </div>`).join('')}</div></div>`
+        : `<div class="small muted" style="padding:10px 0">${q || onlyPinned ? '沒有符合條件的備忘錄' : '還沒有備忘錄，按「＋ 新增備忘錄」開始記錄。'}</div>`}
+    </div>
+
+    <div class="person nb-block">
+      <div class="nb-head"><div class="section" style="margin:0;border:none">📑 合約書 <span class="small muted" style="font-weight:400;letter-spacing:0">${contracts.length} / ${data.contracts.length}</span></div>
+        <input id="contractQuery" class="tool-select" placeholder="🔍 模糊搜尋（名稱、關聯、日期、備註）" value="${esc(contractQuery)}" style="width:260px">
+        <span class="small muted">Word、PDF，單檔上限 ${MAX_FILE_MB} MB</span>
+        <button class="btn primary sm" data-act="newContract">＋ 上傳合約</button></div>
+      ${contracts.length ? `<div class="tbl-wrap contract-scroll"><table class="mtable">
+        <thead><tr><th></th><th>合約名稱</th><th>關聯</th><th>簽約日</th><th>到期日</th><th>上傳日</th><th class="num">大小</th><th></th></tr></thead>
+        <tbody>${contracts.map(c => { const left = c.endDate ? daysBetween(now, c.endDate) : null; return `<tr>
+          <td style="font-size:20px">${fileIcon(c.fileName, c.fileType)}</td>
+          <td class="desc-strong"><b>${esc(c.title)}</b><div class="small muted">${esc(c.fileName)}</div>${c.note ? `<div class="small muted pre">${esc(c.note)}</div>` : ''}</td>
+          <td>${show(c.relate)}</td><td>${show(c.signDate)}</td>
+          <td>${show(c.endDate)}${left != null && left >= 0 && left <= 60 ? `<div class="small warn">剩 ${left} 天</div>` : left != null && left < 0 ? '<div class="small muted">已到期</div>' : ''}</td>
+          <td>${show(c.uploadedAt)}</td>
+          <td class="num">${fileSize(c.fileSize)}</td>
+          <td class="nb-act"><button class="btn sm" data-act="openFile" data-list="contracts" data-id="${c.id}">開啟</button>
+            <button class="btn sm" data-act="downloadFile" data-list="contracts" data-id="${c.id}">下載</button>
+            <button class="btn sm" data-act="editContract" data-id="${c.id}">編輯</button></td></tr>`; }).join('')}</tbody></table></div>`
+        : `<div class="small muted" style="padding:10px 0">${cq ? '沒有符合的合約書' : '還沒有合約書。'}</div>`}
+    </div>
+
+    <div class="person nb-block">
+      <div class="nb-head"><div class="section" style="margin:0;border:none">🗂️ 雜項</div>
+        <label class="small check"><input type="checkbox" id="miscCompress" ${data.settings.miscCompress === false ? '' : 'checked'}> 大照片自動壓縮</label>
+        <label class="btn primary sm" style="cursor:pointer">＋ 上傳檔案<input type="file" id="miscInput" multiple hidden></label></div>
+      <div class="dropzone" id="miscDrop">把照片、Word、PDF 等檔案拖曳到這裡，或按「＋ 上傳檔案」（可一次選多個）</div>
+      ${misc.length ? `<div class="misc-grid">${misc.map(m => `
+        <div class="misc">
+          <div class="misc-thumb" data-act="openFile" data-list="misc" data-id="${m.id}" title="開啟">
+            ${m.thumb ? `<img src="${m.thumb}" alt="">` : `<span>${fileIcon(m.fileName, m.fileType)}</span>`}</div>
+          <div class="misc-name" title="${esc(m.fileName)}">${esc(m.title || m.fileName)}</div>
+          <div class="small muted">${esc(m.uploadedAt)}・${fileSize(m.fileSize)}</div>
+          ${m.note ? `<div class="small muted pre misc-note">${esc(m.note)}</div>` : ''}
+          <div class="misc-act"><button class="btn sm" data-act="downloadFile" data-list="misc" data-id="${m.id}">下載</button>
+            <button class="btn sm" data-act="editMisc" data-id="${m.id}">編輯</button></div>
+        </div>`).join('')}</div>` : ''}
+    </div>
+    <div class="small muted" style="margin-top:8px">Demo 版的檔案存在這台電腦的瀏覽器裡（換電腦或清除瀏覽器資料就會不見）；正式版會改放 Supabase Storage。</div>`;
+}
+
+// ---------- 備忘錄 ----------
+const NOTE_COLORS = ['#d6cab8','#a9583a','#d88a1c','#3b7a37','#2b6a99','#7d4fa8'];
+function openNoteForm(n){
+  n = n || { color: NOTE_COLORS[0] };
+  openModal(`
+    <h3>${n.id ? '編輯備忘錄' : '新增備忘錄'}</h3>
+    <div class="form" style="margin-top:12px">
+      <label class="full">標題<input id="n_title" value="${esc(n.title)}" placeholder="例如：冷氣師傅聯絡方式"></label>
+      <label class="full">內容<textarea id="n_content" class="note-area">${esc(n.content)}</textarea></label>
+      <label>顏色<span class="color-row">${NOTE_COLORS.map(c => `<button type="button" class="color-dot ${ (n.color||NOTE_COLORS[0])===c ? 'on' : ''}" data-act="pickNoteColor" data-v="${c}" style="background:${c}"></button>`).join('')}</span></label>
+      <label class="inline-check" style="align-self:end"><input type="checkbox" id="n_pinned" ${n.pinned ? 'checked' : ''}><span>釘選在最前面</span></label>
+    </div>
+    <input type="hidden" id="n_color" value="${esc(n.color || NOTE_COLORS[0])}">
+    <div class="form-actions">
+      ${n.id ? `<button class="btn danger" style="margin-right:auto" data-act="deleteNote" data-id="${n.id}">刪除</button>` : ''}
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveNote" data-id="${n.id || ''}">儲存</button>
+    </div>`);
+  setTimeout(() => $('#n_title') && !n.id && $('#n_title').focus(), 50);
+}
+function saveNote(id){
+  const title = $('#n_title').value.trim(), content = $('#n_content').value;
+  if(!title && !content.trim()){ alert('請輸入標題或內容'); return; }
+  const rec = { title, content, color: $('#n_color').value, pinned: $('#n_pinned').checked, updatedAt: today() };
+  if(id) Object.assign(data.notes.find(n => n.id === id), rec);
+  else data.notes.push({ id:'n'+Date.now(), createdAt: today(), ...rec });
+  save(); closeModal(); render();
+}
+function deleteNote(id){
+  const n = data.notes.find(x => x.id === id);
+  if(!confirm(`確定刪除備忘錄「${n.title || '（無標題）'}」？`)) return;
+  data.notes = data.notes.filter(x => x.id !== id); save(); closeModal(); render();
+}
+
+// ---------- 合約書 ----------
+function relateOptions(cur){
+  const opts = ['', ...ROOMS.map(r => r === '車庫' ? '車庫' : r + ' 房'), '公共區域',
+    ...data.tenants.map(t => `${t.name}（${t.roomId || t.lastRoomId || '未入住'}${t.archived ? '・歷史' : ''}）`)];
+  if(cur && !opts.includes(cur)) opts.push(cur);
+  return opts.map(o => `<option value="${esc(o)}" ${o===cur?'selected':''}>${o ? esc(o) : '（不指定）'}</option>`).join('');
+}
+function openContractForm(c){
+  const isNew = !c;
+  c = c || {};
+  openModal(`
+    <h3>${isNew ? '上傳合約書' : '編輯合約書'}</h3>
+    <div class="form" style="margin-top:12px">
+      ${isNew ? `<label class="full"><span>檔案（Word、PDF） <span class="req">*</span></span><input type="file" id="c_file" accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"></label>`
+              : `<div class="full small muted">檔案：${fileIcon(c.fileName, c.fileType)} ${esc(c.fileName)}（${fileSize(c.fileSize)}，${esc(c.uploadedAt)} 上傳）</div>`}
+      <label class="full"><span>合約名稱 <span class="req">*</span></span><input id="c_title" value="${esc(c.title)}" placeholder="例如：101 王小明 租賃契約"></label>
+      <label>關聯房間／房客<select id="c_relate">${relateOptions(c.relate || '')}</select></label>
+      <span></span>
+      <label>簽約日<input type="date" id="c_signDate" value="${esc(c.signDate)}"></label>
+      <label>到期日<input type="date" id="c_endDate" value="${esc(c.endDate)}"></label>
+      <label class="full">備註<textarea id="c_note">${esc(c.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      ${!isNew ? `<button class="btn danger" style="margin-right:auto" data-act="deleteStored" data-list="contracts" data-id="${c.id}">刪除</button>` : ''}
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveContract" data-id="${c.id || ''}">${isNew ? '上傳' : '儲存'}</button>
+    </div>`);
+}
+async function saveContract(id){
+  const title = $('#c_title').value.trim();
+  const meta = { title, relate: $('#c_relate').value, signDate: $('#c_signDate').value, endDate: $('#c_endDate').value, note: $('#c_note').value };
+  if(id){ if(!title){ alert('請輸入合約名稱'); return; } Object.assign(data.contracts.find(c => c.id === id), meta); save(); closeModal(); render(); return; }
+  const file = $('#c_file').files[0];
+  if(!file){ alert('請選擇檔案'); return; }
+  if(!/\.(pdf|docx?)$/i.test(file.name)){ alert('合約書只能上傳 Word 或 PDF 檔'); return; }
+  if(!title) meta.title = file.name.replace(/\.[^.]+$/, '');
+  const btn = $('[data-act=saveContract]'); btn.disabled = true; btn.textContent = '上傳中…';
+  try{
+    const info = await storeFile(file, false);
+    data.contracts.push({ id:'c'+Date.now(), ...meta, ...info }); save(); closeModal(); render();
+  }catch(e){ alert(e.message || '上傳失敗（瀏覽器不支援在本機存放檔案）'); btn.disabled = false; btn.textContent = '上傳'; }
+}
+
+// ---------- 雜項 ----------
+async function uploadMisc(files){
+  const list = [...files]; if(!list.length) return;
+  const compress = data.settings.miscCompress !== false, errors = [];
+  for(const f of list){
+    try{ const info = await storeFile(f, compress); data.misc.push({ id:'m'+Date.now()+Math.random().toString(36).slice(2,5), title:'', note:'', ...info }); }
+    catch(e){ errors.push(e.message || f.name); }
+  }
+  save(); render();
+  if(errors.length) alert('以下檔案沒有上傳：\n' + errors.join('\n'));
+}
+function openMiscForm(m){
+  openModal(`
+    <h3>編輯雜項檔案</h3>
+    <div class="small muted" style="margin:6px 0">${fileIcon(m.fileName, m.fileType)} ${esc(m.fileName)}（${fileSize(m.fileSize)}，${esc(m.uploadedAt)} 上傳）</div>
+    ${m.thumb ? `<img src="${m.thumb}" style="max-width:240px;border-radius:8px;display:block;margin-bottom:10px">` : ''}
+    <div class="form">
+      <label class="full">顯示名稱<input id="x_title" value="${esc(m.title)}" placeholder="${esc(m.fileName)}"></label>
+      <label class="full">備註<textarea id="x_note">${esc(m.note)}</textarea></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn danger" style="margin-right:auto" data-act="deleteStored" data-list="misc" data-id="${m.id}">刪除</button>
+      <button class="btn" data-act="openFile" data-list="misc" data-id="${m.id}">開啟</button>
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveMisc" data-id="${m.id}">儲存</button>
+    </div>`);
+}
+async function deleteStored(list, id){
+  const rec = data[list].find(x => x.id === id);
+  if(!confirm(`確定刪除「${rec.title || rec.fileName}」？檔案會一起刪除。`)) return;
+  try{ await FileStore.del(rec.fileId); }catch(e){}
+  data[list] = data[list].filter(x => x.id !== id); save(); closeModal(); render();
+}
+
+/* =========================================================
    範例資料：按 Tenant 分頁的「載入範例資料」會整個換成這組資料
    ========================================================= */
 function buildSample(){
@@ -2046,6 +2664,10 @@ function buildSample(){
     P('p11','s4','2026-11-14',7800*2+520,'轉帳','第2、3個月一起付＋水電'),
     // 周國華：每季都付清
     P('p12','s5','2026-09-10',9000,'現金','第一季'),
+    // 押金：起租日收
+    P('pd1','s1','2026-06-01',15000,'轉帳','押金'), P('pd2','s2','2026-08-01',16000,'轉帳','押金'),
+    P('pd3','s3','2026-03-01',14000,'轉帳','押金'), P('pd4','s4','2026-10-15',15600,'轉帳','押金'),
+    P('pd5','s5','2026-09-10',6000,'現金','押金'),
   ];
   const E = (id, location, name, model, purchaseDate, price, extra={}) => ({ id, location, name, model, purchaseDate, price, warranty:'', note:'', status:'inUse', ...extra });
   const equipment = [
@@ -2112,11 +2734,30 @@ function buildSample(){
     B('b10','水費','2026-09-01','2026-10-31','2026-11-15',46,620,620,'自來水 水號 A1234567'),
     { id:'b11', type:'網路費', location:'全棟', from:'2026-11-01', to:'2026-11-30', date:'2026-11-20', usage:'', amount:1299, paid:1299, vendor:'中華電信 光世代', note:'公共 Wi-Fi' }
   ];
-  return { tenants, meters, waterMeters, payments, equipment, maintenance, maintTemplates, opex, opexTemplates, settings, msgRead:{}, bills };
+  const bank = { startDate:'2026-01-01', openingBalance:150000 };
+  const bankAdj = [
+    { id:'adj1', date:'2026-06-21', item:'利息', amount:85, note:'活存利息' },
+    { id:'adj2', date:'2026-08-15', item:'房東提領', amount:-30000, note:'' },
+    { id:'adj3', date:'2026-11-21', item:'利息', amount:90, note:'' }
+  ];
+  return { tenants, meters, waterMeters, payments, equipment, maintenance, maintTemplates, opex, opexTemplates, settings, msgRead:{}, bills,
+           bank, bankAdj, recons:[], reconCleared:[], refunds:[],
+           notes: [
+             { id:'n1', title:'常用師傅電話', content:'冷氣：陳師傅 0912-111-222\n水電：林師傅 0933-444-555\n鎖匠：24 小時 0800-000-123', color:'#2b6a99', pinned:true, createdAt:'2026-03-02', updatedAt:'2026-11-20' },
+             { id:'n2', title:'年度待辦', content:'・4 月：全棟冷氣清洗\n・5 月：繳房屋稅\n・9 月：火險續約\n・11 月：繳地價稅', color:'#d88a1c', pinned:false, createdAt:'2026-01-05', updatedAt:'2026-10-01' },
+             { id:'n3', title:'203 退租點交', content:'牆面有釘孔，已請油漆師傅估價 6,500。\n鑰匙 2 把已收回。', color:'#a9583a', pinned:false, createdAt:'2026-11-15', updatedAt:'2026-11-18' }
+           ], contracts: [], misc: [] };
 }
 function loadSample(){
-  if(!confirm('載入範例資料會「取代」目前所有資料（房客、抄表、收款、設備、維護整修、管銷、帳單），確定嗎？')) return;
-  data = buildSample(); save(); currentPage = 'account'; render();
+  if(!confirm('載入範例資料會「取代」目前所有資料（房客、抄表、收款、設備、維護整修、管銷、帳單、對帳、備忘錄），確定嗎？\n（筆記本裡已上傳的合約書和雜項檔案會保留）')) return;
+  const keepFiles = { contracts: data.contracts || [], misc: data.misc || [] };   // 已上傳的檔案不要因為載入範例而遺失
+  data = buildSample(); data.contracts = keepFiles.contracts; data.misc = keepFiles.misc;
+  // 範例對帳紀錄：6/30 對得起來；11/30 有一筆跨行手續費 $30 還沒記
+  data.recons = [
+    { id:'rc1', date:'2026-06-30', bankBalance: bookBalance('2026-06-30'), note:'' },
+    { id:'rc2', date:'2026-11-30', bankBalance: bookBalance('2026-11-30') - 30, note:'差 30 元，可能是手續費' }
+  ];
+  save(); currentPage = 'account'; render();
 }
 
 /* =========================================================
@@ -2129,6 +2770,21 @@ function closeModal(){ $('#modal').classList.add('hidden'); }
    10. 按鈕事件（統一處理 data-act）
    ========================================================= */
 const ACTIONS = {
+  newNote:      () => openNoteForm(),
+  noteFilter:   el => { data.settings.noteOnlyPinned = el.dataset.v === 'pinned'; save(); render(); },
+  noteView:     el => { data.settings.noteCompact = el.dataset.v === 'compact'; save(); render(); },
+  editNote:     el => openNoteForm(data.notes.find(n => n.id === el.dataset.id)),
+  saveNote:     el => saveNote(el.dataset.id),
+  deleteNote:   el => deleteNote(el.dataset.id),
+  pickNoteColor:el => { $('#n_color').value = el.dataset.v; document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('on', d === el)); },
+  newContract:  () => openContractForm(),
+  editContract: el => openContractForm(data.contracts.find(c => c.id === el.dataset.id)),
+  saveContract: el => saveContract(el.dataset.id),
+  editMisc:     el => openMiscForm(data.misc.find(m => m.id === el.dataset.id)),
+  saveMisc:     el => { const m = data.misc.find(x => x.id === el.dataset.id); m.title = $('#x_title').value.trim(); m.note = $('#x_note').value; save(); closeModal(); render(); },
+  openFile:     el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), false),
+  downloadFile: el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), true),
+  deleteStored: el => deleteStored(el.dataset.list, el.dataset.id),
   go:           el => { currentPage = el.dataset.page; tenantView = 'current'; render(); },
   newTenant:    () => openTenantForm(),
   editTenant:   el => openTenantForm(data.tenants.find(t => t.id === el.dataset.id)),
@@ -2149,6 +2805,14 @@ const ACTIONS = {
   maintTypePick:el => { maintType = maintType === el.dataset.v ? 'all' : el.dataset.v; render(); },
   rptRange:     el => { [rptFrom, rptTo] = presetRange(el.dataset.v); render(); },
   rptBasis:     el => { rptBasis = el.dataset.v; render(); },
+  newAdj:       () => openAdjForm(),
+  editAdj:      el => openAdjForm(data.bankAdj.find(a => a.id === el.dataset.id)),
+  saveAdj:      el => saveAdj(el.dataset.id),
+  deleteAdj:    el => deleteAdj(el.dataset.id),
+  adjPreset:    el => { $('#a_item').value = el.dataset.v; $('#a_dir').value = el.dataset.dir; $('#a_amount').focus(); },
+  saveRecon:    () => saveRecon(),
+  deleteRecon:  el => { if(!confirm('確定刪除這筆對帳紀錄？')) return; data.recons = data.recons.filter(r => r.id !== el.dataset.id); save(); render(); },
+  ledgerReset:  () => { ledgerFrom = ''; ledgerTo = ''; render(); },
   billRange:    el => { [billFrom, billTo] = presetRange(el.dataset.v); render(); },
   billTypePick: el => { billType = billType === el.dataset.v ? 'all' : el.dataset.v; render(); },
   newBill:      () => openBillForm(),
@@ -2196,6 +2860,8 @@ const ACTIONS = {
   removeFromRoom: el => removeFromRoom(el.dataset.room),
   restoreTenant:el => restoreTenant(el.dataset.id),
   openAccount:  el => openAccount(el.dataset.id),
+  addRefund:    el => addRefund(el.dataset.id),
+  deleteRefund: el => deleteRefund(el.dataset.id, el.dataset.tenant),
   accountMonth: el => { const n = Number(el.dataset.v); accountMonth = n === 0 ? today().slice(0,7) : shiftMonth(accountMonth, n); render(); },
   loadSample:   () => loadSample(),
   addPayment:   el => addPayment(el.dataset.id),
@@ -2214,6 +2880,9 @@ document.addEventListener('click', e => {
 $('#version').textContent = 'v' + APP_VERSION;
 // 初始度數：輸入完（離開欄位）就自動儲存
 document.addEventListener('change', e => {
+  if(e.target.id === 'miscInput'){ uploadMisc(e.target.files); return; }
+  if(e.target.id === 'miscCompress'){ data.settings.miscCompress = e.target.checked; save(); return; }
+  if(e.target.id === 'c_file' && e.target.files[0] && !$('#c_title').value.trim()){ $('#c_title').value = e.target.files[0].name.replace(/\.[^.]+$/, ''); }
   const el = e.target;
   if(el.dataset.chg === 'initial'){
     meterOf(el.dataset.kind, el.dataset.meter).initial = el.value === '' ? '' : Number(el.value);
@@ -2231,7 +2900,17 @@ document.addEventListener('change', e => {
   if(el.id === 'opexTo'){ opexTo = el.value; render(); return; }
   if(el.id === 'opexType'){ opexType = el.value; render(); return; }
   if(el.id === 'rptFrom'){ rptFrom = el.value; render(); return; }
+  if(el.id === 'r_kind'){ updateRefundForm(); return; }
   if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }
+  if(el.dataset.bank){ data.bank = data.bank || {}; const k = el.dataset.bank;
+    data.bank[k] = k === 'includeDeposit' ? el.checked : k === 'openingBalance' ? Number(el.value)||0 : el.value; save(); render(); return; }
+  if(el.id === 'reconDate'){ reconDate = el.value || today(); render(); return; }
+  if(el.id === 'reconBank'){ reconBankInput = el.value; render(); return; }
+  if(el.id === 'ledgerFrom'){ ledgerFrom = el.value; render(); return; }
+  if(el.id === 'ledgerTo'){ ledgerTo = el.value; render(); return; }
+  if(el.id === 'ledgerOnlyOpen'){ ledgerOnlyOpen = el.checked; render(); return; }
+  if(el.dataset.clear){ const set = new Set(data.reconCleared || []); el.checked ? set.add(el.dataset.clear) : set.delete(el.dataset.clear);
+    data.reconCleared = [...set]; save(); render(); return; }
   if(el.id === 'billTo'){ billTo = el.value; render(); return; }
   if(el.id === 'billType'){ billType = el.value; render(); return; }
   if(el.id === 'rptTo'){ rptTo = el.value; render(); return; }
@@ -2248,6 +2927,20 @@ document.addEventListener('change', e => {
 });
 // 在抄表度數欄按 Enter 也可以新增
 document.addEventListener('input', e => { if(e.target.dataset && e.target.dataset.set && e.target.tagName === 'TEXTAREA') saveSetting(e.target); });
+document.addEventListener('input', e => { if(e.target.id && e.target.id.startsWith('r_')) updateRefundForm(); });
+// 備忘錄搜尋：用注音、拼音等輸入法打字時，選字還沒完成（composing）就不要重畫畫面，
+// 不然會把還在組字的注音符號一起當成文字留下來；選完字（compositionend）才更新結果
+const SEARCH_BOXES = { noteQuery: v => noteQuery = v, contractQuery: v => contractQuery = v };
+function applySearch(el){
+  SEARCH_BOXES[el.id](el.value); const pos = el.selectionStart, id = el.id;
+  render(); const q = $('#' + id); q.focus(); q.setSelectionRange(pos, pos);
+}
+document.addEventListener('input', e => { if(SEARCH_BOXES[e.target.id] && !e.isComposing) applySearch(e.target); });
+document.addEventListener('compositionend', e => { if(SEARCH_BOXES[e.target.id]) applySearch(e.target); });
+// 拖曳上傳（雜項）
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z){ e.preventDefault(); z.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z) z.classList.remove('over'); });
+document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z){ e.preventDefault(); z.classList.remove('over'); uploadMisc(e.dataTransfer.files); } });
 document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('tpl-area')) lastTplArea = e.target; });
 document.addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.id === 'newBillType'){ addBillType(); return; }
