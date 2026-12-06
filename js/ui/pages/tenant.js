@@ -32,13 +32,13 @@ function personCard(t){
         <dt>租期</dt><dd>${show(l.startDate)} ～ ${show(l.endDate)}${leaseBadge(t)}</dd>
         ${l.terminatedAt ? `<dt>解約</dt><dd class="warn">${esc(l.terminatedAt)} 解約${Number(l.terminateFee) ? `・違約金 ${money(l.terminateFee)}` : ''}${l.terminateNote ? `<div class="small muted">${esc(l.terminateNote)}</div>` : ''}</dd>` : ''}
         <dt>月租金</dt><dd>${rateDisplay(l, 'rent')}</dd>
-        <dt>繳費週期</dt><dd>${PAY_CYCLE[l.payCycle] || '—'}</dd>
+        <dt>繳費週期</dt><dd>${termText(l, 'payCycle')}</dd>
         <dt>電費</dt><dd>${rateDisplay(l, 'elec')}</dd>
         <dt>水費</dt><dd>${rateDisplay(l, 'water')}</dd>
-        <dt>水電費收款</dt><dd>${UTIL_MODE[l.utilMode] || '—'}</dd>
+        <dt>水電費收款</dt><dd>${termText(l, 'utilMode')}</dd>
         <dt>押金</dt><dd>${money(l.deposit)}</dd>
       </dl>
-      ${(l.renewals || []).length ? `<div class="small muted" style="margin-top:4px">續約紀錄：${l.renewals.map(r => `${esc(r.date)} 續到 ${esc(r.toEnd)}${r.rent !== '' && r.rent != null ? `（月租 ${money(r.rent)}）` : ''}`).join('、')}</div>` : ''}
+      ${(l.renewals || []).length ? `<div class="small muted" style="margin-top:4px">續約紀錄：${l.renewals.map(r => `${esc(r.date)} 續到 ${esc(r.toEnd)}${[r.rent !== '' && r.rent != null ? `月租 ${money(r.rent)}` : '', r.payCycle !== undefined ? PAY_CYCLE[r.payCycle] : '', r.utilMode !== undefined ? '水電' + UTIL_MODE[r.utilMode] : ''].filter(Boolean).map(x => `（${x}）`).join('')}`).join('、')}</div>` : ''}
       ${(l.corrections || []).length ? `<div class="small muted" style="margin-top:2px">更正紀錄：${l.corrections.map(c => `${esc(c.date)} ${esc(c.what)}（${esc(c.reason)}）`).join('、')}</div>` : ''}
       ${others.length ? `<div class="small muted" style="margin-top:4px">其他合約：${others.map(o => `${esc(o.roomId || '—')} ${esc(o.startDate)}～${esc(o.terminatedAt || o.endDate || '')}（${LEASE_STATE[leaseState(o)]}）`
           + (t.archived ? '' : leaseState(o) === 'ended' ? ` <button class="btn sm" data-act="completeLease" data-lease="${o.id}">完成合約</button>`
@@ -59,6 +59,7 @@ function personCard(t){
              <button class="btn sm" data-act="openRates" data-id="${t.id}">調整單價／房租</button>
              ${canRenew(l) ? `<button class="btn sm" data-act="renewLease" data-id="${t.id}">續約</button>` : ''}
              ${canTerminate(l) ? `<button class="btn sm" data-act="terminateLease" data-id="${t.id}">解約</button>` : ''}
+             ${canEditTerminate(l) ? `<button class="btn sm" data-act="terminateLease" data-id="${t.id}" data-lease="${l.id}">修改解約日</button>` : ''}
              ${l.terminatedAt && !l.completedAt ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}">撤銷解約</button>` : ''}
              ${leaseLocked(l) && !l.completedAt ? `<button class="btn sm" data-act="correctLease" data-id="${t.id}" title="起租日、到期日打錯時使用">更正</button>` : ''}
              ${leaseState(l) === 'ended' ? `<button class="btn sm" data-act="completeLease" data-lease="${l.id}">完成合約</button>` : ''}
@@ -303,10 +304,12 @@ function openRenewLease(id){
   openModal(`
     <h3>續約・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
     <div class="small muted" style="margin-bottom:10px">目前合約 ${esc(l.startDate)} ～ ${esc(l.endDate)}${isHoldover(l) ? `（<span class="warn">已到期，續住中</span>）` : ''}，月租 ${money(cur)}。
-      續約後從 ${esc(from)} 起接著算，同一份合約、同一個房間。</div>
+      續約後從 ${esc(from)} 起接著算，同一份合約、同一個房間。新月租、繳費週期、水電收費方式都從 ${esc(from)} 起生效，房租期別也從那天重新起算。</div>
     <div class="form">
       <label>新的到期日<input type="date" id="rn_end" value="${esc(addDays(addMonths(from, 12), -1))}" min="${esc(from)}"></label>
       <label>新月租（不填＝不變）<input type="number" min="0" id="rn_rent" placeholder="${esc(cur)}"></label>
+      <label>繳費週期<select id="rn_payCycle">${Object.entries(PAY_CYCLE).map(([k,v]) => `<option value="${k}" ${(l.payCycle || 'month') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label>水電費收費方式<select id="rn_utilMode">${Object.entries(UTIL_MODE).map(([k,v]) => `<option value="${k}" ${(l.utilMode || 'monthly') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="full">備註<input id="rn_note" placeholder="例如：續約一年，月租調為 8,000"></label>
     </div>
     <div class="form-actions">
@@ -317,6 +320,7 @@ function openRenewLease(id){
 function doRenewLease(id){
   const t = data.tenants.find(x => x.id === id), l = currentLease(t);
   const end = $('#rn_end').value, rent = $('#rn_rent').value.trim(), note = $('#rn_note').value.trim(), from = addDays(l.endDate, 1);
+  const cyc = $('#rn_payCycle').value, um = $('#rn_utilMode').value;
   if(!end){ alert('請填新的到期日'); return; }
   if(end <= l.endDate){ alert(`新的到期日要晚於目前的到期日 ${l.endDate}`); return; }
   if(rent !== '' && !(Number(rent) >= 0)){ alert('新月租要是數字'); return; }
@@ -328,7 +332,11 @@ function doRenewLease(id){
       l.rateChanges.push({ id:'c' + Date.now(), kind:'rent', from, rate:Number(rent) });
     }
     l.renewals = l.renewals || [];
-    l.renewals.push({ id:'rn' + Date.now(), date: today(), fromEnd: oldEnd, toEnd: end, rent: rent === '' ? '' : Number(rent), note });
+    const rec = { id:'rn' + Date.now(), date: today(), fromEnd: oldEnd, toEnd: end, rent: rent === '' ? '' : Number(rent), note };
+    // 繳費週期、水電收費方式有改：記下改之前的值（續約前的期別照舊），合約上改成新的
+    if(cyc !== (l.payCycle || 'month')){ rec.prevPayCycle = l.payCycle || 'month'; rec.payCycle = cyc; l.payCycle = cyc; }
+    if(um !== (l.utilMode || 'monthly')){ rec.prevUtilMode = l.utilMode || 'monthly'; rec.utilMode = um; l.utilMode = um; }
+    l.renewals.push(rec);
   };
   const x = overlapAfter(t, l, apply);                // 延長後和這間房下一份合約重疊
   if(x){ alert(`不能續約到 ${end}：${overlapText(x, l)}`); return; }
@@ -372,9 +380,11 @@ function doCorrectLease(id){
   };
   const x = overlapAfter(t, l, apply);                // 更正後和其他合約期間重疊 → 不能更正
   if(x){ alert(`不能更正：${overlapText(x, { ...l, startDate: start })}`); return; }
-  const imp = dueImpact(t, apply);
+  const fixAdj = askShiftedAdjust(shiftedAdjust(t, l, apply));   // 最後一期改過自訂金額、期間變了 → 問要不要保留
+  const applyAll = () => { apply(); fixAdj(l); };
+  const imp = dueImpact(t, applyAll);
   if(!confirm(`更正：${what}\n原因：${reason}\n\n` + (imp ? `會改到「已經到期」的帳：\n\n${imp}\n\n` : '不會改到已經到期的帳。\n\n') + '確定更正嗎？')) return;
-  apply();
+  applyAll();
   save(); closeModal(); render();
 }
 
@@ -386,7 +396,7 @@ function openSignLease(id){
   const prevEnd = prev.terminatedAt || prev.endDate || '';
   const start = prevEnd ? addDays(prevEnd, 1) : today();
   const opt = (obj, val) => Object.entries(obj).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('');
-  const rooms = ROOMS.map(no => { const h = roomHolder(no, t.id); return `<option value="${no}" ${h ? 'disabled' : ''}>${no}${h ? `（${esc((tenantOfLease(h) || {}).name || '')} 的合約到 ${esc(h.terminatedAt || h.endDate || '未定')}）` : ''}</option>`; }).join('');
+  const rooms = signRoomOptions(t, start, addDays(addMonths(start, 12), -1), '');
   openModal(`
     <h3>${prev.id ? '簽新約' : '簽約'}・${esc(t.name)}</h3>
     <div class="small muted" style="margin-bottom:10px">${prev.id ? `上一份合約：${esc(prev.roomId || '—')} ${esc(prev.startDate)} ～ ${esc(prevEnd)}。條件先帶入上一份，有變的再改。` : '填好合約條件；房間可以先不選，放入房間時再決定。'}</div>
@@ -406,6 +416,21 @@ function openSignLease(id){
       <button class="btn" data-act="closeModal">取消</button>
       <button class="btn primary" data-act="doSignLease" data-id="${t.id}">確定簽約</button>
     </div>`);
+}
+// 簽約視窗的房間選單：依起租日、到期日決定能不能選（和別人的合約期間重疊就不能選）
+//   目前有別人合約的房間，註明他的合約到哪天（約定解約的，解約日之後就可以先簽下一位）
+function signRoomOptions(t, start, end, sel){
+  return ROOMS.map(no => {
+    const x = start ? leaseOverlap({ id:'__new', tenantId:t.id, roomId:no, startDate:start, endDate:end }, true) : null;
+    const h = x ? x.lease : roomHolder(no, t.id), span = h && leaseSpan(h);
+    const note = h && span ? `（${esc((tenantOfLease(h) || {}).name || '')} 的合約${span.to ? '到 ' + esc(span.to) : isHoldover(h) ? '續住中，請先解約' : '沒有到期日'}）` : '';
+    return `<option value="${no}" ${x ? 'disabled' : ''} ${sel === no && !x ? 'selected' : ''}>${no}${note}</option>`;
+  }).join('');
+}
+// 簽約視窗改了起租日、到期日 → 房間選單跟著更新
+function updateSignRooms(){
+  const t = data.tenants.find(x => x.id === $('[data-act="doSignLease"]').dataset.id), sel = $('#sg_room').value;
+  $('#sg_room').innerHTML = '<option value="">放入房間時再決定</option>' + signRoomOptions(t, $('#sg_startDate').value, $('#sg_endDate').value, sel);
 }
 function doSignLease(id){
   const t = data.tenants.find(x => x.id === id), v = k => $('#sg_' + k).value.trim(), num = k => v(k) === '' ? '' : Number(v(k));

@@ -82,7 +82,7 @@ function reportEntries(basis){   // basis：accrual 權責／due 按應收日／
     rentPeriodsForReport(t).forEach(p => {
       const rRoom = p.lease.roomId || room;
       if(due) out.push({ date:p.from, kind:'rent', amount:p.amount, room:rRoom, sub:t.name });
-      else amortize(p, CYCLE_MONTHS[p.lease.payCycle] || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room:rRoom, sub:t.name }));
+      else amortize(p, p.months || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room:rRoom, sub:t.name }));
     });
     // 水電費：按應收日 → 算在收款日；權責 → 依抄表期間的天數攤到各月
     chargesOf(t).filter(i => i.type === '押金扣款' || i.type === '違約金').forEach(i => out.push({ date:i.due, kind:'other', amount:i.amount, room, sub:i.type }));

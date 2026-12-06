@@ -16,6 +16,15 @@ function trialChange(t, change, fn){
     data.leases = leases; leases.length = 0; kl.forEach(([o, j]) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, JSON.parse(j)); leases.push(o); });
   }
 }
+// 改日期後，改過自訂金額的那一期期間變了（例如解約日改了，最後一期從 11/01～11/15 變成 11/01～11/20）
+//   回傳 [{ old: 原本那期, neu: 同一天起算的新一期 }]，讓畫面問要不要把自訂金額搬過去
+function shiftedAdjust(t, l, change){
+  const before = rentPeriods(l).filter(p => p.adjusted);
+  if(!before.length) return [];
+  const after = trialChange(t, change, () => rentPeriods(l));
+  return before.filter(p => !after.some(q => q.key === p.key))
+    .map(p => ({ old: p, neu: after.find(q => q.from === p.from && q.partial && !q.adjusted) })).filter(x => x.neu);
+}
 // 改合約前檢查：改完會不會和其他合約期間重疊（同一位房客、同一間房）。回傳 leaseOverlap 的結果或 null
 const overlapAfter = (t, l, change) => trialChange(t, change, () => leaseOverlap(l));
 function dueImpact(t, change){
@@ -23,9 +32,9 @@ function dueImpact(t, change){
   const pick = a => a.items.filter(i => i.due <= now);
   const adjusted = () => leasesOf(t.id).flatMap(l => rentPeriods(l).filter(p => p.adjusted));   // 改成自訂金額的期別
   const before = accountOf(t), b = pick(before), adjB = adjusted();
-  const [after, adjKeys] = trialChange(t, change, () => [accountOf(t), adjusted().map(p => p.key)]);
+  const [after, adjA] = trialChange(t, change, () => [accountOf(t), adjusted()]);
   const a = pick(after);
-  const lost = adjB.filter(p => !adjKeys.includes(p.key));                                       // 期間變了，自訂金額不再適用
+  const lost = adjB.filter(p => !adjA.some(q => q.key === p.key || (q.from === p.from && q.amount === p.amount)));   // 期間變了，自訂金額不再適用
   const key = i => [i.type, i.due, i.amount].join('|');
   if(JSON.stringify(b.map(key)) === JSON.stringify(a.map(key)) && !lost.length) return '';
   const lines = [];
@@ -72,7 +81,7 @@ function chargesOf(t){
     // 房租：只看合約
     rentPeriods(l).forEach(p => items.push({
       type:'房租', leaseId:l.id, due:p.from, period:p, amount:p.amount,
-      desc:(leases.length > 1 ? `【${l.roomId || '—'}】` : '') + `${p.from} ～ ${p.to}（${PAY_CYCLE[l.payCycle]||'月繳'}）`
+      desc:(leases.length > 1 ? `【${l.roomId || '—'}】` : '') + `${p.from} ～ ${p.to}（${PAY_CYCLE[p.cycle]||'月繳'}）`
         + (p.holdover ? (isHoldover(l) ? '　租約已到期，續住中' : '　租約到期後續住') : '')
         + (p.partial ? `　不足一期（${p.lenText}）・${p.adjusted ? `自訂金額（建議 ${money(p.suggested)}）` : `按比例（整期 ${money(p.full)}）`}` : '') }));
   });
@@ -91,7 +100,7 @@ function chargesOf(t){
         if(seen.has(key)) return; seen.add(key);
         const rate = rateAt(l, kind, r.fromDate);                      // 用這期起算日的單價（調價落在期中，下一期才用新價）
         if(rate === '' || rate == null) return;
-        items.push({ type:name, kind, leaseId:l.id, due:utilDueDate(l, r.date), reading:r, rate, roomId:s.roomId,
+        items.push({ type:name, kind, leaseId:l.id, due:utilDueDate(l, r.date, r.fromDate), reading:r, rate, roomId:s.roomId,
           desc:`${multiRoom ? '【' + (s.roomId === '車庫' ? '車庫' : s.roomId) + '】' : ''}${periodText(r)}　${r.usage} 度 × $${rate}`,
           amount: Math.round(r.usage * rate) });
       });

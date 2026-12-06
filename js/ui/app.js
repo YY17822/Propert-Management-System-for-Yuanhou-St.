@@ -53,14 +53,14 @@ const ACTIONS = {
   editRentAmt:  el => openRentAdjust(el.dataset.id, el.dataset.key),
   saveRentAmt:  el => saveRentAmt(el.dataset.id, el.dataset.key),
   rentAmtFill:  el => { $('#ra_amt').value = el.dataset.v; },
-  terminateLease: el => openTerminateLease(el.dataset.id),
+  terminateLease: el => openTerminateLease(el.dataset.id, el.dataset.lease),
   renewLease:   el => openRenewLease(el.dataset.id),
   doRenewLease: el => doRenewLease(el.dataset.id),
   correctLease: el => openCorrectLease(el.dataset.id),
   doCorrectLease: el => doCorrectLease(el.dataset.id),
   signLease:    el => openSignLease(el.dataset.id),
   doSignLease:  el => doSignLease(el.dataset.id),
-  doTerminateLease: el => doTerminateLease(el.dataset.id),
+  doTerminateLease: el => doTerminateLease(el.dataset.id, el.dataset.lease),
   undoTerminateLease: el => undoTerminateLease(el.dataset.id, el.dataset.lease),
   completeLease: el => completeLease(el.dataset.lease),
   undoCompleteLease: el => undoCompleteLease(el.dataset.lease),
@@ -191,6 +191,7 @@ document.addEventListener('change', e => {
   if(el.id === 'rptFrom'){ rptFrom = el.value; render(); return; }
   if(el.id === 'r_kind'){ updateRefundForm(); return; }
   if(el.id === 'r_lease'){ pickRefundLease(); return; }
+  if(el.id === 'sg_startDate' || el.id === 'sg_endDate'){ updateSignRooms(); return; }
   if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }
   if(el.dataset.bank){ data.bank = data.bank || {}; const k = el.dataset.bank;
     data.bank[k] = k === 'includeDeposit' ? el.checked : k === 'openingBalance' ? Number(el.value)||0 : el.value; save(); render(); return; }

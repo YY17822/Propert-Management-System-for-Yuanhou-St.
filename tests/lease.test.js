@@ -258,9 +258,7 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('解約日在過去 → 列出影響、提醒還住著（按取消就不改）', conf.includes('2026-10-01 那期：$7,500 → （取消）') && conf.includes('還住在 101') && !w.eval(`${L1s}.terminatedAt`), conf.split('\n').slice(0,4).join(' '));
   w.confirm=()=>true; terminate(w,'2026-09-30');
   check('確定後 → 房租停在 9 月', rent(w).endsWith('09月 7500') && bal(w)===b21-22500, `${b21} → ${bal(w)}`);
-  w=await fresh(); w.eval(`${L1s}.endDate='2027-05-15'; ${L1s}.rentAdjust['2027-05-01|2027-05-15']=3000; save()`);
-  conf=''; w.confirm=m=>{ conf=m; return false; }; terminate(w,'2027-05-10');
-  check('最後一期改過自訂金額、解約讓期間變了 → 提醒自訂金額會取消', conf.includes('2027-05-01 ～ 2027-05-15 原本的自訂金額 $3,000 會取消') && !w.eval(`${L1s}.terminatedAt`), conf.split('\n').find(x=>x.includes('自訂'))||'');
+
 
   console.log('\n【22】還沒起租就解約（取消合約）：押金只算已收的');
   w=await fresh(); w.confirm=()=>true;
@@ -306,6 +304,107 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   w=await fresh(); w.confirm=()=>true; terminate(w,'2026-09-30');
   conf=''; w.confirm=m=>{ conf=m; return false; }; w.eval("undoTerminateLease('s1')");
   check('撤銷過去的解約 → 先列出影響（按取消就不改）', conf.includes('會改到「已經到期」的帳') && conf.includes('2026-10-01 那期：（沒有） → $7,500') && w.eval(`${L1s}.terminatedAt`)==='2026-09-30', conf.split('\n').find(x=>x.includes('10-01'))||'');
+
+  console.log('\n【24】年繳期中續約、先簽下一位、退押金時機、入住／退租日期');
+  const rents=w=>w.eval(`chargesOf(${T}).filter(i=>i.type==='房租').map(i=>i.due+' '+i.amount).join('、')`);
+  w=await fresh(); w.confirm=()=>true; w.eval(`Object.assign(${L1s},{payCycle:'year',endDate:'2026-12-31'}); save()`);
+  check('年繳 6/1～12/31：一期不足一年，7 個月 52,500', rents(w)==='2026-06-01 52500', rents(w));
+  w.eval("openRenewLease('s1'); $('#rn_end').value='2027-12-31'; $('#rn_rent').value='8000'; click('[data-act=\"doRenewLease\"]')");
+  check('續約到 2027/12/31、月租 8,000 → 原合約那期不變，1/1 起重新一年一期用新價', rents(w)==='2026-06-01 52500、2027-01-01 96000', rents(w));
+  w=await fresh(); w.confirm=()=>true; w.eval(`Object.assign(${L1s},{payCycle:'year',endDate:'2026-11-30'}); save()`);
+  w.eval("openRenewLease('s1'); $('#rn_end').value='2027-11-30'; $('#rn_rent').value='8000'; click('[data-act=\"doRenewLease\"]')");
+  check('你的例子：6/1～11/30 續約、12/1 起 8,000 → 12/1 那期就是新價', rents(w)==='2026-06-01 45000、2026-12-01 96000', rents(w));
+
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-12-31');
+  w.eval("data.tenants.push({id:'X',name:'陳小姐'}); save(); openSignLease('X')");
+  const opt101=()=>w.document.querySelector('#sg_room option[value="101"]');
+  check('起租日在 12/31 以前 → 101 選不到，註明王小明的合約到 12/31', opt101().disabled && opt101().textContent.includes('王小明 的合約到 2026-12-31'), opt101().textContent);
+  w.eval("$('#sg_startDate').value='2027-01-01'; $('#sg_startDate').dispatchEvent(new Event('change',{bubbles:true}))");
+  check('起租日改成 1/1 → 101 可以選', !opt101().disabled);
+  w.eval("$('#sg_room').value='101'; $('#sg_endDate').value='2027-12-31'; $('#sg_rent').value='8000'; click('[data-act=\"doSignLease\"]')");
+  check('先簽好陳小姐 101（1/1 起）', w.eval("L(data.tenants.find(t=>t.id==='X')).roomId")==='101');
+  w=await fresh(); w.eval(`${L1s}.endDate='2026-10-31'; data.tenants.push({id:'X',name:'陳小姐'}); save(); openSignLease('X'); $('#sg_startDate').value='2027-01-01'; $('#sg_startDate').dispatchEvent(new Event('change',{bubbles:true}))`);
+  check('王小明續住中 → 101 選不到，註明請先解約', opt101().disabled && opt101().textContent.includes('續住中，請先解約'), opt101().textContent);
+
+  w=await fresh(); w.eval("openAccount('s1')");
+  const depOpt=()=>w.document.querySelector('#r_kind option[value="deposit"]');
+  check('合約中、還住著 → 不能選「退還押金」，說明原因', depOpt().disabled && txt(w,'#modalBox').includes('押金還不能退：合約到 2027-05-31 還沒結束'), txt(w,'.refund-box').match(/押金還不能退[^。]*/)?.[0]);
+  w.__alerts.length=0; w.eval("$('#r_kind').value='deposit'; click('[data-act=\"addRefund\"]')");
+  check('硬按也會擋', w.__alerts.some(a=>a.startsWith('押金還不能退')) && !w.eval("data.refunds.some(r=>r.tenantId==='s1')"));
+  w.confirm=()=>true; terminate(w,'2026-12-31'); w.eval("openAccount('s1')");
+  check('解約日 12/31 還沒到 → 還是不能退', depOpt().disabled && txt(w,'#modalBox').includes('2026-12-31 才解約'));
+  w.eval("undoTerminateLease('s1')"); terminate(w,'2026-12-06'); w.eval("openAccount('s1')");
+  check('解約日今天、但還住著 → 不能退', depOpt().disabled && txt(w,'#modalBox').includes('還住在 101'));
+  moveOut(w,'2026-12-06'); w.eval("openAccount('s1')");
+  check('解約日到了、搬出了 → 可以退押金', !depOpt().disabled);
+
+  w=await fresh(); w.confirm=()=>true;
+  w.eval("data.tenants.push({id:'N',name:'新人'}); data.leases.push({id:'LN',tenantId:'N',roomId:'103',startDate:'2026-12-10',endDate:'2027-12-09',rent:7000,payCycle:'month',deposit:0,rateChanges:[],rentAdjust:{}}); save()");
+  terminate(w,'2026-12-20',0,'N'); w.__alerts.length=0; moveIn(w,'2026-12-25','103','N');
+  check('入住日晚於解約日 → 擋下', w.__alerts.some(a=>a.includes('入住日不能晚於合約最後一天 2026-12-20（解約日）')) && !w.eval("data.tenants.find(t=>t.id==='N').roomId"), w.__alerts[0]);
+  w=await fresh(); w.eval("data.tenants.push({id:'N',name:'新人'}); data.leases.push({id:'LN',tenantId:'N',roomId:'103',startDate:'2027-01-20',endDate:'2028-01-19',rent:7000,payCycle:'month',deposit:0,rateChanges:[],rentAdjust:{}}); save()");
+  conf=''; w.confirm=m=>{ conf=m; return false; }; moveIn(w,'2026-12-01','103','N');
+  check('入住日比起租日早 50 天 → 先確認（取消就不放入）', conf.includes('比合約起租日 2027-01-20 早 50 天') && conf.includes('不收房租') && !w.eval("data.tenants.find(t=>t.id==='N').roomId"), conf.split('\n')[0]);
+  w.confirm=()=>true; moveIn(w,'2026-12-01','103','N');
+  check('確定 → 放入 103，房租還是從 1/20 起算', w.eval("data.tenants.find(t=>t.id==='N').roomId")==='103' && w.eval("chargesOf(data.tenants.find(t=>t.id==='N')).find(i=>i.type==='房租').due")==='2027-01-20');
+  w=await fresh(); w.__alerts.length=0; moveOut(w,'2026-12-20');
+  check('退租日填未來 → 擋下，房客還在 101', w.__alerts.some(a=>a.includes('退租日不能晚於今天')) && w.eval(`${T}.roomId`)==='101', w.__alerts[0]);
+
+  console.log('\n【25】續約時改繳費週期、水電收費方式（從續約起算日生效）');
+  const renew=(w,end,rent,cyc,um)=>w.eval(`openRenewLease('s1'); $('#rn_end').value='${end}'; $('#rn_rent').value='${rent}'; $('#rn_payCycle').value='${cyc}'; $('#rn_utilMode').value='${um}'; click('[data-act="doRenewLease"]')`);
+  w=await fresh(); w.confirm=()=>true;
+  w.eval("openRenewLease('s1')");
+  check('續約視窗有繳費週期、水電收費方式，預設帶目前的（月繳、每月 5 號）', w.eval("$('#rn_payCycle').value")==='month' && w.eval("$('#rn_utilMode').value")==='monthly');
+  renew(w,'2028-05-31','','year','withRent');
+  const r25=rents(w);
+  check('續約前照月繳（到 2027-05 那期），2027-06-01 起年繳一期 90,000', r25.includes('2027-05-01 7500、2027-06-01 90000') && !r25.includes('2027-07-01'), r25.split('、').slice(-3).join('、'));
+  check('Tenant 卡片：目前月繳，註明 2027-06-01 起年繳', (w.eval("currentPage='tenant';tenantView='current';render()"), txt(w,'#view').includes('月繳（2027-06-01 起年繳）')) && txt(w,'#view').includes('每月 5 號收款（2027-06-01 起跟房租一起收）'));
+  check('續約紀錄寫出改了什麼', txt(w,'#view').includes('續到 2028-05-31（年繳）（水電跟房租一起收）'));
+  check('續約前的水電照每月 5 號收', w.eval(`chargesOf(${T}).filter(i=>i.type==='電費').every(i=>i.due.endsWith('-05'))`));
+  w=await fresh(); w.confirm=()=>true; w.eval(`${L1s}.endDate='2026-10-31'; save()`);
+  renew(w,'2027-10-31','8000','quarter','withRent');
+  const r25b=rents(w);
+  check('續住中續約改季繳：11/01 起一季一期 24,000', r25b.includes('2026-10-01 7500、2026-11-01 24000、2027-02-01 24000'), r25b.split('、').slice(4,7).join('、'));
+  const due25=w.eval(`chargesOf(${T}).filter(i=>i.type==='電費').map(i=>i.reading.date+'→'+i.due).join(' ')`);
+  check('11/01 起算的水電（12/01 抄表）→ 跟下一期房租 2027-02-01 一起收；10 月的用電（11/01 抄表）照 11/05', due25.includes('2026-12-01→2027-02-01') && due25.includes('2026-11-01→2026-11-05'), due25.split(' ').slice(-3).join(' '));
+
+  console.log('\n【26】年繳到期後續住：按月收；續約改年繳 → 續住那段追溯');
+  w=await fresh(); w.confirm=()=>true; w.eval(`Object.assign(${L1s},{payCycle:'year',endDate:'2026-10-31'}); save()`);
+  check('6/1～10/31 一期（5 個月），續住 11/1、12/1 各一個月 7,500', rents(w)==='2026-06-01 37500、2026-11-01 7500、2026-12-01 7500', rents(w));
+  check('續住那幾期註明月繳、續住中', w.eval(`chargesOf(${T}).filter(i=>i.type==='房租'&&i.due>='2026-11-01').every(i=>i.desc.includes('（月繳）')&&i.desc.includes('續住中'))`));
+  conf=''; w.confirm=m=>{ conf=m; return true; };
+  w.eval("openRenewLease('s1'); $('#rn_end').value='2027-10-31'; click('[data-act=\"doRenewLease\"]')");
+  check('續約照年繳 → 11/1 起追溯成一期年繳 90,000，續約前先列出影響', rents(w)==='2026-06-01 37500、2026-11-01 90000' && conf.includes('2026-11-01 那期：$7,500 → $90,000') && conf.includes('2026-12-01 那期：$7,500 → （取消）'), rents(w));
+  w=await fresh(); w.eval(`Object.assign(${L1s},{payCycle:'quarter',endDate:'2026-10-31'}); save()`); moveOut(w,'2026-11-20');
+  check('季繳續住到 11/20 搬走 → 11 月按比例（20/30）', rents(w).endsWith('2026-11-01 5000'), rents(w).split('、').pop());
+
+  console.log('\n【27】修改解約日；最後一期的自訂金額要不要保留');
+  const lastRent=w=>w.eval(`(ps=>ps[ps.length-1].key+' '+ps[ps.length-1].amount)(rentPeriods(${L1s}))`);
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-12-15'); w.eval(`${L1s}.rentAdjust['2026-12-01|2026-12-15']=3000; save()`);
+  check('12/15 解約，最後一期自訂 3,000', lastRent(w)==='2026-12-01|2026-12-15 3000');
+  w.eval("currentPage='tenant';tenantView='current';render()");
+  check('Tenant 卡片有「修改解約日」', !!w.document.querySelector('[data-act="terminateLease"][data-lease="L_s1"]'));
+  w.eval("click('[data-act=\"terminateLease\"][data-lease=\"L_s1\"]')");
+  check('視窗帶入原本的解約日', txt(w,'#modalBox').includes('修改解約日') && w.eval("$('#tm_date').value")==='2026-12-15');
+  let asks=[]; w.confirm=m=>{ asks.push(m); return true; };
+  w.eval("$('#tm_date').value='2026-12-20'; click('[data-act=\"doTerminateLease\"]')");
+  check('改成 12/20 → 先問自訂金額，預設（確定）改用新的建議金額 4,839', asks[0].includes('最後一期原本自訂 $3,000（2026-12-01 ～ 2026-12-15）') && asks[0].includes('按比例建議 $4,839') && lastRent(w)==='2026-12-01|2026-12-20 4839', lastRent(w));
+  check('舊的自訂金額刪掉（改回 12/15 也不會又冒出來）', !w.eval(`'2026-12-01|2026-12-15' in ${L1s}.rentAdjust`));
+  w.eval(`${L1s}.rentAdjust['2026-12-01|2026-12-20']=3000; save()`);
+  w.confirm=m=>!m.startsWith('最後一期原本自訂'); w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2026-12-25'; click('[data-act=\"doTerminateLease\"]')");
+  check('按「取消」→ 保留 3,000，搬到新的最後一期 12/01～12/25', lastRent(w)==='2026-12-01|2026-12-25 3000', lastRent(w));
+  check('解約日改好（12/25）', w.eval(`${L1s}.terminatedAt`)==='2026-12-25');
+  w.__alerts.length=0; w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2027-06-30'; click('[data-act=\"doTerminateLease\"]')");
+  check('改到到期日之後 → 擋下', w.__alerts.some(a=>a.includes('不能晚於到期日')) && w.eval(`${L1s}.terminatedAt`)==='2026-12-25');
+  // 換房後，舊合約的解約日還是可以改（撤銷解約不行）
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30'); readAt(w,'2026-11-28'); moveOut(w,'2026-11-28');
+  w.eval("openSignLease('s1'); $('#sg_room').value='103'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='6000'; click('[data-act=\"doSignLease\"]')");
+  w.eval("currentPage='account';render()");
+  check('「合約已結束、待完成」的舊合約有「修改解約日」、沒有「撤銷解約」', !!w.document.querySelector('[data-act="terminateLease"][data-lease="L_s1"]') && !w.document.querySelector('[data-act="undoTerminateLease"][data-lease="L_s1"]'));
+  w.eval("click('[data-act=\"terminateLease\"][data-lease=\"L_s1\"]'); $('#tm_date').value='2026-11-28'; click('[data-act=\"doTerminateLease\"]')");
+  check('舊合約解約日改成 11/28 → 11 月按 28/30', w.eval(`${L1s}.terminatedAt`)==='2026-11-28' && lastRent(w)==='2026-11-01|2026-11-28 7000', lastRent(w));
+  w.__alerts.length=0; w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2026-12-05'; click('[data-act=\"doTerminateLease\"]')");
+  check('改到 12/05 會和 103 新約重疊 → 擋下', w.__alerts.some(a=>a.includes('不能改到 2026-12-05')) && w.eval(`${L1s}.terminatedAt`)==='2026-11-28', w.__alerts[0]);
 
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');

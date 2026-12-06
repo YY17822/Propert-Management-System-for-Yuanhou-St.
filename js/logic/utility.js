@@ -113,8 +113,9 @@ function meterRows(m){
 // 期間文字：11/05～12/02（27 天）；沒有起算日就寫「起算日未設定」
 const periodText = r => r.fromDate ? `${md(r.fromDate)}～${md(r.date)}（${r.days} 天）` : `?～${md(r.date)}（起算日未設定）`;
 // 水電費什麼時候收：每月 5 號收款 → 抄表後的下一個 5 號；跟房租一起收 → 抄表後的下一期房租
-function utilDueDate(l, readingDate){
-  if(l && l.utilMode === 'withRent'){
+//   收費方式用這期抄表「起算日」有效的設定（跟單價一樣；續約可以改，續約前用的度數照舊方式收）
+function utilDueDate(l, readingDate, fromDate){
+  if(l && termAt(l, 'utilMode', fromDate || readingDate) === 'withRent'){
     const next = rentPeriods(l).find(p => p.from >= readingDate);
     if(next) return next.from;
   }

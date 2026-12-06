@@ -60,7 +60,7 @@ function renderRoom(){
         <dl class="rt-dl">
           <dt>租期</dt><dd>${show(l.startDate)} ～ ${show(l.endDate)}${l.terminatedAt ? `<div class="small warn lease-badge">${esc(l.terminatedAt)} 解約</div>`
             : (a => a ? `<div class="small lease-badge ${a.level === 'expired' ? 'warn' : ''}" style="${a.level === 'soon' ? 'color:#b26a00' : ''}">⚠ ${esc(a.text)}</div>` : '')(leaseAlert(l))}</dd>
-          <dt>月租金</dt><dd>${money(rateAt(l, 'rent', today()))}・${PAY_CYCLE[l.payCycle] || '—'}</dd>
+          <dt>月租金</dt><dd>${money(rateAt(l, 'rent', today()))}・${termText(l, 'payCycle')}</dd>
         </dl>
         ${l.terminatedAt && l.terminatedAt < now ? `<div class="warn small" style="margin-bottom:6px">⚠ 已在 ${esc(l.terminatedAt)} 解約（過了 ${daysBetween(l.terminatedAt, now)} 天），房客還住著：請移出並抄表</div>`
           : l.terminatedAt === now ? `<div class="small" style="color:#b26a00;margin-bottom:6px">今天是解約日，房客搬走時請移出並抄表</div>` : ''}
@@ -148,8 +148,11 @@ function saveMoveIn(sid){
   const s = data.stays.find(x => x.id === sid), t = data.tenants.find(x => x.id === s.tenantId), d = $('#mi_date').value;
   if(!d){ alert('請選擇入住日'); return; }
   if(!canEditMoveIn(s)){ alert('這段已經入住，不能修改入住日'); return; }
-  const why = moveInBlock(s.roomId, t.id, d, s.id);
+  const l = leaseOfStay(s) || L(t);
+  const why = moveInLeaseBlock(l, d) || moveInBlock(s.roomId, t.id, d, s.id);
   if(why){ alert(why); return; }
+  const early = earlyMoveInText(l, d);
+  if(early && !confirm(early)) return;
   s.moveIn = d;
   save(); closeModal(); render(); warnHandover(t, s);
 }
@@ -159,8 +162,10 @@ function putInRoom(no, id){
   const l = currentLease(t);
   if(!l || l.completedAt || leaseEnded(l)){ alert('這位房客沒有有效的合約，請先到 Tenant 填好租約'); return; }
   if(l.roomId && l.roomId !== no){ alert(`「${t.name}」的合約是 ${l.roomId}，只能住進 ${l.roomId}。換房要先解約，再重新簽約。`); return; }
-  const why = moveInBlock(no, id, d);
+  const why = moveInLeaseBlock(l, d) || moveInBlock(no, id, d);
   if(why){ alert(why); return; }
+  const early = earlyMoveInText(l, d);
+  if(early && !confirm(early)) return;
   if(!l.roomId) l.roomId = no;        // 合約還沒指定房間：放入的這間就是合約的房間
   t.roomId = no;
   closeStay(id, d);   // 保險：如果還有沒關的舊紀錄，先關掉
@@ -173,7 +178,7 @@ function moveOutModal(title, desc, act, attrs, value, stay){
     <h3>${title}</h3>
     <div class="small muted" style="margin-bottom:10px">${desc}<br>退租當天請抄電表、水表，水電費算到那天的度數為止。</div>
     <div class="form">
-      <label>退租日 <input type="date" id="mo_date" value="${esc(value)}" ${stay && stay.moveIn ? `min="${esc(stay.moveIn)}"` : ''}></label>
+      <label>退租日 <input type="date" id="mo_date" value="${esc(value)}" max="${today()}" ${stay && stay.moveIn ? `min="${esc(stay.moveIn)}"` : ''}></label>
       <div class="small muted" style="align-self:end">${stay ? `入住日：${show(stay.moveIn)}` : ''}</div>
     </div>
     <div class="form-actions">
@@ -186,6 +191,7 @@ function readMoveOut(stay){
   const d = $('#mo_date').value;
   if(!d){ alert('請選擇退租日'); return null; }
   if(stay && stay.moveIn && d < stay.moveIn){ alert(`退租日不能早於入住日 ${stay.moveIn}`); return null; }
+  if(d > today()){ alert('退租日不能晚於今天：房客搬走當天（或之後）再移出。\n\n預先約好搬走的日子，請用「解約」記下解約日。'); return null; }
   return d;
 }
 function removeFromRoom(no){   // 移出時記下最後住的房間，報表用

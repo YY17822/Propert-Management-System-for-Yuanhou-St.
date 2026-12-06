@@ -14,35 +14,64 @@ function rateAt(l, kind, date){
     .sort((a,b) => a.from < b.from ? -1 : 1).forEach(c => { rate = c.rate; });
   return rate;
 }
+// 繳費週期、水電收費方式：續約時可以改，從續約起算日（原到期日隔天）生效
+//   l.payCycle／l.utilMode 是最新的設定；改過的那次續約紀錄留下改之前的值（prevPayCycle／prevUtilMode）
+//   termAt(l, 'payCycle'|'utilMode', 日期) → 那天有效的設定
+function termAt(l, key, date){
+  if(!l) return '';
+  const prevKey = key === 'payCycle' ? 'prevPayCycle' : 'prevUtilMode';
+  const rs = (l.renewals || []).filter(r => r[prevKey] !== undefined).sort((a,b) => a.fromEnd < b.fromEnd ? -1 : 1);
+  if(!rs.length) return l[key];
+  let v = rs[0][prevKey];
+  rs.forEach((r, k) => { if(date >= addDays(r.fromEnd, 1)) v = k === rs.length - 1 ? l[key] : r[key]; });
+  return v;
+}
+// 畫面顯示：今天有效的設定；續約改的還沒生效 → 加註「（某天起 新設定）」
+function termText(l, key){
+  const dict = key === 'payCycle' ? PAY_CYCLE : UTIL_MODE, now = today(), cur = termAt(l, key, now);
+  const next = (l && l.renewals || []).filter(r => r[key] !== undefined && addDays(r.fromEnd, 1) > now).sort((a,b) => a.fromEnd < b.fromEnd ? -1 : 1)[0];
+  return (dict[cur] || '—') + (next && next[key] !== cur ? `（${addDays(next.fromEnd, 1)} 起${dict[next[key]] || ''}）` : '');
+}
 const rateChangesOf = (l, kind) => ((l && l.rateChanges) || []).filter(c => c.kind === kind).sort((a,b) => a.from < b.from ? -1 : 1);
 
-// 房租期別（一份合約）：從起租日開始，每 1／3／12 個月一期，期初收款；算到 leaseRentEnd 為止
+// 房租期別（一份合約）：每 1／3／12 個月一期，期初收款；算到 leaseRentEnd 為止
+//   起算點：起租日；每次續約從原到期日隔天重新起算；到期後續住也從到期日隔天起算（續住一律按月、原月租）
+//   （例：年繳 6/1～11/30、續約到明年 11/30 → 6/1～11/30 一期（不足一期）、12/1 起重新一年一期，新月租從 12/1 生效）
 //   房租只看合約：房客有沒有住在房間裡（移入、移出）不影響房租
 function rentPeriods(l){
   if(!l || !l.startDate || l.rent === '' || l.rent == null) return [];
-  const n = CYCLE_MONTHS[l.payCycle] || 1, out = [], end = leaseRentEnd(l), hold = isHoldover(l), now = today();
-  for(let i=0; i<600; i++){
-    const from = addMonths(l.startDate, i*n);
-    if(end && from > end) break;
-    if(hold && from > now) break;                                  // 續住：只產生到今天為止開始的期別（續約或解約後再定）
-    const natEnd = addDays(addMonths(l.startDate, (i+1)*n), -1);   // 整期應該結束的日子
-    const to = end && natEnd > end ? end : natEnd;
-    const r = rateAt(l, 'rent', from);                              // 這期第一天有效的月租（續約調整不會改到過去的期別）
-    const full = (r === '' || r == null ? 0 : Number(r)) * n;
-    // 不足一期（到期日、解約日落在期中）：建議金額＝整月 × 月租 ＋ 零頭天數按那個月的天數比例
-    //   例：年繳只租 6 個月 → 6 × 月租；月繳 12/15～12/31 → 17/31 × 月租。可以在帳款明細改成實際要收的金額
-    const partial = to < natEnd, monthly = full / n;
-    let months = 0;
-    while(months < n && addDays(addMonths(from, months + 1), -1) <= to) months++;
-    const remFrom = addMonths(from, months), remDays = remFrom <= to ? daysBetween(remFrom, to) + 1 : 0;
-    const remMonthDays = daysBetween(remFrom, addDays(addMonths(from, months + 1), -1)) + 1;
-    const suggested = partial ? Math.round(monthly * months + monthly * remDays / remMonthDays) : full;
-    const lenText = (months ? `${months} 個月` : '') + (remDays ? `${months ? '又 ' : ''}${remDays}/${remMonthDays} 天` : '');
-    const key = from + '|' + to, ov = (l.rentAdjust || {})[key];
-    const adjusted = partial && ov != null && ov !== '';
-    out.push({ from, to, amount: adjusted ? Number(ov) : suggested, rent: Number(r) || 0, leaseId: l.id,
-               full, partial, suggested, lenText, key, adjusted, holdover: !!l.endDate && from > l.endDate });
-    if(out.length > 1 && from > addMonths(today(), 24)) break;   // 只算到兩年後，避免無限長
+  const out = [], end = leaseRentEnd(l), hold = isHoldover(l), now = today();
+  const anchors = [...new Set([l.startDate, ...(l.renewals || []).map(r => r.fromEnd ? addDays(r.fromEnd, 1) : ''), l.endDate ? addDays(l.endDate, 1) : '']
+    .filter(d => d && d >= l.startDate))].sort();
+  for(let k = 0; k < anchors.length; k++){
+    const a = anchors[k], segEnd = anchors[k + 1] ? addDays(anchors[k + 1], -1) : '';   // 這一段的最後一天（'' = 到合約結束）
+    const stop = segEnd && (!end || segEnd < end) ? segEnd : end;                       // 這一段算到哪天（'' = 沒有終點）
+    // 這一段的繳費週期（續約可以改）；到期後還沒續約的那段（續住）一律按月收，續約後照續約條件追溯重算
+    const cycle = l.endDate && a > l.endDate ? 'month' : (termAt(l, 'payCycle', a) || 'month'), n = CYCLE_MONTHS[cycle] || 1;
+    if(end && a > end) break;
+    for(let i = 0; i < 600; i++){
+      const from = addMonths(a, i*n);
+      if(stop && from > stop) break;
+      if(hold && from > now) break;                                  // 續住：只產生到今天為止開始的期別（續約或解約後再定）
+      const natEnd = addDays(addMonths(a, (i+1)*n), -1);             // 整期應該結束的日子
+      const to = stop && natEnd > stop ? stop : natEnd;
+      const r = rateAt(l, 'rent', from);                              // 這期第一天有效的月租（續約調整不會改到過去的期別）
+      const full = (r === '' || r == null ? 0 : Number(r)) * n;
+      // 不足一期（到期日、解約日、續約日落在期中）：建議金額＝整月 × 月租 ＋ 零頭天數按那個月的天數比例
+      //   例：年繳只租 6 個月 → 6 × 月租；月繳 12/15～12/31 → 17/31 × 月租。可以在帳款明細改成實際要收的金額
+      const partial = to < natEnd, monthly = full / n;
+      let months = 0;
+      while(months < n && addDays(addMonths(from, months + 1), -1) <= to) months++;
+      const remFrom = addMonths(from, months), remDays = remFrom <= to ? daysBetween(remFrom, to) + 1 : 0;
+      const remMonthDays = daysBetween(remFrom, addDays(addMonths(from, months + 1), -1)) + 1;
+      const suggested = partial ? Math.round(monthly * months + monthly * remDays / remMonthDays) : full;
+      const lenText = (months ? `${months} 個月` : '') + (remDays ? `${months ? '又 ' : ''}${remDays}/${remMonthDays} 天` : '');
+      const key = from + '|' + to, ov = (l.rentAdjust || {})[key];
+      const adjusted = partial && ov != null && ov !== '';
+      out.push({ from, to, amount: adjusted ? Number(ov) : suggested, rent: Number(r) || 0, leaseId: l.id,
+                 full, partial, suggested, lenText, key, adjusted, cycle, months: n, holdover: !!l.endDate && from > l.endDate });
+      if(out.length > 1 && from > addMonths(today(), 24)) return out;   // 只算到兩年後，避免無限長
+    }
   }
   return out;
 }
