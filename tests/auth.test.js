@@ -22,7 +22,7 @@ const {JSDOM,VirtualConsole}=require('jsdom'); const serve=require('./serve'), p
   await new Promise(r=>dom.window.addEventListener('load',r)); const w=dom.window; await w.appReady;
   const q=s=>w.document.querySelector(s), click=s=>q(s).dispatchEvent(new w.MouseEvent('click',{bubbles:true})), txt=s=>q(s).textContent.replace(/\s+/g,' ').trim();
   const tick=()=>new Promise(r=>setTimeout(r,50));
-  console.log('1. 開啟 → 登入畫面:', !!q('#login_email'), '| 分頁列空白:', q('#tabs').innerHTML==='', '| 設定隱藏:', q('#settingsLink').style.display==='none', '| data =', w.eval('data'));
+  console.log('1. 開啟 → 登入畫面:', !!q('#login_email'), '| 分頁列空白:', q('#tabs').innerHTML==='', '| 點店名沒反應:', (click('#brandLink'), !!q('#login_email')), '| data =', w.eval('data'));
   q('#login_email').value='a@b.c'; q('#login_pw').value='0000'; click('[data-act="doLogin"]'); await tick();
   console.log('2. 密碼錯誤:', txt('.login-box .warn'), '| Email 保留:', q('#login_email').value);
   q('#login_pw').value='1234'; q('#login_pw').dispatchEvent(new w.KeyboardEvent('keydown',{key:'Enter',bubbles:true})); await tick(); await w.eval('flushSave()');

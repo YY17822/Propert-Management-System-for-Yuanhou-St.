@@ -4,7 +4,6 @@
    ========================================================= */
 function renderLogin(msg){
   $('#tabs').innerHTML = '';
-  $('#settingsLink').style.display = 'none';
   $('#userChip').innerHTML = '';
   $('#view').innerHTML = `
     <div class="login-box">
@@ -29,12 +28,12 @@ async function doLogout(){
   await flushSave();               // 先把還在排隊的存檔寫完
   await Auth.logout();
   data = null; closeModal();
+  renderStatus();
   renderLogin();
 }
 // 右上角：目前使用者（需要登入的方式才顯示「登出」）
 function renderUserChip(){
   const u = Auth.currentUser();
-  $('#settingsLink').style.display = '';
   $('#userChip').innerHTML = u ? `<span title="${esc(u.email || '')}">👤 ${esc(u.name || u.email)}</span>`
     + (Auth.requiresLogin() ? ` <a class="user-logout" data-act="logout">登出</a>` : '') : '';
 }

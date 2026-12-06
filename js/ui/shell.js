@@ -4,12 +4,14 @@
 let currentPage = 'room';
 function render(){
   const unread = unreadCount();
-  $('#settingsLink').classList.toggle('active', currentPage === 'settings');
+  $('#brandLink').classList.toggle('active', currentPage === 'settings');   // 點左上角店名＝設定分頁
   $('#tabs').innerHTML = Object.entries(PAGES).filter(([key]) => key !== 'settings').map(([key, p]) =>
     `<a data-act="go" data-page="${key}" class="${key===currentPage?'active':''} ${p.tip ? 'icon-tab' : ''}" ${p.tip ? `title="${p.tip}"` : ''}>${p.title}${key==='account' && unread ? `<span class="tab-badge">${unread}</span>` : ''}</a>`
   ).join('');
   $('#view').innerHTML = PAGES[currentPage].render();
   limitRows('.contract-scroll', 8);
+  applyReadOnly($('#view'));   // 唯讀／暫停時，會改資料的按鈕變灰
+  const on = $('#tabs a.active'); if(on && on.scrollIntoView) on.scrollIntoView({ block:'nearest', inline:'nearest' });   // 分頁列可以左右滑：目前的分頁捲到看得到
 }
 // 表格最多顯示 n 列，超過就讓外框上下捲動（每列高度不一定一樣，所以用實際位置算）
 function limitRows(sel, n){
@@ -38,5 +40,5 @@ function rangeBar(prefix, from, to, presets){
     <input type="date" id="${prefix}From" value="${from}"> <span class="muted">～</span> <input type="date" id="${prefix}To" value="${to}">
     <span class="seg">${presets.map(([k,label]) => `<button class="${cur && cur[0]===k ? 'on' : ''}" data-act="${prefix}Range" data-v="${k}">${label}</button>`).join('')}</span>`;
 }
-function openModal(html, wide){ $('#modalBox').innerHTML = html; $('#modalBox').classList.toggle('wide', !!wide); $('#modal').classList.remove('hidden'); }
+function openModal(html, wide){ $('#modalBox').innerHTML = html; $('#modalBox').classList.toggle('wide', !!wide); $('#modal').classList.remove('hidden');  applyReadOnly($('#modalBox')); }
 function closeModal(){ $('#modal').classList.add('hidden'); }

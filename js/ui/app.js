@@ -34,6 +34,11 @@ const ACTIONS = {
   downloadFile: el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), true),
   deleteStored: el => deleteStored(el.dataset.list, el.dataset.id),
   doLogin:      () => doLogin(),
+  backup:       () => downloadBackup(),
+  viewOnly:     () => closeModal(),
+  reloadPage:   () => location.reload(),
+  retrySave:    () => retrySaveNow(),
+  conflictOverwrite: () => resolveConflictOverwrite(),
   logout:       () => doLogout(),
   go:           el => { currentPage = el.dataset.page; tenantView = 'current'; render(); },
   newTenant:    () => openTenantForm(),
@@ -138,11 +143,22 @@ const ACTIONS = {
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
-  if(el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el);
+  if(!el || !ACTIONS[el.dataset.act]) return;
+  const act = el.dataset.act;
+  if(data == null && act !== 'doLogin') return;     // 還沒登入／還沒讀到資料
+  if(blockedAct(act)) return;                       // 唯讀、暫停：會改資料的按鈕沒作用（按鈕也已變灰）
+  ACTIONS[act](el);
 });
 $('#version').textContent = 'v' + APP_VERSION;
+// 分頁列空間不夠時可以左右滑：滑鼠滾輪（上下）也能左右捲動
+$('#tabs').addEventListener('wheel', e => {
+  const t = e.currentTarget;
+  if(t.scrollWidth <= t.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  t.scrollLeft += e.deltaY; e.preventDefault();
+}, { passive: false });
 // 初始度數：輸入完（離開欄位）就自動儲存
 document.addEventListener('change', e => {
+  if(blockedInput(e.target)){ render(); return; }   // 唯讀、暫停：不接受修改，畫面還原
   if(e.target.id === 'miscInput'){ uploadMisc(e.target.files); return; }
   if(e.target.id === 'miscCompress'){ data.settings.miscCompress = e.target.checked; save(); return; }
   if(e.target.id === 'c_file' && e.target.files[0] && !$('#c_title').value.trim()){ $('#c_title').value = e.target.files[0].name.replace(/\.[^.]+$/, ''); }
@@ -193,7 +209,7 @@ document.addEventListener('change', e => {
   }
 });
 // 在抄表度數欄按 Enter 也可以新增
-document.addEventListener('input', e => { if(e.target.dataset && e.target.dataset.set && e.target.tagName === 'TEXTAREA') saveSetting(e.target); });
+document.addEventListener('input', e => { if(e.target.dataset && e.target.dataset.set && e.target.tagName === 'TEXTAREA' && !blockedInput(e.target)) saveSetting(e.target); });
 document.addEventListener('input', e => { if(e.target.id && e.target.id.startsWith('r_')) updateRefundForm(); });
 // 備忘錄搜尋：用注音、拼音等輸入法打字時，選字還沒完成（composing）就不要重畫畫面，
 // 不然會把還在組字的注音符號一起當成文字留下來；選完字（compositionend）才更新結果
@@ -207,7 +223,7 @@ document.addEventListener('compositionend', e => { if(SEARCH_BOXES[e.target.id])
 // 拖曳上傳（雜項）
 document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z){ e.preventDefault(); z.classList.add('over'); } });
 document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z) z.classList.remove('over'); });
-document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z){ e.preventDefault(); z.classList.remove('over'); uploadMisc(e.dataTransfer.files); } });
+document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z && writeBlocked()){ e.preventDefault(); return; } if(z){ e.preventDefault(); z.classList.remove('over'); uploadMisc(e.dataTransfer.files); } });
 document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('tpl-area')) lastTplArea = e.target; });
 document.addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.id === 'newBillType'){ addBillType(); return; }
@@ -217,9 +233,11 @@ document.addEventListener('keydown', e => {
 // 啟動：先確認登入 → 從儲存層讀入資料（非同步）→ 把舊資料轉換的結果存回去 → 畫面
 async function startApp(){
   data = await load();
-  save();
+  if(canWrite()) save();                            // 把舊資料轉換的結果存回去（唯讀時不存）
   renderUserChip();
   render();
+  renderStatus();
+  if(StoreState.broken.length) showLoadError();     // 有資料讀不進來：說明發生什麼事、讓使用者選
 }
 window.appReady = (async () => {
   try{ await Auth.init(); }

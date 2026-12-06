@@ -9,13 +9,16 @@
 </head>
 <body>
 
+<div class="topbar">
 <header>
-  <div class="brand">園後街套房管理</div>
+  <a class="brand brand-link" id="brandLink" data-act="go" data-page="settings" title="設定"><span>園後街</span><span>套房管理</span></a>
   <nav class="tabs" id="tabs"></nav>
-  <a class="settings-link" id="settingsLink" data-act="go" data-page="settings">⚙ 設定</a>
   <div class="user-chip" id="userChip"></div>
+  <div class="save-status" id="saveStatus"></div>
   <div class="version" id="version"></div>
 </header>
+<div class="status-bar" id="statusBar"></div>
+</div>
 <main id="view"></main>
 <div class="modal hidden" id="modal"><div class="modal-box" id="modalBox"></div></div>
 
@@ -53,6 +56,7 @@
 <script src="js/ui/pages/notebook.js"></script>
 <script src="js/sample.js"></script>
 <script src="js/ui/pages/login.js"></script>
+<script src="js/ui/status.js"></script>
 <script src="js/ui/app.js"></script>
 </body>
 </html>

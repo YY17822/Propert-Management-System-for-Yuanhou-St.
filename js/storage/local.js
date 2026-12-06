@@ -1,37 +1,51 @@
 /* =========================================================
    儲存層實作：local（瀏覽器）
-     資料：localStorage，每張資料表存一個項目（suite:表名）
+     資料：localStorage，每張資料表存一個項目（suite:表名），資料表清單存在 suite:_tables
      檔案：IndexedDB（suiteDemo2Files）
    第一次開啟時，若有舊格式（整包存在 suiteDemo2）的資料，會自動轉成資料表（舊的那包保留不刪）
+   另一個分頁改了資料時（瀏覽器的 storage 事件），通知儲存層暫停
    ========================================================= */
-const LOCAL_PREFIX = 'suite:', LOCAL_LEGACY_KEY = 'suiteDemo2';
+const LOCAL_PREFIX = 'suite:', LOCAL_INDEX = 'suite:_tables', LOCAL_LEGACY_KEY = 'suiteDemo2';
 
 STORAGE_ADAPTERS.local = {
   cache: {},                                             // 表名 → 陣列（跟 localStorage 同步）
   key: t => LOCAL_PREFIX + t,
-  readIndex(){ try{ return JSON.parse(localStorage.getItem(LOCAL_PREFIX + '_tables') || '[]'); }catch(e){ return []; } },
+  readIndex(){
+    const raw = localStorage.getItem(LOCAL_INDEX);
+    if(raw == null) return [];
+    let idx;
+    try{ idx = JSON.parse(raw); }catch(e){ const err = new Error('資料表清單損毀：' + e.message); err.table = '_tables'; err.raw = raw; throw err; }
+    if(!Array.isArray(idx) || idx.some(t => typeof t !== 'string')){ const err = new Error('資料表清單內容不對'); err.table = '_tables'; err.raw = raw; throw err; }
+    return idx;
+  },
   write(t, rows){
     localStorage.setItem(this.key(t), JSON.stringify(rows));
     const idx = this.readIndex();
-    if(!idx.includes(t)){ idx.push(t); localStorage.setItem(LOCAL_PREFIX + '_tables', JSON.stringify(idx)); }
+    if(!idx.includes(t)){ idx.push(t); localStorage.setItem(LOCAL_INDEX, JSON.stringify(idx)); }
     this.cache[t] = rows;
   },
 
   async init(){
     // 舊格式轉換：還沒有資料表、但有舊的整包資料
-    if(!localStorage.getItem(LOCAL_PREFIX + '_tables')){
+    if(localStorage.getItem(LOCAL_INDEX) == null){
       const old = localStorage.getItem(LOCAL_LEGACY_KEY);
       if(old){
-        const tb = toTables(JSON.parse(old));
+        let d;
+        try{ d = JSON.parse(old); }catch(e){ const err = new Error('舊格式資料損毀：' + e.message); err.table = '_legacy'; err.raw = old; throw err; }
+        const tb = toTables(d);
         Object.entries(tb).forEach(([t, rows]) => this.write(t, rows));
       }
     }
   },
-  async loadTables(){
-    const out = {};
-    this.readIndex().forEach(t => { out[t] = this.cache[t] = JSON.parse(localStorage.getItem(this.key(t)) || '[]'); });
-    return out;
+  async listTables(){ return this.readIndex(); },
+  async loadTable(t){
+    const raw = localStorage.getItem(this.key(t));
+    if(raw == null) throw new Error('找不到這張表（清單上有，但內容不見了）');
+    const rows = JSON.parse(raw);
+    this.cache[t] = rows;
+    return rows;
   },
+  async rawTable(t){ return t === '_tables' ? localStorage.getItem(LOCAL_INDEX) : localStorage.getItem(this.key(t)); },
   async upsert(t, rows){
     const arr = (this.cache[t] || []).slice();
     rows.forEach(r => { const i = arr.findIndex(x => x.id === r.id); if(i >= 0) arr[i] = r; else arr.push(r); });
@@ -40,6 +54,10 @@ STORAGE_ADAPTERS.local = {
   async remove(t, ids){
     const gone = new Set(ids);
     this.write(t, (this.cache[t] || []).filter(x => !gone.has(x.id)));
+  },
+  // 另一個分頁改了 suite: 開頭的資料（同一個分頁自己寫入不會觸發）
+  onExternalChange(cb){
+    window.addEventListener('storage', e => { if(e.key == null || e.key.startsWith(LOCAL_PREFIX)) cb(e.key); });
   },
 
   // 上傳的檔案：IndexedDB

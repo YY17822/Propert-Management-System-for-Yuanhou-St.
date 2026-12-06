@@ -42,6 +42,8 @@ const MUTATE=[
   check('重新開啟：資料相同', before.data===after.data);
   check('重新開啟：13 個分頁＋每位房客帳款視窗畫面相同', JSON.stringify(before.scr)===JSON.stringify(after.scr), `(${before.scr.length} 個畫面)`);
   check('存成資料表（不是整包）', !('suiteDemo2' in store) && JSON.parse(store['suite:_tables']).length>5, Object.keys(store).filter(k=>k.startsWith('suite:')&&k!=='suite:_tables').map(k=>k.slice(6)+'('+JSON.parse(store[k]).length+')').join(' '));
+  B.w.eval("data.payments.push({id:'reopen1',tenantId:'s1',date:'2026-12-06',amount:123,deposit:0}); save()"); await B.w.eval('flushSave()');
+  check('重新開啟後再修改，也存得進去（曾經發生：打開既有資料後存檔卡住）', JSON.parse(dump(B.w)['suite:payments']).some(p=>p.id==='reopen1'));
   check('沒有 JS 錯誤', !A.errs.length && !B.errs.length, A.errs.concat(B.errs).slice(0,2).join('|'));
   // 2. 舊格式轉換：舊版存的整包 → 新版打開
   const O=await boot(OLDU); for(const s of MUTATE) O.w.eval(s);
