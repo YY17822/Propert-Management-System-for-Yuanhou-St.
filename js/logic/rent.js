@@ -41,7 +41,7 @@ function rentPeriods(l){
     const key = from + '|' + to, ov = (l.rentAdjust || {})[key];
     const adjusted = partial && ov != null && ov !== '';
     out.push({ from, to, amount: adjusted ? Number(ov) : suggested, rent: Number(r) || 0, leaseId: l.id,
-               full, partial, suggested, lenText, key, adjusted, holdover: hold && from > l.endDate });
+               full, partial, suggested, lenText, key, adjusted, holdover: !!l.endDate && from > l.endDate });
     if(out.length > 1 && from > addMonths(today(), 24)) break;   // 只算到兩年後，避免無限長
   }
   return out;

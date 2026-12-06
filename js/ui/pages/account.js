@@ -211,15 +211,19 @@ function saveRentAmt(id, key){
 function openTerminateLease(id){
   const t = data.tenants.find(x => x.id === id), l = currentLease(t);
   if(!canTerminate(l)){ alert('這位房客沒有可以解約的合約'); return; }
-  const s = leaseOpenStay(l), notIn = s && s.moveIn > today();
+  const s = leaseOpenStay(l), notIn = s && s.moveIn > today(), hold = isHoldover(l);
+  // 解約日範圍：合約中 → 不能晚於到期日（要延長請續約）；續住中 → 不能早於到期日
+  const lim = hold ? `min="${esc(l.endDate)}"` : l.endDate ? `max="${esc(l.endDate)}"` : '';
   openModal(`
     <h3>解約・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
     <div class="small muted" style="margin-bottom:10px">合約 ${esc(l.startDate)} ～ ${esc(l.endDate || '未定')}。解約後<b>房租算到解約日為止</b>（最後一期不足一期會按比例，可以在帳款調整）。
+      ${hold ? `租約 ${esc(l.endDate)} 已到期、續住中：續住的房租算到解約日為止，解約日不能早於到期日。` : l.endDate ? `解約日不能晚於到期日 ${esc(l.endDate)}（要延長請用「續約」）。` : ''}
       ${s && !notIn ? `房客還住在 ${esc(s.roomId)}：解約日到了請到 Room 移出房客並抄表（水電算到搬出那天）。` : ''}
+      解約日早於起租日＝取消合約：不收房租，押金只算已經收到的部分。
       ${notIn ? `房客預定 ${esc(s.moveIn)} 入住、還沒住進去：解約日在入住日當天或之前的話，會一併取消入住。` : ''}
       押金的扣款、退還，搬出點交後到「帳款」的「退押金」處理。</div>
     <div class="form">
-      <label>解約日（最後一天）<input type="date" id="tm_date" value="${esc(l.endDate && l.endDate < today() ? l.endDate : today())}"></label>
+      <label>解約日（最後一天）<input type="date" id="tm_date" value="${today()}" ${lim}></label>
       <label>違約金（提前解約時）<input type="number" min="0" id="tm_fee" value="0"></label>
       <label class="full">說明<input id="tm_note" placeholder="例如：提前解約，扣一個月租金當違約金"></label>
     </div>
@@ -231,12 +235,23 @@ function openTerminateLease(id){
 function doTerminateLease(id){
   const t = data.tenants.find(x => x.id === id), l = currentLease(t), d = $('#tm_date').value, fee = Number($('#tm_fee').value) || 0;
   if(!d){ alert('請選擇解約日'); return; }
-  const s = leaseOpenStay(l);
-  if(s && s.moveIn > today() && d <= s.moveIn){        // 還沒住進去就解約 → 一併取消入住
-    data.stays = data.stays.filter(x => x.id !== s.id);
-    t.roomId = '';
+  const hold = isHoldover(l), now = today();
+  if(!hold && l.endDate && d > l.endDate){ alert(`解約日不能晚於到期日 ${l.endDate}。\n\n要延長租期請用「續約」。`); return; }
+  if(hold && d < l.endDate){ alert(`租約 ${l.endDate} 已到期、續住中，解約日不能早於到期日 ${l.endDate}。`); return; }
+  const s = leaseOpenStay(l), cancelStay = !!(s && s.moveIn > now && d <= s.moveIn);   // 還沒住進去就解約 → 一併取消入住
+  const note = $('#tm_note').value.trim();
+  const apply = () => {
+    if(cancelStay){ data.stays = data.stays.filter(x => x.id !== s.id); t.roomId = ''; }
+    l.terminatedAt = d; l.terminateFee = fee; l.terminateNote = note;
+  };
+  const imp = dueImpact(t, apply);                     // 解約日在過去：已到期的帳會改變，先列出來確認
+  const living = !!(s && !cancelStay && d < now);
+  if(imp || living){
+    if(!confirm(`確定解約，解約日 ${d}？`
+      + (living ? `\n\n⚠ 「${t.name}」還住在 ${s.roomId}，解約日已經過了：房租只算到 ${d}，之後住的日子不收房租。請盡快到 Room 移出並抄表。` : '')
+      + (imp ? `\n\n會改到「已經到期」的帳：\n\n${imp}` : ''))) return;
   }
-  l.terminatedAt = d; l.terminateFee = fee; l.terminateNote = $('#tm_note').value.trim();
+  apply();
   save(); closeModal(); render();
 }
 function undoTerminateLease(id, lid){

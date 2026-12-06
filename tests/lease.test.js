@@ -217,6 +217,63 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   w.eval("undoCompleteLease('L_s1')");
   check('取消完成 → 回到待完成', !w.eval(`${L1}.completedAt`) && w.eval("endedLeases().some(l=>l.id==='L_s1')"));
 
+  const bal=(w,id='s1')=>w.eval(`accountOf(data.tenants.find(t=>t.id==='${id}')).balance`);
+  const L1s="data.leases.find(l=>l.id==='L_s1')";
+
+  console.log('\n【19】續住中直接移出房客：房租算到退租日（10/31 到期、住到 12/05）');
+  w=await fresh(); w.eval(`${L1s}.endDate='2026-10-31'; save()`);
+  const b19=bal(w);
+  w.eval("currentPage='room';render(); click('[data-act=\"removeFromRoom\"][data-room=\"101\"]')");
+  check('移出視窗的退租日預設今天，不是到期日', w.eval("$('#mo_date').value")===w.eval('today()'), w.eval("$('#mo_date').value"));
+  check('視窗說明續住中、房租算到退租日', txt(w,'#modalBox').includes('續住中') && txt(w,'#modalBox').includes('房租算到退租日'));
+  conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("$('#mo_date').value='2026-12-05'; click('[data-act=\"doRemoveFromRoom\"]')");
+  check('退租日在過去、會改到帳 → 先列出影響（按取消就不改）', conf.includes('會改到「已經到期」的帳') && conf.includes('2026-12-01 那期：$7,500 → $1,210') && w.eval(`${T}.roomId`)==='101', conf.split('\n').filter(x=>x.includes('那期')).join(''));
+  w.confirm=()=>true; w.eval("click('[data-act=\"doRemoveFromRoom\"]')");
+  check('11 月照收、12 月按比例 1,210（5/31 天）', rent(w).endsWith('10月 7500、11月 7500、12月 1210'), rent(w).split('、').slice(-3).join('、'));
+  check('帳款只少了 12 月的 6,290', b19-bal(w)===6290, `${b19} → ${bal(w)}`);
+  check('最後一期註明「租約到期後續住」、不足一期可改自訂金額', w.eval(`chargesOf(${T}).some(i=>i.type==='房租'&&i.due==='2026-12-01'&&i.desc.includes('租約到期後續住')&&i.period.partial)`));
+  w.eval(`${L1s}.rentAdjust['2026-12-01|2026-12-05']=2000; save()`);
+  check('改成自訂金額 2,000', rent(w).endsWith('12月 2000'));
+  check('搬出後合約已結束、待完成', w.eval(`tenantState(${T})`)==='movedOut');
+
+  console.log('\n【20】續住中解約：預設今天，不能早於到期日');
+  w=await fresh(); w.eval(`${L1s}.endDate='2026-10-31'; save()`);
+  w.eval("openTerminateLease('s1')");
+  check('解約日預設今天', w.eval("$('#tm_date').value")===w.eval('today()'));
+  w.__alerts.length=0; terminate(w,'2026-10-15');
+  check('解約日早於到期日 → 擋下', w.__alerts.some(a=>a.includes('不能早於到期日 2026-10-31')) && !w.eval(`${L1s}.terminatedAt`), w.__alerts[0]);
+  terminate(w,'2026-12-05');
+  check('解約日 12/05 → 12 月按比例 1,210', rent(w).endsWith('11月 7500、12月 1210'), rent(w).split('、').slice(-2).join('、'));
+
+  console.log('\n【21】合約中解約日的範圍');
+  w=await fresh(); const end21=w.eval(`${L1s}.endDate`);
+  w.__alerts.length=0; terminate(w, w.eval(`addDays('${end21}',1)`));
+  check('晚於到期日 → 擋下，請用續約', w.__alerts.some(a=>a.includes('不能晚於到期日') && a.includes('續約')) && !w.eval(`${L1s}.terminatedAt`), w.__alerts[0]);
+  conf=''; let nConf=0; w.confirm=m=>{ conf=m; nConf++; return true; };
+  terminate(w,'2027-02-15');
+  check('只改到還沒到期的帳（明年 2/15 解約）→ 不用確認', nConf===0 && w.eval(`${L1s}.terminatedAt`)==='2027-02-15');
+  w=await fresh(); const b21=bal(w); conf=''; w.confirm=m=>{ conf=m; return false; };
+  terminate(w,'2026-09-30');
+  check('解約日在過去 → 列出影響、提醒還住著（按取消就不改）', conf.includes('2026-10-01 那期：$7,500 → （取消）') && conf.includes('還住在 101') && !w.eval(`${L1s}.terminatedAt`), conf.split('\n').slice(0,4).join(' '));
+  w.confirm=()=>true; terminate(w,'2026-09-30');
+  check('確定後 → 房租停在 9 月', rent(w).endsWith('09月 7500') && bal(w)===b21-22500, `${b21} → ${bal(w)}`);
+  w=await fresh(); w.eval(`${L1s}.endDate='2027-05-15'; ${L1s}.rentAdjust['2027-05-01|2027-05-15']=3000; save()`);
+  conf=''; w.confirm=m=>{ conf=m; return false; }; terminate(w,'2027-05-10');
+  check('最後一期改過自訂金額、解約讓期間變了 → 提醒自訂金額會取消', conf.includes('2027-05-01 ～ 2027-05-15 原本的自訂金額 $3,000 會取消') && !w.eval(`${L1s}.terminatedAt`), conf.split('\n').find(x=>x.includes('自訂'))||'');
+
+  console.log('\n【22】還沒起租就解約（取消合約）：押金只算已收的');
+  w=await fresh(); w.confirm=()=>true;
+  w.eval("data.tenants.push({id:'C',name:'取消二號'}); data.leases.push({id:'LC',tenantId:'C',roomId:'103',startDate:'2027-01-01',endDate:'2027-12-31',rent:7000,payCycle:'month',deposit:14000,rateChanges:[],rentAdjust:{}}); save()");
+  const C="data.tenants.find(t=>t.id==='C')";
+  terminate(w,'2026-12-05',0,'C');
+  check('押金沒收過 → 不列應收', !w.eval(`chargesOf(${C}).some(i=>i.deposit)`));
+  check('可以直接完成合約', w.eval(`settleStatus(${C}).ok`), w.eval(`settleStatus(${C}).reasons.join('|')`));
+  w.eval("data.payments.push({id:'pc',tenantId:'C',leaseId:'LC',date:'2026-12-01',amount:5000,deposit:5000}); save()");
+  check('只收了 5,000 押金 → 押金列 5,000（用退押金處理）', w.eval(`chargesOf(${C}).filter(i=>i.deposit).map(i=>i.amount).join()`)==='5000' && !w.eval(`settleStatus(${C}).ok`));
+  w.eval("data.refunds.push({id:'rc',tenantId:'C',leaseId:'LC',kind:'deposit',date:'2026-12-06',deposit:5000,deduct:5000,deductNote:'訂金不退',offset:0,payout:0}); save()");
+  check('押金 5,000 全部扣下當違約 → 可以完成', w.eval(`settleStatus(${C}).ok`), w.eval(`settleStatus(${C}).reasons.join('|')`));
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

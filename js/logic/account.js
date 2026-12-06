@@ -12,13 +12,16 @@ function dueImpact(t, change){
     data.leases = leases; leases.length = 0; kl.forEach(([o, j]) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, JSON.parse(j)); leases.push(o); });
   };
   const pick = a => a.items.filter(i => i.due <= now);
-  const before = accountOf(t), b = pick(before);
+  const adjusted = () => leasesOf(t.id).flatMap(l => rentPeriods(l).filter(p => p.adjusted));   // 改成自訂金額的期別
+  const before = accountOf(t), b = pick(before), adjB = adjusted();
   change();
-  const after = accountOf(t), a = pick(after);
+  const after = accountOf(t), a = pick(after), adjKeys = adjusted().map(p => p.key);
   restoreAll();
+  const lost = adjB.filter(p => !adjKeys.includes(p.key));                                       // 期間變了，自訂金額不再適用
   const key = i => [i.type, i.due, i.amount].join('|');
-  if(JSON.stringify(b.map(key)) === JSON.stringify(a.map(key))) return '';
+  if(JSON.stringify(b.map(key)) === JSON.stringify(a.map(key)) && !lost.length) return '';
   const lines = [];
+  lost.forEach(p => lines.push(`房租 ${p.from} ～ ${p.to} 原本的自訂金額 ${money(p.amount)} 會取消，改回按比例的建議金額（期間變了）`));
   // 房租：逐期比較
   const rb = {}, ra = {};
   b.filter(i => i.type === '房租').forEach(i => rb[i.due] = (rb[i.due] || 0) + i.amount);
@@ -43,12 +46,15 @@ function dueImpact(t, change){
 //   每一筆帶 leaseId：屬於哪一份合約
 function chargesOf(t){
   const items = [], refunds = (data.refunds || []).filter(r => r.tenantId === t.id), leases = leasesOf(t.id);
+  const depPaid = moneyFlows(t).depPaid;
   leases.forEach(l => {
     // 押金：起租日應收；退還押金後，這筆就結清（金額變 0，只留紀錄）
-    const depRefund = refunds.find(r => r.kind === 'deposit' && r.leaseId === l.id);
-    if(l.startDate && Number(l.deposit)) items.push({ type:'押金', deposit:true, leaseId:l.id, due:l.startDate, origAmount:Number(l.deposit),
-      refunded: depRefund ? depRefund.date : '', amount: depRefund ? 0 : Number(l.deposit),
-      desc: (leases.length > 1 ? `【${l.roomId || '—'}】` : '') + (depRefund ? `押金 ${money(l.deposit)}（${depRefund.date} 已退還／扣抵）` : '押金') });
+    //   還沒起租就解約（取消合約）：只算已經收到的押金（用「退押金」退還或扣款），沒收到的不列應收
+    const depRefund = refunds.find(r => r.kind === 'deposit' && r.leaseId === l.id), cancelled = leaseCancelled(l);
+    const dep = cancelled ? (depPaid[l.id] || 0) : Number(l.deposit) || 0;
+    if(l.startDate && dep) items.push({ type:'押金', deposit:true, leaseId:l.id, due:l.startDate, origAmount:dep,
+      refunded: depRefund ? depRefund.date : '', amount: depRefund ? 0 : dep,
+      desc: (leases.length > 1 ? `【${l.roomId || '—'}】` : '') + (depRefund ? `押金 ${money(dep)}（${depRefund.date} 已退還／扣抵）` : cancelled ? '押金（取消合約，已收的部分）' : '押金') });
     // 退押金時的扣款（清潔費、損壞賠償…）列成一筆應收
     refunds.filter(r => r.kind === 'deposit' && r.leaseId === l.id && r.deduct > 0)
       .forEach(r => items.push({ type:'押金扣款', leaseId:l.id, due:r.date, desc:r.deductNote || '清潔、損壞等', amount:r.deduct }));
@@ -59,7 +65,7 @@ function chargesOf(t){
     rentPeriods(l).forEach(p => items.push({
       type:'房租', leaseId:l.id, due:p.from, period:p, amount:p.amount,
       desc:(leases.length > 1 ? `【${l.roomId || '—'}】` : '') + `${p.from} ～ ${p.to}（${PAY_CYCLE[l.payCycle]||'月繳'}）`
-        + (p.holdover ? '　租約已到期，續住中' : '')
+        + (p.holdover ? (isHoldover(l) ? '　租約已到期，續住中' : '　租約到期後續住') : '')
         + (p.partial ? `　不足一期（${p.lenText}）・${p.adjusted ? `自訂金額（建議 ${money(p.suggested)}）` : `按比例（整期 ${money(p.full)}）`}` : '') }));
   });
   // 水電費：每一段入住，用「那間房的表」配上「那段日期」，單價用那段入住所屬合約的單價
@@ -90,15 +96,15 @@ function chargesOf(t){
 //   押金池：每份合約各一個；收款裡註明的「其中押金」進那份合約的押金池（最多到押金金額，超過的算一般收款）
 //   一般池：其他收款，依應收日先後沖房租、水電費、押金扣款、違約金（不分合約）
 //   退押金那天：那份合約的押金池扣掉實際退還的錢，剩下的（扣款＋抵扣欠款）轉進一般池
-//   回傳 { depHeld:{ 合約id: 押金池餘額 }, events:[{date, amount, src}] 一般池的進出（依日期）}
+//   回傳 { depHeld:{ 合約id: 押金池餘額 }, depPaid:{ 合約id: 收到的押金合計（不扣退還）}, events:[{date, amount, src}] 一般池的進出（依日期）}
 function moneyFlows(t){
-  const leases = leasesOf(t.id), room = {}, held = {}, events = [];
-  leases.forEach(l => { room[l.id] = (l.startDate && Number(l.deposit)) || 0; held[l.id] = 0; });
+  const leases = leasesOf(t.id), room = {}, held = {}, paid = {}, events = [];
+  leases.forEach(l => { room[l.id] = (l.startDate && Number(l.deposit)) || 0; held[l.id] = 0; paid[l.id] = 0; });
   const depTarget = p => (p.leaseId && p.leaseId in room) ? p.leaseId : (leases.find(l => room[l.id] > 0) || {}).id;
   (data.payments || []).filter(p => p.tenantId === t.id).sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).forEach(p => {
     const lid = Number(p.deposit) ? depTarget(p) : null;
     const dp = lid ? Math.max(0, Math.min(Number(p.deposit) || 0, p.amount, room[lid])) : 0;
-    if(lid){ room[lid] -= dp; held[lid] += dp; }
+    if(lid){ room[lid] -= dp; held[lid] += dp; paid[lid] += dp; }
     if(p.amount - dp) events.push({ date:p.date, amount:p.amount - dp, src:'pay' });
   });
   (data.refunds || []).filter(r => r.tenantId === t.id).sort((a,b) => a.date < b.date ? -1 : 1).forEach(r => {
@@ -110,7 +116,7 @@ function moneyFlows(t){
     else events.push({ date:r.date, amount: -(Number(r.payout) || 0), src:'refund' });
   });
   events.sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  return { depHeld: held, events };
+  return { depHeld: held, depPaid: paid, events };
 }
 // 帳務總覽：已到期應收、已收、尚欠、還沒到期的
 function accountOf(t){

@@ -23,12 +23,19 @@ const tenantOfLease = l => data.tenants.find(t => t.id === l.tenantId) || null;
 
 // 續住：租期已滿、沒有解約、房客還住在這份合約的房間 → 房租照原月租繼續算
 const isHoldover = l => !!(l && !l.terminatedAt && l.endDate && l.endDate < today() && leaseOpenStay(l));
-// 房租算到哪天：解約 → 解約日；續住 → 不設終點（算到今天為止開始的期別）；其他 → 到期日
+// 這份合約最後一段入住的退租日（還沒搬出、或沒有入住紀錄 → ''）
+const leaseLastOut = l => leaseStays(l).map(s => s.moveOut || '').sort().pop() || '';
+// 房租算到哪天：
+//   解約 → 解約日；續住中 → 不設終點（算到今天為止開始的期別）
+//   到期後續住、之後搬出 → 退租日（最後一期不足一期按比例）；其他 → 到期日
 function leaseRentEnd(l){
   if(l.terminatedAt) return l.terminatedAt;
   if(isHoldover(l)) return '';
-  return l.endDate || '';
+  const out = leaseLastOut(l);
+  return l.endDate && out > l.endDate ? out : (l.endDate || '');
 }
+// 還沒起租就解約（取消合約）：不收房租；押金只算已經收到的部分（沒收到的不列應收）
+const leaseCancelled = l => !!(l && l.terminatedAt && l.startDate && l.terminatedAt < l.startDate);
 // 合約已經結束了嗎（可以結清、完成）：解約日已到；或到期了而且已經搬出（自然結束）
 function leaseEnded(l){
   const now = today();

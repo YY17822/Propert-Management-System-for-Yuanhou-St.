@@ -189,16 +189,19 @@ function readMoveOut(stay){
   return d;
 }
 function removeFromRoom(no){   // 移出時記下最後住的房間，報表用
-  const t = tenantInRoom(no);
-  moveOutModal(`移出房客・${no === '車庫' ? '車庫' : no}`,
-    `把「${esc(t.name)}」移出 ${esc(no)}：只停止計算水電費，<b>房租照合約繼續算</b>（要停房租請用「解約」）。合約結束前，這間房不能讓其他人住進來。`,
-    'doRemoveFromRoom', `data-room="${esc(no)}"`, defaultMoveOut(t), openStayOf(t.id));
+  const t = tenantInRoom(no), s = openStayOf(t.id), l = leaseOfStay(s);
+  const desc = isHoldover(l)
+    ? `「${esc(t.name)}」的租約 ${esc(l.endDate)} 已到期、續住中：移出後<b>房租算到退租日為止</b>（最後一期不足一期按比例，可以在帳款改成自訂金額），水電也算到退租日。`
+    : `把「${esc(t.name)}」移出 ${esc(no)}：只停止計算水電費，<b>房租照合約繼續算</b>（要停房租請用「解約」）。合約結束前，這間房不能讓其他人住進來。`;
+  moveOutModal(`移出房客・${no === '車庫' ? '車庫' : no}`, desc, 'doRemoveFromRoom', `data-room="${esc(no)}"`, defaultMoveOut(t), s);
 }
 function doRemoveFromRoom(no){
-  const t = tenantInRoom(no), d = readMoveOut(openStayOf(t.id));
+  const t = tenantInRoom(no), s = openStayOf(t.id), d = readMoveOut(s);
   if(!d) return;
-  t.lastRoomId = t.roomId; t.roomId = '';
-  const s = closeStay(t.id, d);   // 入住紀錄補上退租日
+  const apply = () => { t.lastRoomId = t.roomId; t.roomId = ''; closeStay(t.id, d); };   // 入住紀錄補上退租日
+  const imp = dueImpact(t, apply);                       // 退租日填在過去：可能改到已到期的房租（續住）、水電
+  if(imp && !confirm(`確定把「${t.name}」移出，退租日 ${d}？\n\n會改到「已經到期」的帳：\n\n${imp}`)) return;
+  apply();
   save(); closeModal(); render(); warnHandover(t, s);
 }
 

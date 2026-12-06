@@ -37,8 +37,8 @@ function moveInBlock(no, id, d, exceptSid){
 // 修改入住日：只限入住日還沒到的那段（已經入住的，度數已經從那天開始算，不能改）
 const canEditMoveIn = s => s && !s.moveOut && !s.needsCheck && s.moveIn > today();
 // ---------- 退租日：移出房客、移至歷史、補填舊資料的退租日共用 ----------
-// 預設：合約解約日／到期日已經過了 → 用那天；否則用今天
-function defaultMoveOut(t){ const l = leaseOfStay(openStayOf(t.id)) || L(t), now = today(), end = l.terminatedAt || l.endDate; return end && end < now ? end : now; }
+// 預設：解約日已經過了 → 用解約日；否則用今天（到期續住中也是今天，不用到期日）
+function defaultMoveOut(t){ const l = leaseOfStay(openStayOf(t.id)) || L(t), now = today(), end = l.terminatedAt; return end && end < now ? end : now; }
 // 房客狀態：
 //   archived 歷史／living 住在房間／movedOut 合約都結束了、等結清／away 合約中但目前沒住在房間／notYet 合約中、還沒入住過／none 沒有合約
 function tenantState(t){
