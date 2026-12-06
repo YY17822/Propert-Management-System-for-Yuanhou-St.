@@ -11,8 +11,8 @@ function amortize(p, n){
   const subs = [];
   for(let i = 0; i < n; i++){
     const f = addMonths(p.from, i); if(f > p.to) break;
-    const end = addDays(addMonths(p.from, i+1), -1);
-    subs.push({ f, t: end < p.to ? end : p.to, w: (daysBetween(f, end < p.to ? end : p.to) + 1) / (daysBetween(f, end) + 1) });
+    const end = addDays(addMonths(p.from, i+1), -1), tt = end < p.to ? end : p.to;
+    subs.push({ f, t: tt, w: (daysBetween(f, tt) + 1) / (daysBetween(f, end) + 1) });
   }
   // 每個租期月的權重：整月＝1，最後不足一月＝天數比例（年繳只租 6 個月 → 攤 6 個月，不會每月多攤）
   const wSum = subs.reduce((a,sb) => a + sb.w, 0), out = [];
@@ -33,9 +33,9 @@ function amortize(p, n){
   return out;
 }
 const roomOfTenant = t => lastRoomOf(t) || '未指定';
-// 房租期別（歷史房客只算到移出那天之前）
+// 房租期別（所有合約）：房租收入算在合約租的那間房
 function rentPeriodsForReport(t){
-  return rentPeriods(t).filter(p => !t.archived || !t.archivedAt || p.from < t.archivedAt);
+  return leasesOf(t.id).flatMap(l => rentPeriods(l).map(p => ({ ...p, lease: l })));
 }
 // 現金報表：一般池的錢依日期先後沖銷應收項目，回傳實際收到的房租、水電費、其他收入，以及沒對應到帳款的預收
 //   押金池的錢（收押金、退押金）不算收入；退押金時扣款、抵扣欠款的部分，在退款那天轉成收入
@@ -49,7 +49,7 @@ function cashIncomeEntries(t){
       if(money_ <= 0) break;
       if(i.left <= 0) continue;
       const use = Math.min(i.left, money_); i.left -= use; money_ -= use;
-      out.push(i.type === '房租' ? { date:e.date, kind:'rent', amount:use, room, sub:t.name }
+      out.push(i.type === '房租' ? { date:e.date, kind:'rent', amount:use, room: (leaseById(i.leaseId) || {}).roomId || room, sub:t.name }
              : i.type === '押金扣款' || i.type === '違約金' ? { date:e.date, kind:'other', amount:use, room, sub:i.type }
              : { date:e.date, kind:'util', amount:use, room: i.roomId || room, sub:i.type });
     }
@@ -80,8 +80,9 @@ function reportEntries(basis){   // basis：accrual 權責／due 按應收日／
     if(cash){ out.push(...cashIncomeEntries(t)); return; }
     // 房租
     rentPeriodsForReport(t).forEach(p => {
-      if(due) out.push({ date:p.from, kind:'rent', amount:p.amount, room, sub:t.name });
-      else amortize(p, CYCLE_MONTHS[t.payCycle] || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room, sub:t.name }));
+      const rRoom = p.lease.roomId || room;
+      if(due) out.push({ date:p.from, kind:'rent', amount:p.amount, room:rRoom, sub:t.name });
+      else amortize(p, CYCLE_MONTHS[p.lease.payCycle] || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room:rRoom, sub:t.name }));
     });
     // 水電費：按應收日 → 算在收款日；權責 → 依抄表期間的天數攤到各月
     chargesOf(t).filter(i => i.type === '押金扣款' || i.type === '違約金').forEach(i => out.push({ date:i.due, kind:'other', amount:i.amount, room, sub:i.type }));

@@ -31,7 +31,7 @@ function warnHandover(t, s){
   if(list.length) alert('⚠ 交接日沒有抄表（或表缺初始日期）\n\n' + list.map(issueText).join('\n')
     + '\n\n請到電表／水表分頁補一筆當天的抄表。補上之前，跨過交接日的那一期不會向任何人收費。');
 }
-const leaseBadge = t => { const a = leaseAlert(t); return a ? `<div class="small lease-badge ${a.level === 'expired' ? 'warn' : ''}" style="${a.level === 'soon' ? 'color:#b26a00' : ''}">⚠ ${esc(a.text)}</div>` : ''; };
+const leaseBadge = t => { const a = leaseAlert(currentLease(t)); return a ? `<div class="small lease-badge ${a.level === 'expired' ? 'warn' : ''}" style="${a.level === 'soon' ? 'color:#b26a00' : ''}">⚠ ${esc(a.text)}</div>` : ''; };
 // 日期區間選擇列（prefix 用來區分是哪個分頁）
 function rangeBar(prefix, from, to, presets){
   const cur = presets.find(([k]) => { const [f,tt] = presetRange(k); return f === from && tt === to; });

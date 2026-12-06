@@ -26,7 +26,7 @@ const STORAGE_ADAPTERS = {};   // 各實作在自己的檔案裡登記：STORAGE
 
 // 資料表的中文名稱（通知使用者時用）
 const TABLE_LABELS = {
-  tenants:'房客', stays:'入住紀錄', payments:'收款', refunds:'退款', equipment:'設備', maintenance:'維護整修',
+  tenants:'房客', leases:'租約', stays:'入住紀錄', payments:'收款', refunds:'退款', equipment:'設備', maintenance:'維護整修',
   maintTemplates:'維護整修樣板', opex:'管銷', opexTemplates:'管銷樣板', bills:'帳單', bankAdj:'對帳調整',
   recons:'對帳紀錄', notes:'備忘錄', contracts:'合約書', misc:'雜項檔案', meters:'電表／水表', readings:'抄表',
   docs:'設定（收款帳號、銀行期初、提醒、已讀紀錄等）', _tables:'資料表清單', _legacy:'舊格式資料（整包）'
@@ -35,7 +35,7 @@ const tableLabel = t => TABLE_LABELS[t] || t;
 
 // ---------- 記憶體裡的 data ⇄ 資料表 ----------
 // 一般資料表：data 裡的陣列，每一筆有 id
-const ARRAY_TABLES = ['tenants','stays','payments','refunds','equipment','maintenance','maintTemplates',
+const ARRAY_TABLES = ['tenants','leases','stays','payments','refunds','equipment','maintenance','maintTemplates',
                       'opex','opexTemplates','bills','bankAdj','recons','notes','contracts','misc'];
 // 電表／水表：data.meters / data.waterMeters 是 { 房號: { initial, initialDate, readings:[...] } }
 //   存成兩張表：meters（每個表一筆）、readings（每次抄表一筆）
@@ -77,13 +77,13 @@ function normalizeData(d){
   ['meters','waterMeters','settings','msgRead','bank'].forEach(k => { d[k] = d[k] || {}; });
   ['payments','equipment','maintenance','maintTemplates','opex','opexTemplates','bills','bankAdj','recons',
    'reconCleared','refunds','notes','contracts','misc'].forEach(k => { d[k] = d[k] || []; });
-  migrateStays(d); migratePayDeposit(d);
+  migrateStays(d); migratePayDeposit(d); migrateLeases(d);   // 舊資料轉換（順序不能換：後面的要用到前面轉好的）
   ['meters','waterMeters'].forEach(k => { const m = d[k]['']; if(m && !(m.readings||[]).length) delete d[k]['']; });
   return d;
 }
 const emptyData = () => ({ tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [],
   opex: [], opexTemplates: [], settings: {}, msgRead: {}, bills: [], bank: {}, bankAdj: [], recons: [], reconCleared: [],
-  refunds: [], notes: [], contracts: [], misc: [], stays: [] });
+  refunds: [], notes: [], contracts: [], misc: [], stays: [], leases: [], payDepositV: 1 });
 
 // ---------- 內容檢查：讀得進來，但內容不合理的，也當成損毀 ----------
 const FIELD_LABELS = { amount:'金額', payout:'退款金額', value:'度數', meterId:'所屬的表', date:'日期', kind:'種類',
@@ -93,7 +93,8 @@ const TABLE_RULES = {
   refunds:  { num:['payout'], str:['tenantId','date'] },
   readings: { num:['value'],  str:['meterId','date'] },
   meters:   { str:['kind','room'] },
-  stays:    { str:['tenantId','roomId'] }
+  stays:    { str:['tenantId','roomId'] },
+  leases:   { str:['tenantId','startDate'] }
 };
 function validateTable(name, rows){
   if(!Array.isArray(rows)) return '內容不是資料列表';
@@ -167,6 +168,7 @@ async function load(){
   const d = fromTables(JSON.parse(JSON.stringify(tb)));   // 複製一份：畫面改 data 不會動到讀進來的原樣（備份用）
   // 入住紀錄表讀不進來：不要用舊資料轉換「重建」一份看起來像真的入住紀錄（唯讀畫面寧可空著）
   if(StoreState.broken.some(b => b.table === 'stays' || b.table === '_tables' || b.table === '_legacy')) d.stays = d.stays || [];
+  if(StoreState.broken.some(b => b.table === 'leases' || b.table === '_tables' || b.table === '_legacy')) d.leases = d.leases || [];
   return normalizeData(d);
 }
 

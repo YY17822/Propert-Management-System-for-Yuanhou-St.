@@ -32,7 +32,8 @@ STORAGE_ADAPTERS.local = {
       if(old){
         let d;
         try{ d = JSON.parse(old); }catch(e){ const err = new Error('舊格式資料損毀：' + e.message); err.table = '_legacy'; err.raw = old; throw err; }
-        const tb = toTables(d);
+        // 先做完所有舊資料轉換再存成資料表（不然會存出一張空的租約表，之後就不會再轉換了）
+        const tb = toTables(normalizeData(d));
         Object.entries(tb).forEach(([t, rows]) => this.write(t, rows));
       }
     }

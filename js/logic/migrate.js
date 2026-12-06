@@ -44,3 +44,36 @@ function migratePayDeposit(d){
   d.payDepositV = 1;
   return d;
 }
+
+// 舊資料轉換：合約條件原本記在房客身上 → 每位房客建一份租約（data.leases），房客只留個人資料
+//   以前「移出房客」＝退租：已移出（目前不在房間）的房客 → 在最後一段的退租日解約
+//   以前「取消入住」→ 在取消日解約（違約金＝沒收金額）；已歸檔的房客 → 合約已完成
+//   入住紀錄、押金收款、退押金都標上合約
+const LEASE_FIELDS = ['startDate','endDate','rent','payCycle','deposit','elecRate','waterRate','utilMode','rateChanges','rentAdjust'];
+function migrateLeases(d){
+  if(Array.isArray(d.leases)) return d;
+  d.leases = [];
+  (d.tenants || []).forEach(t => {
+    const stays = (d.stays || []).filter(s => s.tenantId === t.id).sort((a,b) => (a.moveIn || '') < (b.moveIn || '') ? -1 : 1);
+    const has = t.startDate || (t.rent !== '' && t.rent != null) || stays.length;
+    if(has){
+      const last = stays[stays.length - 1];
+      const l = { id: 'L_' + t.id, tenantId: t.id, roomId: t.roomId || (last && last.roomId) || t.lastRoomId || '' };
+      LEASE_FIELDS.forEach(k => { if(t[k] !== undefined) l[k] = t[k]; });
+      l.rateChanges = l.rateChanges || []; l.rentAdjust = l.rentAdjust || {};
+      if(t.cancelledAt){   // 舊版取消入住：不收房租、不收押金 → 解約日放在起租日前一天、押金 0，結果跟舊版一樣
+        l.terminatedAt = l.startDate && t.cancelledAt >= l.startDate ? addDays(l.startDate, -1) : t.cancelledAt;
+        l.deposit = 0; l.terminateFee = Number(t.cancelFee) || 0; l.terminateFeeDate = t.cancelledAt;   // 違約金應收日維持取消那天
+        l.terminateNote = (t.cancelNote ? t.cancelNote + '・' : '') + `取消入住（${t.cancelledAt}）`;
+      }
+      else if(!t.roomId && last && last.moveOut) l.terminatedAt = last.moveOut;
+      if(t.archived) l.completedAt = t.archivedAt || l.terminatedAt || l.endDate || '';
+      d.leases.push(l);
+      stays.forEach(s => { s.leaseId = l.id; });
+      (d.payments || []).forEach(p => { if(p.tenantId === t.id && Number(p.deposit)) p.leaseId = l.id; });
+      (d.refunds || []).forEach(r => { if(r.tenantId === t.id && r.kind === 'deposit') r.leaseId = l.id; });
+    }
+    LEASE_FIELDS.concat(['cancelledAt','cancelFee','cancelNote']).forEach(k => delete t[k]);
+  });
+  return d;
+}

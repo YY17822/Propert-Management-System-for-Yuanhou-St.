@@ -23,11 +23,12 @@ function handoverDate(kind, room, date, dir){
   return ds.includes(alt) ? alt : '';
 }
 // 房客有沒有這項費用（沒設定單價就不收，也就不用檢查抄表）
-const billsKind = (t, kind) => { const base = kind === 'elec' ? t.elecRate : t.waterRate;
-  return (base !== '' && base != null) || (t.rateChanges || []).some(c => c.kind === kind); };
+// 這份合約有沒有這項費用（沒設定單價就不收，也就不用檢查抄表）
+const billsKind = (l, kind) => { if(!l) return false; const base = kind === 'elec' ? l.elecRate : l.waterRate;
+  return (base !== '' && base != null) || (l.rateChanges || []).some(c => c.kind === kind); };
 // 這一段抄表期間能不能向房客收費（s = 這段入住紀錄）
-function chargeableFor(t, r, s, kind){
-  const b = stayBounds(t, s);
+function chargeableFor(l, r, s, kind){
+  const b = stayBounds(l, s);
   if(!r.fromDate) return false;                                  // 沒有起算日，無法判斷
   if(b.from){                                                    // 起算日要在「入住那天的抄表」當天或之後
     const st = handoverDate(kind, s.roomId, b.from, -1) || b.from;
@@ -48,7 +49,7 @@ function stayMeterIssues(t, s){
   if(!s || !s.roomId || s.needsCheck) return out;
   const now = today();   // 交接日還沒到，不用警告
   ['elec','water'].forEach(kind => {
-    if(!billsKind(t, kind)) return;
+    if(!billsKind(leaseOfStay(s) || currentLease(t), kind)) return;
     if(s.moveIn && s.moveIn <= now && !handoverDate(kind, s.roomId, s.moveIn, -1))
       out.push(meterNoInitDate(kind, s.roomId) ? { kind, which:'初始日期', date:s.moveIn, room:s.roomId }
                                                : { kind, which:'入住', date:s.moveIn, room:s.roomId });
@@ -112,9 +113,9 @@ function meterRows(m){
 // 期間文字：11/05～12/02（27 天）；沒有起算日就寫「起算日未設定」
 const periodText = r => r.fromDate ? `${md(r.fromDate)}～${md(r.date)}（${r.days} 天）` : `?～${md(r.date)}（起算日未設定）`;
 // 水電費什麼時候收：每月 5 號收款 → 抄表後的下一個 5 號；跟房租一起收 → 抄表後的下一期房租
-function utilDueDate(t, readingDate){
-  if(t.utilMode === 'withRent'){
-    const next = rentPeriods(t).find(p => p.from >= readingDate);
+function utilDueDate(l, readingDate){
+  if(l && l.utilMode === 'withRent'){
+    const next = rentPeriods(l).find(p => p.from >= readingDate);
     if(next) return next.from;
   }
   const [y,m,d] = readingDate.split('-').map(Number);

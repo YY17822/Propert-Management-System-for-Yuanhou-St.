@@ -22,7 +22,7 @@ const MUTATE=[
  "loadSample()",
  "currentPage='room';render(); click('[data-act=\"removeFromRoom\"][data-room=\"101\"]'); $('#mo_date').value='2026-11-15'; click('[data-act=\"doRemoveFromRoom\"]')",
  "openAccount('s1'); $('#p_amount').value='5000'; $('#p_deposit').value=''; click('[data-act=\"addPayment\"]')",
- "data.tenants.push({id:'N',name:'取消的人',startDate:'2026-11-20',endDate:'2027-11-19',rent:7000,payCycle:'month',deposit:14000}); save(); openCancelTenant('N'); $('#cx_fee').value='3000'; click('[data-act=\"doCancelTenant\"]')",
+ "(()=>{ if(typeof openTerminateLease==='function'){ data.tenants.push({id:'N',name:'取消的人'}); data.leases.push({id:'LN',tenantId:'N',roomId:'',startDate:'2026-11-20',endDate:'2027-11-19',rent:7000,payCycle:'month',deposit:14000,rateChanges:[],rentAdjust:{}}); save(); openTerminateLease('N'); $('#tm_date').value='2026-11-19'; $('#tm_fee').value='3000'; click('[data-act=\"doTerminateLease\"]'); } else { data.tenants.push({id:'N',name:'取消的人',startDate:'2026-11-20',endDate:'2027-11-19',rent:7000,payCycle:'month',deposit:14000}); save(); openCancelTenant('N'); $('#cx_fee').value='3000'; click('[data-act=\"doCancelTenant\"]'); } })()",
  "openRates('s2'); $('#rt_kind').value='rent'; $('#rt_from').value='2027-08-01'; $('#rt_rate').value='9000'; click('[data-act=\"addRate\"]')",
  "currentPage='meter';render(); const el=document.querySelector('[data-chg=\"initial\"][data-meter=\"303\"][data-kind=\"elec\"]'); el.value='777'; el.dispatchEvent(new Event('change',{bubbles:true}))",
  "data.meters['201'].readings.push({id:'zz',date:'2026-12-05',value:99999}); save()",
@@ -49,8 +49,9 @@ const MUTATE=[
   const O=await boot(OLDU); for(const s of MUTATE) O.w.eval(s);
   const legacy=dump(O.w); check('舊版存成整包 suiteDemo2', 'suiteDemo2' in legacy);
   const O2=await boot(OLDU, legacy), N2=await boot(NEWU, legacy);
-  check('舊格式轉換：資料相同', canon(O2.w.eval('data'))===canon(N2.w.eval('data')));
-  check('舊格式轉換：畫面相同', JSON.stringify(screens(O2.w))===JSON.stringify(screens(N2.w)));
+  const accs=w=>w.eval("JSON.stringify(data.tenants.map(t=>{const a=accountOf(t);return [t.id,a.balance,a.items.map(i=>[i.type,i.due,i.amount,i.covered])]}))");
+  check('舊格式轉換：每位房客的帳款和舊版相同（合約欄位搬到租約，帳不變）', accs(O2.w)===accs(N2.w));
+  check('舊格式轉換：報表相同', ['accrual','due','cash'].every(b=>O2.w.eval(`rptBasis='${b}';JSON.stringify(reportEntries('${b}').map(e=>[e.date,e.kind,e.amount,e.sub]))`)===N2.w.eval(`JSON.stringify(reportEntries('${b}').map(e=>[e.date,e.kind,e.amount,e.sub]))`)));
   await N2.w.eval('flushSave()'); const st2=dump(N2.w);
   check('轉換後寫成資料表，舊的整包保留', 'suite:_tables' in st2 && 'suiteDemo2' in st2);
   const N3=await boot(NEWU, st2); check('轉換後再開一次：資料相同', canon(N3.w.eval('data'))===canon(N2.w.eval('data')));

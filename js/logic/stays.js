@@ -1,5 +1,5 @@
 /* =========================================================
-   計算：入住紀錄、房客狀態、入住／退租／取消入住的規則
+   計算：入住紀錄（水電費依這個算）、房客狀態、入住規則
    ========================================================= */
 const staysOf = tid => (data.stays || []).filter(s => s.tenantId === tid)
   .sort((a,b) => (a.moveIn || '') < (b.moveIn || '') ? -1 : 1);
@@ -19,10 +19,14 @@ function stayList(t){
   if(!list.length && t.roomId) return [{ id:'', tenantId:t.id, roomId:t.roomId, moveIn:'', moveOut:'' }];
   return list;
 }
-// 一段入住的計費期間：入住日（沒填用起租日）～ 實際退租日（還住著用到期日）
-const stayBounds = (t, s) => ({ from: s.moveIn || t.startDate || '', to: s.moveOut || t.endDate || '' });
+// 一段入住的計費期間：入住日（沒填用合約起租日）～ 實際退租日（還住著用合約到期日）
+const stayBounds = (l, s) => ({ from: s.moveIn || (l && l.startDate) || '', to: s.moveOut || (l && l.endDate) || '' });
 // 入住日檢查：不能早於自己上一段的退租日，也不能和這間房其他房客的入住期間重疊
+//   合約規則：只能住進自己合約的房間；別人合約還沒結束的房間不能住（就算那人目前沒住在裡面）
 function moveInBlock(no, id, d, exceptSid){
+  const holder = roomHolder(no, id);
+  if(holder){ const o = tenantOfLease(holder);
+    return `${no} 還是「${o ? o.name : '其他房客'}」的合約（${holder.startDate} ～ ${holder.terminatedAt || holder.endDate || '未定'}），合約結束前不能讓其他人住進去`; }
   const last = staysOf(id).filter(s => s.moveOut && s.id !== exceptSid).pop();
   if(last && d < last.moveOut) return `入住日不能早於上一段的退租日 ${last.moveOut}`;
   const clash = (data.stays || []).find(s => s.roomId === no && s.tenantId !== id && !s.needsCheck && (!s.moveOut || s.moveOut > d) && (s.moveIn || '') <= d);
@@ -33,26 +37,19 @@ function moveInBlock(no, id, d, exceptSid){
 // 修改入住日：只限入住日還沒到的那段（已經入住的，度數已經從那天開始算，不能改）
 const canEditMoveIn = s => s && !s.moveOut && !s.needsCheck && s.moveIn > today();
 // ---------- 退租日：移出房客、移至歷史、補填舊資料的退租日共用 ----------
-// 預設：到期日已經過了 → 用到期日；否則用今天
-function defaultMoveOut(t){ const now = today(); return t.endDate && t.endDate < now ? t.endDate : now; }
-// 房客狀態：living 住在房間／movedOut 已退租（還沒歸檔）／notYet 還沒入住過／archived 歷史
+// 預設：合約解約日／到期日已經過了 → 用那天；否則用今天
+function defaultMoveOut(t){ const l = L(t), now = today(), end = l.terminatedAt || l.endDate; return end && end < now ? end : now; }
+// 房客狀態：
+//   archived 歷史／living 住在房間／movedOut 合約都結束了、等結清／away 合約中但目前沒住在房間／notYet 合約中、還沒入住過／none 沒有合約
 function tenantState(t){
   if(t.archived) return 'archived';
-  if(t.cancelledAt) return 'cancelled';
   if(t.roomId) return 'living';
-  return staysOf(t.id).length ? 'movedOut' : 'notYet';
+  const open = openLeasesOf(t.id);
+  if(!open.length) return leasesOf(t.id).length ? 'movedOut' : 'none';
+  const going = open.filter(l => !leaseEnded(l));
+  if(!going.length) return 'movedOut';
+  return going.some(l => leaseStays(l).length) ? 'away' : 'notYet';
 }
 const lastStayOf = t => { const l = staysOf(t.id); return l[l.length - 1] || null; };
 const lastRoomOf = t => t.roomId || (lastStayOf(t) || {}).roomId || t.lastRoomId || '';
-// ---------- 取消入住（只限還沒真的住進去的房客）----------
-// 可以取消：還沒放進房間；或已經放進房間但入住日還沒到（而且之前沒有住過其他段）
-//   date = 取消日；回傳 '' 表示可以，否則回傳原因
-function cancelBlock(t, date){
-  if(t.archived || t.cancelledAt) return '這位房客已歸檔或已取消';
-  const list = staysOf(t.id);
-  if(list.some(s => s.moveOut || s.needsCheck)) return '這位房客已經住過房間，請改用「移出房客」';
-  const open = list.find(s => !s.moveOut);
-  if(open && open.moveIn && date > open.moveIn) return `${open.moveIn} 已經入住，請改用「移出房客」`;
-  return '';
-}
-const canCancel = t => !cancelBlock(t, today());
+

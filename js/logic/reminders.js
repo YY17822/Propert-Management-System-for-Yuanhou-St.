@@ -50,5 +50,5 @@ function buildMessage(t, kind, r){
 }
 // 所有房客中有未讀提醒的人數（顯示在「帳款」分頁標籤）
 function unreadCount(){
-  return data.tenants.filter(t => !t.archived && (t.roomId || staysOf(t.id).length || t.startDate)).filter(t => unreadOf(t, remindersOf(t, accountOf(t))).length).length;
+  return data.tenants.filter(t => !t.archived && (t.roomId || staysOf(t.id).length || leasesOf(t.id).length)).filter(t => unreadOf(t, remindersOf(t, accountOf(t))).length).length;
 }
