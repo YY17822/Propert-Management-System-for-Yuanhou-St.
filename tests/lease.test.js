@@ -48,12 +48,12 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('11 月按比例 3,750（15/30 天），12 月起不收', rent(w).endsWith('10月 7500、11月 3750'), rent(w).split('、').slice(-2).join('、'));
   check('還住在房間 → 不能完成，要先移出抄表', w.eval(`settleStatus(${T}).reasons.join('|')`).includes('還住在 101'));
   readAt(w,'2026-11-15'); moveOut(w,'2026-11-15');
-  check('搬出後 → 合約已結束、待結清', w.eval(`tenantState(${T})`)==='movedOut' && (w.eval("currentPage='account';render()"), txt(w,'#view').includes('合約已結束、尚未結清')));
+  check('搬出後 → 合約已結束、待結清', w.eval(`tenantState(${T})`)==='movedOut' && (w.eval("currentPage='account';render()"), txt(w,'#view').includes('合約已結束、待完成')));
   const r=w.eval(`settleStatus(${T}).reasons`); check('還差：押金沒退、12 月房租已付但解約後不用付 → 多收要退', r.some(x=>x.startsWith('押金')) && r.some(x=>x.startsWith('多收')), r.join('｜'));
   const net2=settleUp(w,'s1','L_s1'); console.log('    （結清：'+(net2<0?'退還多收 '+(-net2):'補收 '+net2)+'、押金全退）');
   check('收齊、退押金後可以完成', w.eval(`settleStatus(${T}).ok`), w.eval(`settleStatus(${T}).reasons.join('|')`));
-  w.eval("archiveTenant('s1')");
-  check('移到歷史，合約標成已完成', w.eval(`${T}.archived && !!data.leases.find(l=>l.id==='L_s1').completedAt`));
+  w.eval("completeLease('L_s1')");
+  check('完成最後一份合約 → 房客移到歷史', w.eval(`${T}.archived && !!data.leases.find(l=>l.id==='L_s1').completedAt`));
 
   console.log('\n【3】提前解約收違約金');
   w=await fresh(); terminate(w,'2026-12-20',7500);
@@ -182,6 +182,40 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   console.log('\n【17】住的房間和合約對不上（資料異常）');
   w=await fresh(); w.eval("data.leases.find(l=>l.id==='L_s1').roomId='102'; save(); currentPage='room'; render()");
   check('Room 頁首提醒「王小明 住在 101，但合約是 102」', txt(w,'#view').includes('王小明 住在 101，但合約是 102'));
+
+  console.log('\n【18】換房：舊合約單獨結清、完成（11/30 解約 101 → 12/01 住進 103）');
+  w=await fresh(); terminate(w,'2026-11-30'); readAt(w,'2026-11-30'); moveOut(w,'2026-11-30');
+  w.eval("openSignLease('s1'); $('#sg_room').value='103'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='6000'; click('[data-act=\"doSignLease\"]')");
+  w.eval("data.meters['103']={initial:500,initialDate:'2026-12-01',readings:[]}; data.waterMeters['103']={initial:50,initialDate:'2026-12-01',readings:[]}");
+  moveIn(w,'2026-12-01','103');
+  const NL="L(data.tenants.find(t=>t.id==='s1'))";
+  check('已住進 103（新合約）', w.eval(`${T}.roomId`)==='103' && w.eval(`${NL}.roomId`)==='103');
+  w.eval("currentPage='account';render()");
+  const sec=()=>{ const h=[...w.document.querySelectorAll('h2')].find(x=>x.textContent.includes('合約已結束、待完成')); return h?h.parentElement.nextElementSibling.nextElementSibling.textContent.replace(/\s+/g,' '):''; };
+  check('「合約已結束、待完成」列出 101 舊合約，標「舊合約」、註明目前住在 103', sec().includes('101') && sec().includes('舊合約') && sec().includes('目前住在 103（新合約）'), sec().slice(0,90));
+  check('主列表照常看得到他（住 103）', txt(w,'#view').includes('103 王小明'));
+  check('舊合約已有新約 → 不給「撤銷解約」', !w.document.querySelector('[data-act="undoTerminateLease"][data-lease="L_s1"]'));
+  check('還沒退押金 → 「完成合約」不能按', w.document.querySelector('[data-act="completeLease"][data-lease="L_s1"]').disabled && w.eval("leaseSettle(data.leases.find(l=>l.id==='L_s1')).reasons.join()").includes('押金'));
+  w.__alerts.length=0; w.eval("completeLease('L_s1')");
+  check('硬按也會被擋，列出原因', w.__alerts.some(a=>a.includes('還不能完成')) && !w.eval(`${L1}.completedAt`));
+  w.eval("click('[data-act=\"openAccount\"][data-lease=\"L_s1\"]'); $('#r_kind').value='deposit'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true}))");
+  check('退押金要選哪份合約，預設是點進來的 101 舊合約', !!w.document.querySelector('#r_lease') && w.eval("$('#r_lease').value")==='L_s1' && w.eval("$('#r_deposit').value")==='15000', w.eval("$('#r_lease')&&$('#r_lease').value"));
+  const newId=w.eval(`${NL}.id`);
+  w.eval(`$('#r_lease').value='${newId}'; $('#r_lease').dispatchEvent(new Event('change',{bubbles:true}))`);
+  check('改選 103 新合約 → 押金欄位跟著換（新押金還沒收）', w.eval("$('#r_deposit').value")==='0');
+  w.eval("$('#r_lease').value='L_s1'; $('#r_lease').dispatchEvent(new Event('change',{bubbles:true})); click('[data-act=\"addRefund\"]')");
+  check('退的是 101 舊合約的押金', w.eval("data.refunds.some(r=>r.kind==='deposit'&&r.leaseId==='L_s1')") && !w.eval(`data.refunds.some(r=>r.leaseId==='${newId}')`));
+  const owe18=w.eval("leaseMoney(data.leases.find(l=>l.id==='L_s1')).owe");
+  if(owe18>0) w.eval(`data.payments.push({id:'p18',tenantId:'s1',date:'2026-12-06',amount:${owe18},deposit:0}); save()`);
+  check('舊合約收齊、押金退了 → 可以完成', w.eval("leaseSettle(data.leases.find(l=>l.id==='L_s1')).ok"), w.eval("leaseSettle(data.leases.find(l=>l.id==='L_s1')).reasons.join('|')"));
+  w.eval("closeModal(); completeLease('L_s1')");
+  check('完成舊合約 → 房客還是目前房客、住 103', !!w.eval(`${L1}.completedAt`) && !w.eval(`${T}.archived`) && w.eval(`${T}.roomId`)==='103');
+  w.eval("currentPage='account';render()");
+  check('舊合約從「待完成」消失', !txt(w,'#view').includes('合約已結束、待完成'));
+  w.eval("currentPage='tenant';tenantView='current';render()");
+  check('Tenant 卡片的其他合約：101 已完成，可以「取消完成」', txt(w,'#view').includes('101 2026-06-01～2026-11-30（已完成）') && !!w.document.querySelector('[data-act="undoCompleteLease"][data-lease="L_s1"]'));
+  w.eval("undoCompleteLease('L_s1')");
+  check('取消完成 → 回到待完成', !w.eval(`${L1}.completedAt`) && w.eval("endedLeases().some(l=>l.id==='L_s1')"));
 
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');

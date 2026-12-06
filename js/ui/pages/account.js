@@ -103,41 +103,82 @@ function notYetBanner(withButton = true){
     <div class="small muted">房租從起租日開始累計，請到「Room」把房客放入房間並填入住日。</div>
     ${withButton ? '<div style="margin-top:6px"><button class="btn sm primary" data-act="go" data-page="room">到 Room 放入房間</button></div>' : ''}</div>` : '';
 }
-// 帳款頁：合約都結束了（解約或到期搬出）、還沒歸檔的房客（可以收款、退押金；結清後才能歸檔）
-// 舊資料已歸檔但帳還沒清的，也列在這裡
+// 帳款頁：合約已結束（解約或到期搬出）、還沒完成的合約，一份合約一張卡
+//   換房時舊合約也列在這裡（房客已經住進新房間），可以單獨收款、退押金、完成
+//   舊資料已歸檔但帳還沒清的房客，也列在最後
 function movedOutSection(){
-  const list = data.tenants.filter(t => tenantState(t) === 'movedOut'
-      || (t.archived && (() => { const a = accountOf(t); return a.items.reduce((x,i)=>x+i.amount,0) - a.paid !== 0; })()))
-    .sort((a,b) => ROOMS.indexOf(lastRoomOf(a)) - ROOMS.indexOf(lastRoomOf(b)));
-  if(!list.length) return '';
+  const now = today();
+  const leases = endedLeases().sort((a,b) => ROOMS.indexOf(a.roomId) - ROOMS.indexOf(b.roomId) || (a.startDate || '').localeCompare(b.startDate || ''));
+  const oldArchived = data.tenants.filter(t => t.archived && (() => { const a = accountOf(t); return a.items.reduce((x,i)=>x+i.amount,0) - a.paid !== 0; })());
+  if(!leases.length && !oldArchived.length) return '';
   let owe = 0;
-  const cards = list.map(t => {
-    const st = settleStatus(t), a = st.acc, l = L(t), room = l.roomId || lastRoomOf(t), s = lastStayOf(t);
-    if(st.net > 0) owe += st.net;
+  const cards = leases.map(l => {
+    const t = tenantOfLease(l), a = accountOf(t), st = leaseSettle(l, a), m = leaseMoney(l, a);
+    const stays = leaseStays(l), s = stays[stays.length - 1], later = laterLeaseOf(l), last = isLastOpenLease(l);
+    if(m.owe > 0) owe += m.owe;
+    const now2 = later ? (t.roomId ? `目前住在 ${esc(t.roomId)}（新合約）` : `已簽新約：${esc(later.roomId || '—')}，${esc(later.startDate)} 起`) : '';
+    const depText = !m.dep ? '沒有押金' : m.dep.refunded ? `${money(m.dep.origAmount)}・${esc(m.dep.refunded)} 已退還／扣抵`
+                  : `${money(m.dep.origAmount)}・已收 ${money(m.dep.covered)}・<span class="warn">還沒退</span>`;
     return `
     <div class="person">
       <div class="room-title" style="margin-bottom:4px">
-        <span>${room === '車庫' ? '🚗 車庫' : '🚪 ' + esc(room || '—')}　<span style="font-weight:600">${esc(t.name)}</span></span>
-        <span class="card-right">${st.ok ? '<span class="chip ok">已結清 ✓</span>' : '<span class="chip owe">未結清</span>'}${msgButton(t, a)}</span></div>
-      <div class="small muted" style="margin-bottom:8px">${t.archived ? `已歸檔（${esc(t.archivedAt || '')}）・` : ''}${l.terminatedAt ? `${esc(l.terminatedAt)} 解約${Number(l.terminateFee) ? `・違約金 ${money(l.terminateFee)}` : ''}` : `${esc(l.endDate || '')} 合約到期`}・${s ? `搬出 ${s.moveOut ? esc(s.moveOut) : '<span class="warn">未知</span>'}` : '沒有入住過'}</div>
+        <span>${l.roomId === '車庫' ? '🚗 車庫' : '🚪 ' + esc(l.roomId || '—')}　<span style="font-weight:600">${esc(t.name)}</span>${later ? '<span class="tag">舊合約</span>' : ''}</span>
+        <span class="card-right">${st.ok ? '<span class="chip ok">可以完成 ✓</span>' : '<span class="chip owe">未結清</span>'}${msgButton(t, a)}</span></div>
+      <div class="small muted" style="margin-bottom:8px">合約 ${esc(l.startDate)} 起・${l.terminatedAt ? `${esc(l.terminatedAt)} 解約${Number(l.terminateFee) ? `・違約金 ${money(l.terminateFee)}` : ''}` : `${esc(l.endDate || '')} 到期`}・${s ? `搬出 ${s.moveOut ? esc(s.moveOut) : '<span class="warn">未知</span>'}` : '沒有入住過'}${now2 ? `<br>${now2}` : ''}</div>
       <dl class="rt-dl">
-        <dt>全部應收</dt><dd>${money(a.items.reduce((x,i)=>x+i.amount,0))}</dd>
-        <dt>已收</dt><dd>${money(a.paid)}</dd>
-        <dt>${st.net >= 0 ? '尚欠' : '多收'}</dt><dd><b class="${st.net > 0 ? 'owe-text' : ''}">${money(Math.abs(st.net))}</b></dd>
+        <dt>應收</dt><dd>${money(m.total)}</dd>
+        <dt>已收</dt><dd>${money(m.covered)}</dd>
+        <dt>尚欠</dt><dd><b class="${m.owe > 0 ? 'owe-text' : ''}">${money(m.owe)}</b></dd>
+        <dt>押金</dt><dd>${depText}</dd>
       </dl>
-      ${st.ok ? '<div class="small" style="color:#2f8a3a;margin-top:6px">帳都清了，可以移至歷史。</div>'
+      ${st.ok ? `<div class="small" style="color:#2f8a3a;margin-top:6px">帳都清了，可以按「完成合約」。${last ? '這是最後一份合約，完成後房客會移到歷史房客。' : ''}</div>`
               : `<div class="small" style="margin-top:6px">${st.reasons.map(r => `<div class="warn">・${esc(r)}</div>`).join('')}</div>`}
       <div class="person-actions">
-        <button class="btn sm primary" data-act="openAccount" data-id="${t.id}">明細／收款／退押金</button>
-        ${!t.archived ? `<button class="btn sm" data-act="archiveTenant" data-id="${t.id}" ${st.ok ? '' : 'disabled title="結清後才能移至歷史"'}>移至歷史</button>` : ''}
-        ${!t.archived && l.terminatedAt ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}">撤銷解約</button>` : ''}
+        <button class="btn sm primary" data-act="openAccount" data-id="${t.id}" data-lease="${l.id}">明細／收款／退押金</button>
+        <button class="btn sm" data-act="completeLease" data-lease="${l.id}" ${st.ok ? '' : 'disabled title="結清後才能完成合約"'}>完成合約</button>
+        ${l.terminatedAt && !later ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}" data-lease="${l.id}">撤銷解約</button>` : ''}
       </div>
     </div>`;
+  }).join('') + oldArchived.map(t => {
+    const a = accountOf(t), net = a.items.reduce((x,i)=>x+i.amount,0) - a.paid;
+    if(net > 0) owe += net;
+    return `
+    <div class="person">
+      <div class="room-title" style="margin-bottom:4px">
+        <span>🚪 ${esc(lastRoomOf(t) || '—')}　<span style="font-weight:600">${esc(t.name)}</span><span class="tag">已在歷史房客</span></span>
+        <span class="card-right"><span class="chip owe">未結清</span>${msgButton(t, a)}</span></div>
+      <div class="small muted" style="margin-bottom:8px">${esc(t.archivedAt || '')} 移至歷史（舊資料），帳還沒清</div>
+      <dl class="rt-dl"><dt>${net >= 0 ? '尚欠' : '多收'}</dt><dd><b class="${net > 0 ? 'owe-text' : ''}">${money(Math.abs(net))}</b></dd></dl>
+      <div class="person-actions"><button class="btn sm primary" data-act="openAccount" data-id="${t.id}">明細／收款／退款</button></div>
+    </div>`;
   }).join('');
+  const n = leases.length + oldArchived.length;
   return `
-    <div class="toolbar" style="margin-top:24px"><h2>合約已結束、尚未結清</h2>
-      <span class="muted small">${list.length} 人${owe ? `・尚欠合計 <b class="owe-text">${money(owe)}</b>` : ''}</span></div>
+    <div class="toolbar" style="margin-top:24px"><h2>合約已結束、待完成</h2>
+      <span class="muted small">${n} 份${owe ? `・尚欠合計 <b class="owe-text">${money(owe)}</b>` : ''}</span></div>
+    <div class="small muted" style="margin:-6px 0 10px">每份合約各自結清：收齊欠款、退押金後按「完成合約」。房客所有合約都完成、也沒住在房間裡，就會移到歷史房客。</div>
     <div class="person-grid">${cards}</div>`;
+}
+// ---------- 完成合約：這份合約的帳結束；最後一份完成時，房客移到歷史 ----------
+function completeLease(lid){
+  const l = leaseById(lid); if(!l) return;
+  const t = tenantOfLease(l), st = leaseSettle(l), last = isLastOpenLease(l);
+  if(!st.ok){ alert(`${l.roomId || ''} 這份合約還不能完成：\n\n・` + st.reasons.join('\n・')); return; }
+  if(!confirm(`確定完成「${t.name}」${l.roomId ? ` ${l.roomId}` : ''} 的合約（${l.startDate} ～ ${l.terminatedAt || l.endDate}）？\n\n`
+    + (last ? '這是最後一份合約，完成後房客會移到「歷史房客」（資料都保留，之後可以移回）。'
+            : '完成後這份合約就結束了，房客的其他合約照常。'))) return;
+  l.completedAt = today();
+  if(last){ t.archived = true; t.archivedAt = today(); t.lastRoomId = l.roomId || lastRoomOf(t); t.roomId = ''; }
+  save(); closeModal(); render();
+}
+// 取消完成（按錯時）：合約回到「已結束、待完成」
+function undoCompleteLease(lid){
+  const l = leaseById(lid); if(!l || !l.completedAt) return;
+  const t = tenantOfLease(l);
+  if(t.archived){ alert('這位房客在歷史房客裡，請先按「移回目前房客」'); return; }
+  if(!confirm(`確定取消完成 ${l.roomId || ''} 的合約（${l.startDate} 起）？合約會回到「合約已結束、待完成」。`)) return;
+  delete l.completedAt;
+  save(); render();
 }
 // ---------- 不足一期的房租：調整實際要收的金額 ----------
 const findPeriod = (t, key) => { for(const l of leasesOf(t.id)){ const p = rentPeriods(l).find(x => x.key === key); if(p) return { l, p }; } return {}; };
@@ -198,8 +239,9 @@ function doTerminateLease(id){
   l.terminatedAt = d; l.terminateFee = fee; l.terminateNote = $('#tm_note').value.trim();
   save(); closeModal(); render();
 }
-function undoTerminateLease(id){
-  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+function undoTerminateLease(id, lid){
+  const t = data.tenants.find(x => x.id === id), l = (lid && leaseById(lid)) || currentLease(t);
+  if(l && laterLeaseOf(l)){ alert('這份合約之後已經簽了新合約，不能撤銷解約'); return; }
   if(!l || !l.terminatedAt) return;
   if(!confirm(`確定要撤銷「${t.name}」的解約嗎？房租會照合約到期日重新計算，違約金會取消。`)) return;
   delete l.terminatedAt; delete l.terminateFee; delete l.terminateNote;
@@ -233,11 +275,15 @@ function notYetSection(){
 }
 // ---------- 退款（明細／收款視窗裡，可展開／收合） ----------
 const REFUND_KINDS = { deposit:'退還押金', over:'退還多收的錢', other:'其他退款' };
-function refundSection(t, a){
+// 退押金要選是哪一份合約的押金（換房時舊合約先退）；lid = 從哪份合約的卡片點進來
+const depOwed = (a, lid) => Math.max(0, a.items.filter(i => !i.deposit && i.leaseId === lid && i.due <= today()).reduce((s,i) => s + i.amount - i.covered, 0));
+function refundSection(t, a, lid){
   const refs = (data.refunds || []).filter(r => r.tenantId === t.id).sort((x,y) => y.date.localeCompare(x.date));
-  const depItem = a.items.find(i => i.deposit && !i.refunded) || a.items.find(i => i.deposit);
+  const multi = leasesOf(t.id).length > 1, roomOfLease = id => (leaseById(id) || {}).roomId || '—';
+  const depOpen = a.items.filter(i => i.deposit && !i.refunded);
+  const depItem = depOpen.find(i => i.leaseId === lid) || depOpen[0] || a.items.find(i => i.deposit);
   const depDone = !depItem || !!depItem.refunded;
-  const owedExDep = Math.max(0, a.items.filter(i => !i.deposit && i.due <= today()).reduce((s,i) => s + i.amount - i.covered, 0));
+  const owedExDep = depItem ? depOwed(a, depItem.leaseId) : 0;
   const kindDefault = a.balance < 0 ? 'over' : (!depDone && depItem) ? 'deposit' : 'other';   // 有多收的錢就預設「退還多收的錢」
   return `
     <details class="refund-box" ${refs.length ? '' : ''}>
@@ -250,7 +296,9 @@ function refundSection(t, a){
           <label>退款日期<input type="date" id="r_date" value="${today()}"></label>
         </div>
         <div id="r_depositFields" class="form" style="margin-top:12px;${kindDefault==='deposit'?'':'display:none'}">
-          <label>押金金額<input type="number" value="${depItem ? (depItem.origAmount ?? depItem.amount) : 0}" readonly></label>
+          ${multi && depOpen.length ? `<label class="full">哪一份合約的押金<select id="r_lease">${depOpen.map(i => { const l = leaseById(i.leaseId) || {};
+            return `<option value="${i.leaseId}" data-amt="${i.origAmount ?? i.amount}" data-cov="${i.covered}" data-owe="${depOwed(a, i.leaseId)}" ${i === depItem ? 'selected' : ''}>${esc(l.roomId || '—')} 合約（${esc(l.startDate || '')} ～ ${esc(l.terminatedAt || l.endDate || '')}）・押金 ${money(i.origAmount ?? i.amount)}</option>`; }).join('')}</select></label>` : ''}
+          <label>押金金額<input type="number" id="r_depAmt" value="${depItem ? (depItem.origAmount ?? depItem.amount) : 0}" readonly></label>
           <label>押金實收<input type="number" id="r_deposit" value="${depItem ? depItem.covered : 0}" readonly></label>
           <label>扣款（清潔、損壞等）<input type="number" min="0" id="r_deduct" value="0"></label>
           <label>扣款說明<input id="r_deductNote" placeholder="例如：清潔費、冷氣遙控器遺失"></label>
@@ -271,12 +319,18 @@ function refundSection(t, a){
           <button class="btn sm danger" data-act="addRefund" data-id="${t.id}">－ 記錄退款</button></div>
         ${refs.length ? `<table class="mtable" style="margin-top:12px"><thead><tr><th>日期</th><th>種類</th><th>說明</th><th class="num">退還金額</th><th></th></tr></thead><tbody>
           ${refs.map(r => `<tr><td>${esc(r.date)}</td><td>${REFUND_KINDS[r.kind]}</td>
-            <td class="desc">${r.kind === 'deposit' ? `押金 ${money(r.deposit)}${r.deduct ? `・扣款 ${money(r.deduct)}${r.deductNote ? '（' + esc(r.deductNote) + '）' : ''}` : ''}${r.offset ? `・抵扣欠款 ${money(r.offset)}` : ''}・` : ''}${esc(r.method || '')}
+            <td class="desc">${r.kind === 'deposit' ? `${multi ? `【${esc(roomOfLease(r.leaseId))}】` : ''}押金 ${money(r.deposit)}${r.deduct ? `・扣款 ${money(r.deduct)}${r.deductNote ? '（' + esc(r.deductNote) + '）' : ''}` : ''}${r.offset ? `・抵扣欠款 ${money(r.offset)}` : ''}・` : ''}${esc(r.method || '')}
               ${r.note ? `<div class="pre">${esc(r.note)}</div>` : ''}</td>
             <td class="num warn" style="font-size:14px">－${money(r.payout)}</td>
             <td><button class="btn sm danger" data-act="deleteRefund" data-id="${r.id}" data-tenant="${t.id}">刪除</button></td></tr>`).join('')}</tbody></table>` : ''}
       </div>
     </details>`;
+}
+// 換選哪份合約的押金：押金金額、實收、抵扣欠款跟著換
+function pickRefundLease(){
+  const o = $('#r_lease') && $('#r_lease').selectedOptions[0]; if(!o) return;
+  $('#r_depAmt').value = o.dataset.amt; $('#r_deposit').value = o.dataset.cov; $('#r_offset').value = o.dataset.owe;
+  updateRefundForm();
 }
 function updateRefundForm(){
   if(!$('#r_kind') || !$('#r_depositFields')) return;   // 只在退款表單裡動作
@@ -294,7 +348,10 @@ function addRefund(id){
   const t = data.tenants.find(x => x.id === id), kind = $('#r_kind').value, date = $('#r_date').value;
   if(!date){ alert('請選擇退款日期'); return; }
   const base = { id:'rf'+Date.now(), tenantId:id, kind, date, method:$('#r_method').value, note:$('#r_note').value.trim() };
-  if(kind === 'deposit'){ const di = accountOf(data.tenants.find(x => x.id === id)).items.find(i => i.deposit && !i.refunded); if(di) base.leaseId = di.leaseId; }
+  if(kind === 'deposit'){
+    const di = $('#r_lease') ? { leaseId: $('#r_lease').value } : accountOf(data.tenants.find(x => x.id === id)).items.find(i => i.deposit && !i.refunded);
+    if(di) base.leaseId = di.leaseId;
+  }
   let rec;
   if(kind === 'deposit'){
     const deposit = Number($('#r_deposit').value)||0, deduct = Number($('#r_deduct').value)||0, offset = Number($('#r_offset').value)||0;
@@ -308,7 +365,7 @@ function addRefund(id){
     rec = { ...base, payout: amt };
   }
   data.refunds = data.refunds || []; data.refunds.push(rec);
-  save(); render(); openAccount(id);
+  save(); render(); openAccount(id, base.leaseId);
   const box = $('.refund-box'); if(box) box.open = true;
 }
 function deleteRefund(rid, tid){
@@ -319,7 +376,7 @@ function deleteRefund(rid, tid){
   const box = $('.refund-box'); if(box) box.open = true;
 }
 // 單一房客的帳務明細＋收款
-function openAccount(id){
+function openAccount(id, lid){
   const t = data.tenants.find(x => x.id === id), a = accountOf(t), now = today();
   // 同一天收的（例如房租＋電＋水）日期只寫在第一列
   const itemRows = a.items.map((i, k) => {
@@ -366,7 +423,7 @@ function openAccount(id){
       <tbody>${payRows}</tbody></table></div>`
       : '<div class="small muted" style="padding:8px 0">還沒有收款紀錄</div>'}
 
-    ${refundSection(t, a)}
+    ${refundSection(t, a, lid)}
 
     <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`, true);
   updateRefundForm();

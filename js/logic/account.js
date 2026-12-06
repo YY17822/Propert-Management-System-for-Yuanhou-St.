@@ -120,13 +120,15 @@ function accountOf(t){
   const refunds = (data.refunds || []).filter(r => r.tenantId === t.id);
   const refunded = refunds.reduce((a,r)=>a+(Number(r.payout)||0),0);
   const dueTotal = dueItems.reduce((a,i)=>a+i.amount,0), paid = pays.reduce((a,p)=>a+p.amount,0) - refunded;   // 已收＝收款－退款
-  // 押金只用那份合約的押金池沖；其他項目用一般池依應收日先後沖銷：每一筆記下已收多少（covered）
-  const flow = moneyFlows(t);
+  // 押金只用那份合約的押金池沖；其他項目用一般池沖銷：每一筆記下已收多少（covered）
+  //   順序：舊合約先（換房時舊合約的最後一期水電、違約金先沖，舊合約才結得清），同一份合約依應收日先後
+  const flow = moneyFlows(t), order = {};
+  leasesOf(t.id).forEach((l, k) => order[l.id] = k);
   let left = flow.events.reduce((a,e) => a + e.amount, 0);
-  items.forEach(i => {
-    if(i.deposit){ i.covered = Math.max(0, Math.min(i.amount, flow.depHeld[i.leaseId] || 0)); return; }
-    i.covered = Math.max(0, Math.min(i.amount, left)); left -= i.covered;
-  });
+  items.forEach(i => { if(i.deposit) i.covered = Math.max(0, Math.min(i.amount, flow.depHeld[i.leaseId] || 0)); });
+  items.map((i, k) => ({ i, k })).filter(x => !x.i.deposit)
+    .sort((a,b) => ((order[a.i.leaseId] ?? 0) - (order[b.i.leaseId] ?? 0)) || (a.k - b.k))
+    .forEach(({ i }) => { i.covered = Math.max(0, Math.min(i.amount, left)); left -= i.covered; });
   return { items, dueItems, upcoming, pays, refunds, refunded, dueTotal, paid, balance: dueTotal - paid,
            nextDue: upcoming[0] || null, depHeld: flow.depHeld };
 }
@@ -156,6 +158,23 @@ function leaseSettle(l, acc){
   }
   return { ok: !reasons.length, reasons, owe, net };
 }
+// 一份合約自己的帳：房租、水電、違約金、押金扣款（不含押金）的應收、已收、尚欠；押金收了多少、退了沒
+function leaseMoney(l, acc){
+  const t = tenantOfLease(l), a = acc || accountOf(t), now = today();
+  const mine = a.items.filter(i => i.leaseId === l.id && !i.deposit);
+  const total = mine.reduce((x,i) => x + i.amount, 0), covered = mine.reduce((x,i) => x + i.covered, 0);
+  const oweDue = mine.filter(i => i.due <= now).reduce((x,i) => x + i.amount - i.covered, 0);
+  const dep = a.items.find(i => i.deposit && i.leaseId === l.id) || null;
+  return { total, covered, owe: total - covered, oweDue, dep };
+}
+// 合約已結束、還沒完成的（帳款分頁「合約已結束、待完成」列這些；換房時舊合約也在這裡）
+const endedLeases = () => (data.leases || []).filter(l => !l.completedAt && leaseEnded(l))
+  .filter(l => { const t = tenantOfLease(l); return t && !t.archived; });
+// 同一位房客在這份合約之後簽的合約（換房後的新合約）
+const laterLeaseOf = l => leasesOf(l.tenantId).find(x => x.id !== l.id && (x.startDate || '') > (l.startDate || '')) || null;
+// 完成這份合約後，房客會不會移到歷史：這是最後一份還沒完成的合約、也沒住在房間裡
+const isLastOpenLease = l => { const t = tenantOfLease(l); return !!t && !t.roomId && openLeasesOf(t.id).every(x => x.id === l.id); };
+
 // 房客整體能不能移到歷史：所有還沒完成的合約都能完成、也不住在房間裡。回傳 { ok, reasons:[...], net, acc }
 function settleStatus(t){
   const a = accountOf(t), reasons = [];

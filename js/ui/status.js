@@ -8,7 +8,7 @@
 // 會改動資料的按鈕（唯讀、暫停時變灰、按了沒作用）
 const WRITE_ACTS = new Set(('newNote saveNote deleteNote editNote pickNoteColor newContract editContract saveContract editMisc saveMisc deleteStored '
   + 'newTenant editTenant saveTenant deleteTenant archiveTenant doArchiveTenant restoreTenant addRate deleteRate editPayDeposit '
-  + 'editMoveIn saveMoveIn editRentAmt saveRentAmt rentAmtFill terminateLease doTerminateLease undoTerminateLease renewLease doRenewLease correctLease doCorrectLease signLease doSignLease '
+  + 'editMoveIn saveMoveIn editRentAmt saveRentAmt rentAmtFill terminateLease doTerminateLease undoTerminateLease completeLease undoCompleteLease renewLease doRenewLease correctLease doCorrectLease signLease doSignLease '
   + 'newEquip editEquip saveEquip scrapEquip doScrap unscrapEquip deleteEquip newMaint editMaint saveMaint deleteMaint paidAll '
   + 'saveAsTemplate newTemplate editTemplate saveTemplate deleteTemplate useTemplate '
   + 'newAdj editAdj saveAdj deleteAdj adjPreset saveRecon deleteRecon newBill editBill saveBill deleteBill billPaidAll '

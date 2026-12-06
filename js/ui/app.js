@@ -61,7 +61,9 @@ const ACTIONS = {
   signLease:    el => openSignLease(el.dataset.id),
   doSignLease:  el => doSignLease(el.dataset.id),
   doTerminateLease: el => doTerminateLease(el.dataset.id),
-  undoTerminateLease: el => undoTerminateLease(el.dataset.id),
+  undoTerminateLease: el => undoTerminateLease(el.dataset.id, el.dataset.lease),
+  completeLease: el => completeLease(el.dataset.lease),
+  undoCompleteLease: el => undoCompleteLease(el.dataset.lease),
   newEquip:     el => openEquipForm(null, el.dataset.loc),
   editEquip:    el => openEquipForm(data.equipment.find(e => e.id === el.dataset.id)),
   saveEquip:    el => saveEquip(el.dataset.id),
@@ -134,7 +136,7 @@ const ACTIONS = {
   fixMoveOut:   el => openFixMoveOut(el.dataset.sid),
   saveFixMoveOut: el => saveFixMoveOut(el.dataset.sid),
   restoreTenant:el => restoreTenant(el.dataset.id),
-  openAccount:  el => openAccount(el.dataset.id),
+  openAccount:  el => openAccount(el.dataset.id, el.dataset.lease),
   addRefund:    el => addRefund(el.dataset.id),
   deleteRefund: el => deleteRefund(el.dataset.id, el.dataset.tenant),
   accountMonth: el => { const n = Number(el.dataset.v); accountMonth = n === 0 ? today().slice(0,7) : shiftMonth(accountMonth, n); render(); },
@@ -188,6 +190,7 @@ document.addEventListener('change', e => {
   if(el.id === 'opexType'){ opexType = el.value; render(); return; }
   if(el.id === 'rptFrom'){ rptFrom = el.value; render(); return; }
   if(el.id === 'r_kind'){ updateRefundForm(); return; }
+  if(el.id === 'r_lease'){ pickRefundLease(); return; }
   if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }
   if(el.dataset.bank){ data.bank = data.bank || {}; const k = el.dataset.bank;
     data.bank[k] = k === 'includeDeposit' ? el.checked : k === 'openingBalance' ? Number(el.value)||0 : el.value; save(); render(); return; }

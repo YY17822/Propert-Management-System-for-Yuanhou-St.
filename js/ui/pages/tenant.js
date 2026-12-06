@@ -4,8 +4,8 @@
 let tenantView = 'current';   // 'current' 目前房客 ／ 'history' 歷史房客
 
 // 一個人的卡片（目前房客、歷史房客共用）
-const STATE_TAG = { living:'', movedOut:'合約已結束・待結清', away:'合約中・暫時沒住', notYet:'合約中・尚未入住', none:'沒有合約' };
-const LEASE_STATE = { completed:'已完成', ended:'已結束・待結清', terminating:'已約定解約', holdover:'到期續住中', active:'合約中' };
+const STATE_TAG = { living:'', movedOut:'合約已結束・待完成', away:'合約中・暫時沒住', notYet:'合約中・尚未入住', none:'沒有合約' };
+const LEASE_STATE = { completed:'已完成', ended:'已結束・待完成', terminating:'已約定解約', holdover:'到期續住中', active:'合約中' };
 function personCard(t){
   const l = L(t), st = tenantState(t), others = leasesOf(t.id).filter(x => x.id !== l.id);
   return `
@@ -40,7 +40,9 @@ function personCard(t){
       </dl>
       ${(l.renewals || []).length ? `<div class="small muted" style="margin-top:4px">續約紀錄：${l.renewals.map(r => `${esc(r.date)} 續到 ${esc(r.toEnd)}${r.rent !== '' && r.rent != null ? `（月租 ${money(r.rent)}）` : ''}`).join('、')}</div>` : ''}
       ${(l.corrections || []).length ? `<div class="small muted" style="margin-top:2px">更正紀錄：${l.corrections.map(c => `${esc(c.date)} ${esc(c.what)}（${esc(c.reason)}）`).join('、')}</div>` : ''}
-      ${others.length ? `<div class="small muted" style="margin-top:4px">其他合約：${others.map(o => `${esc(o.roomId || '—')} ${esc(o.startDate)}～${esc(o.terminatedAt || o.endDate || '')}（${LEASE_STATE[leaseState(o)]}）`).join('、')}</div>` : ''}`
+      ${others.length ? `<div class="small muted" style="margin-top:4px">其他合約：${others.map(o => `${esc(o.roomId || '—')} ${esc(o.startDate)}～${esc(o.terminatedAt || o.endDate || '')}（${LEASE_STATE[leaseState(o)]}）`
+          + (t.archived ? '' : leaseState(o) === 'ended' ? ` <button class="btn sm" data-act="completeLease" data-lease="${o.id}">完成合約</button>`
+                                : o.completedAt ? ` <button class="btn sm" data-act="undoCompleteLease" data-lease="${o.id}" title="按錯時用">取消完成</button>` : '')).join('、')}</div>` : ''}`
       : '<div class="small muted">還沒有租約。按「簽約」建立租約。</div>'}
 
       <div class="section">入住紀錄</div>
@@ -59,6 +61,7 @@ function personCard(t){
              ${canTerminate(l) ? `<button class="btn sm" data-act="terminateLease" data-id="${t.id}">解約</button>` : ''}
              ${l.terminatedAt && !l.completedAt ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}">撤銷解約</button>` : ''}
              ${leaseLocked(l) && !l.completedAt ? `<button class="btn sm" data-act="correctLease" data-id="${t.id}" title="起租日、到期日打錯時使用">更正</button>` : ''}
+             ${leaseState(l) === 'ended' ? `<button class="btn sm" data-act="completeLease" data-lease="${l.id}">完成合約</button>` : ''}
              ${canSignNew(t) ? `<button class="btn sm primary" data-act="signLease" data-id="${t.id}">${l.id ? '簽新約' : '簽約'}</button>` : ''}`}
         <button class="btn sm danger" data-act="deleteTenant" data-id="${t.id}">刪除</button>
       </div>
@@ -85,7 +88,7 @@ function renderTenant(){
         <h2>歷史房客</h2><span class="muted small">共 ${history.length} 人</span>
       </div>
       ${history.length ? `<div class="person-grid">${history.map(personCard).join('')}</div>`
-                       : `<div class="empty">目前沒有歷史房客。在房客的「編輯」畫面按「移至歷史房客」，就會移到這裡。</div>`}`;
+                       : `<div class="empty">目前沒有歷史房客。房客的合約都「完成」後，就會移到這裡。</div>`}`;
   }
 
   // 目前房客畫面
@@ -137,7 +140,7 @@ function openTenantForm(t){
     </div>` : (t.id ? '<div class="small muted" style="margin-top:10px">還沒有租約：存好後按房客卡片上的「簽約」。</div>' : '<div class="small muted" style="margin-top:10px">存好後會接著打開「簽約」，填房間、租期、月租等合約條件。</div>')}
 
     <div class="form-actions">
-      ${t.id ? `<button class="btn danger" style="margin-right:auto" data-act="archiveTenant" data-id="${t.id}">移至歷史房客</button>` : ''}
+      ${t.id && !openLeasesOf(t.id).length ? `<button class="btn danger" style="margin-right:auto" data-act="archiveTenant" data-id="${t.id}">移至歷史房客</button>` : ''}
       <button class="btn" data-act="closeModal">取消</button>
       <button class="btn primary" data-act="saveTenant" data-id="${t.id || ''}">儲存</button>
     </div>`);
@@ -254,7 +257,7 @@ function archiveTenant(id){
   const st = settleStatus(t);
   if(!st.ok){
     alert(`「${t.name}」還沒結清，不能移至歷史：\n\n・` + st.reasons.join('\n・')
-      + '\n\n可以在「帳款」分頁的「已退租、尚未結清」收款、退押金。');
+      + '\n\n可以在「帳款」分頁的「合約已結束、待完成」收款、退押金。');
     return;
   }
   if(!confirm(`確定要把「${t.name}」移至歷史房客嗎？
@@ -282,7 +285,7 @@ function deleteTenant(id){
   const np = (data.payments || []).filter(p => p.tenantId === id).length, nr = (data.refunds || []).filter(r => r.tenantId === id).length;
   if(np || nr){
     alert(`「${t.name}」有 ${np ? np + ' 筆收款' : ''}${np && nr ? '、' : ''}${nr ? nr + ' 筆退款' : ''}紀錄，不能刪除。\n\n`
-      + '・房客退租或不住了：結清後用「移至歷史」保留紀錄\n・收款是記錯的：先到「帳款」刪掉那幾筆收款，再刪除房客');
+      + '・房客退租或不住了：結清後按「完成合約」，房客會移到歷史房客保留紀錄\n・收款是記錯的：先到「帳款」刪掉那幾筆收款，再刪除房客');
     return;
   }
   if(!confirm(`確定要刪除「${t.name}」嗎？`)) return;
