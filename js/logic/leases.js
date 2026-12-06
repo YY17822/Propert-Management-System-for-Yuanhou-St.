@@ -49,3 +49,47 @@ const canTerminate = l => !!(l && l.id && !l.terminatedAt && !l.completedAt);
 function roomHolder(no, exceptTid){
   return (data.leases || []).find(l => l.roomId === no && l.tenantId !== exceptTid && !l.completedAt && !leaseEnded(l)) || null;
 }
+
+// ---------- 續約、更正、簽新約的規則 ----------
+// 鎖住起租日、到期日：這份合約的房客已經放進過房間（之後只能用續約、解約、更正改）
+const leaseLocked = l => !!(l && l.id && leaseStays(l).length);
+// 可以續約：合約還在（沒解約、沒完成）
+const canRenew = l => !!(l && l.id && !l.terminatedAt && !l.completedAt && l.endDate);
+// 可以簽新約：沒有合約，或目前的合約已經解約／結束／完成（換房、解約後再回來）
+function canSignNew(t){
+  const l = currentLease(t);
+  return !t.archived && (!l || !!l.completedAt || !!l.terminatedAt || leaseEnded(l));
+}
+// 新合約的檢查：不能和自己其他合約的期間重疊；不能簽別人合約中的房間
+function newLeaseBlock(t, rec){
+  if(!rec.startDate) return '請填起租日';
+  if(rec.endDate && rec.endDate <= rec.startDate) return '到期日要晚於起租日';
+  for(const o of leasesOf(t.id)){
+    const oEnd = o.terminatedAt || o.endDate || '';
+    if(!oEnd) return `${o.roomId || ''} 那份合約沒有到期日，請先解約`;
+    if(rec.startDate <= oEnd) return `起租日要在上一份合約結束（${oEnd}）之後`;
+  }
+  if(rec.roomId){
+    const h = roomHolder(rec.roomId, t.id);
+    if(h){
+      const hEnd = h.terminatedAt || h.endDate || '';
+      if(!hEnd || rec.startDate <= hEnd){ const o = tenantOfLease(h);
+        return `${rec.roomId} 是「${o ? o.name : '其他房客'}」的合約（到 ${hEnd || '未定'}），起租日要在他的合約結束之後`; }
+    }
+  }
+  return '';
+}
+
+// ---------- 房間和合約的檢查（Room 分頁用）----------
+// 解約日已過、房客還住在那份合約的房間 → 要移出並抄表（解約日當天還可以住）
+function moveOutDue(){
+  const now = today();
+  return (data.stays || []).filter(s => !s.moveOut && !s.needsCheck).map(s => ({ s, l: leaseOfStay(s), t: data.tenants.find(x => x.id === s.tenantId) }))
+    .filter(x => x.l && x.t && !x.t.archived && x.l.terminatedAt && x.l.terminatedAt < now)
+    .map(x => ({ ...x, days: daysBetween(x.l.terminatedAt, now) }));
+}
+// 住的房間和合約的房號對不上（資料異常）
+function roomMismatch(){
+  return (data.stays || []).filter(s => !s.moveOut && !s.needsCheck).map(s => ({ s, l: leaseOfStay(s), t: data.tenants.find(x => x.id === s.tenantId) }))
+    .filter(x => x.t && !x.t.archived && (!x.l || (x.l.roomId && x.l.roomId !== x.s.roomId)));
+}

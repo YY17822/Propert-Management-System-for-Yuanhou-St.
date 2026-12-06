@@ -48,20 +48,34 @@ function roomUtility(kind, no, t, acc){
 }
 function renderRoom(){
   const cards = ROOMS.map(no => {
-    const t = tenantInRoom(no), acc = t ? accountOf(t) : null, l = t ? L(t) : {};
-    // 沒住人、但有人的合約還沒結束（暫時移出）→ 這間房保留給他
+    // 住在這間的房客，看「這段入住」所屬的合約（換房途中，房客可能已經簽了別間的新約）
+    const t = tenantInRoom(no), acc = t ? accountOf(t) : null, stay = t ? openStayOf(t.id) : null;
+    const l = t ? (leaseOfStay(stay) || L(t)) : {}, next = t ? currentLease(t) : null, now = today();
+    // 沒住人、但有人的合約還沒結束 → 這間房保留給他（暫時沒住，或簽了約還沒入住）
     const hold = !t ? roomHolder(no) : null, holder = hold ? tenantOfLease(hold) : null;
+    const holdNotIn = hold && !leaseStays(hold).length;
     const box = t ? `
       <div class="room-box filled">
         <div class="rt-name">👤 ${esc(t.name)} <span class="small muted">${esc(t.phone)}</span></div>
         <dl class="rt-dl">
-          <dt>租期</dt><dd>${show(l.startDate)} ～ ${show(l.endDate)}${l.terminatedAt ? `<div class="small warn lease-badge">${esc(l.terminatedAt)} 解約</div>` : leaseBadge(t)}</dd>
+          <dt>租期</dt><dd>${show(l.startDate)} ～ ${show(l.endDate)}${l.terminatedAt ? `<div class="small warn lease-badge">${esc(l.terminatedAt)} 解約</div>`
+            : (a => a ? `<div class="small lease-badge ${a.level === 'expired' ? 'warn' : ''}" style="${a.level === 'soon' ? 'color:#b26a00' : ''}">⚠ ${esc(a.text)}</div>` : '')(leaseAlert(l))}</dd>
           <dt>月租金</dt><dd>${money(rateAt(l, 'rent', today()))}・${PAY_CYCLE[l.payCycle] || '—'}</dd>
         </dl>
+        ${l.terminatedAt && l.terminatedAt < now ? `<div class="warn small" style="margin-bottom:6px">⚠ 已在 ${esc(l.terminatedAt)} 解約（過了 ${daysBetween(l.terminatedAt, now)} 天），房客還住著：請移出並抄表</div>`
+          : l.terminatedAt === now ? `<div class="small" style="color:#b26a00;margin-bottom:6px">今天是解約日，房客搬走時請移出並抄表</div>` : ''}
+        ${next && next.id !== l.id ? `<div class="small muted" style="margin-bottom:6px">已簽新約：${esc(next.roomId || '房間未定')}，${esc(next.startDate)} 起</div>` : ''}
         ${stayMeterIssues(t, openStayOf(t.id)).length ? `<div class="warn small" style="margin-bottom:6px">⚠ 入住日 ${esc(openStayOf(t.id).moveIn)} 沒有抄表</div>` : ''}
         ${(s => canEditMoveIn(s) ? `<div class="small" style="color:#b26a00;margin-bottom:6px">預定 ${esc(s.moveIn)} 入住 <button class="btn sm" data-act="editMoveIn" data-sid="${s.id}">修改</button></div>` : '')(openStayOf(t.id))}
         <button class="btn sm danger" data-act="removeFromRoom" data-room="${no}">移出房客</button>
         ${canTerminate(l) ? `<button class="btn sm" data-act="terminateLease" data-id="${t.id}">解約</button>` : ''}
+      </div>`
+    : holder && holdNotIn ? `<div class="room-box">
+        <div>👤 ${esc(holder.name)} 已簽約</div>
+        ${hold.startDate > now ? `<div class="small muted">預定 ${esc(hold.startDate)} 起租（還沒入住）</div>`
+          : `<div class="small warn">⚠ 已過起租日 ${daysBetween(hold.startDate, now)} 天，還沒入住（房租照起租日算）</div>`}
+        ${holder.roomId ? `<div class="small muted">目前住在 ${esc(holder.roomId)}，搬過來時先從 ${esc(holder.roomId)} 移出</div>` : ''}
+        <button class="btn sm primary" data-act="pickTenant" data-room="${no}">＋ 放入房客</button>
       </div>`
     : holder ? `<div class="room-box">
         <div>👤 ${esc(holder.name)} 的合約中（暫時沒住）</div>
@@ -75,7 +89,7 @@ function renderRoom(){
     return `
     <div class="room">
       <div class="room-title">${no === '車庫' ? '🚗 車庫' : '🚪 ' + no}
-        <span class="chip ${t || holder ? 'on' : ''}">${t ? '出租中' : holder ? '合約中' : '空房'}</span></div>
+        <span class="chip ${t || holder ? 'on' : ''}">${t ? '出租中' : holder ? (holdNotIn ? '已簽約' : '合約中') : '空房'}</span></div>
       ${box}
       ${roomUtility('elec', no, t, acc)}
       ${roomUtility('water', no, t, acc)}
@@ -86,7 +100,7 @@ function renderRoom(){
     </div>`;
   }).join('');
   const used = ROOMS.filter(tenantInRoom).length;
-  return `${notYetBanner(false)}${leaseBanner()}
+  return `${roomCheckBanner()}${notYetBanner(false)}${leaseBanner()}
     <div class="toolbar"><h2>Room</h2><span class="muted small">出租中 ${used} / ${ROOMS.length} 間</span></div>
     <div class="room-grid">${cards}</div>`;
 }
@@ -186,4 +200,19 @@ function doRemoveFromRoom(no){
   t.lastRoomId = t.roomId; t.roomId = '';
   const s = closeStay(t.id, d);   // 入住紀錄補上退租日
   save(); closeModal(); render(); warnHandover(t, s);
+}
+
+// Room 分頁最上方：解約日已過還沒移出、住的房間和合約對不上
+function roomCheckBanner(){
+  const due = moveOutDue(), bad = roomMismatch();
+  if(!due.length && !bad.length) return '';
+  return `<div class="hint-box" style="border-color:var(--bad);margin-bottom:12px">
+    ${due.length ? `<b class="warn">⚠ ${due.length} 位房客已過解約日，還住在房間裡</b>
+      <div class="small">${due.map(x => `${esc(x.s.roomId)} ${esc(x.t.name)}：${esc(x.l.terminatedAt)} 解約，已過 ${x.days} 天
+        <button class="btn sm" data-act="removeFromRoom" data-room="${esc(x.s.roomId)}">移出房客</button>`).join('<br>')}</div>
+      <div class="small muted">房租已經算到解約日為止；水電會算到移出那天的抄表，請盡快移出並抄表。如果其實還要續住，先「撤銷解約」再「續約」。</div>` : ''}
+    ${bad.length ? `<b class="warn" style="display:block;margin-top:${due.length ? 8 : 0}px">⚠ ${bad.length} 筆入住和合約對不上</b>
+      <div class="small">${bad.map(x => `${esc(x.t.name)} 住在 ${esc(x.s.roomId)}，${x.l ? `但合約是 ${esc(x.l.roomId)}` : '但找不到這段入住的合約'}`).join('<br>')}</div>
+      <div class="small muted">可能是舊資料造成的。請把房客移出，確認合約房號後再放入正確的房間。</div>` : ''}
+  </div>`;
 }

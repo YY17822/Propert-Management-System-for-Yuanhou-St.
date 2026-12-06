@@ -1,5 +1,5 @@
 /* =========================================================
-   Tenant 分頁：房客資料、租約、單價／房租調整、解約、歸檔
+   Tenant 分頁：房客資料、租約（續約、解約、更正、簽新約）、單價／房租調整、歸檔
    ========================================================= */
 let tenantView = 'current';   // 'current' 目前房客 ／ 'history' 歷史房客
 
@@ -38,8 +38,10 @@ function personCard(t){
         <dt>水電費收款</dt><dd>${UTIL_MODE[l.utilMode] || '—'}</dd>
         <dt>押金</dt><dd>${money(l.deposit)}</dd>
       </dl>
+      ${(l.renewals || []).length ? `<div class="small muted" style="margin-top:4px">續約紀錄：${l.renewals.map(r => `${esc(r.date)} 續到 ${esc(r.toEnd)}${r.rent !== '' && r.rent != null ? `（月租 ${money(r.rent)}）` : ''}`).join('、')}</div>` : ''}
+      ${(l.corrections || []).length ? `<div class="small muted" style="margin-top:2px">更正紀錄：${l.corrections.map(c => `${esc(c.date)} ${esc(c.what)}（${esc(c.reason)}）`).join('、')}</div>` : ''}
       ${others.length ? `<div class="small muted" style="margin-top:4px">其他合約：${others.map(o => `${esc(o.roomId || '—')} ${esc(o.startDate)}～${esc(o.terminatedAt || o.endDate || '')}（${LEASE_STATE[leaseState(o)]}）`).join('、')}</div>` : ''}`
-      : '<div class="small muted">還沒有租約。按「編輯」填起租日、月租等，就會建立租約。</div>'}
+      : '<div class="small muted">還沒有租約。按「簽約」建立租約。</div>'}
 
       <div class="section">入住紀錄</div>
       <dl>${staysOf(t.id).map(s => `
@@ -53,8 +55,11 @@ function personCard(t){
           ? `<button class="btn sm" data-act="restoreTenant" data-id="${t.id}">移回目前房客</button>`
           : `<button class="btn sm" data-act="editTenant" data-id="${t.id}">編輯</button>
              <button class="btn sm" data-act="openRates" data-id="${t.id}">調整單價／房租</button>
+             ${canRenew(l) ? `<button class="btn sm" data-act="renewLease" data-id="${t.id}">續約</button>` : ''}
              ${canTerminate(l) ? `<button class="btn sm" data-act="terminateLease" data-id="${t.id}">解約</button>` : ''}
-             ${l.terminatedAt && !l.completedAt ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}">撤銷解約</button>` : ''}`}
+             ${l.terminatedAt && !l.completedAt ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}">撤銷解約</button>` : ''}
+             ${leaseLocked(l) && !l.completedAt ? `<button class="btn sm" data-act="correctLease" data-id="${t.id}" title="起租日、到期日打錯時使用">更正</button>` : ''}
+             ${canSignNew(t) ? `<button class="btn sm primary" data-act="signLease" data-id="${t.id}">${l.id ? '簽新約' : '簽約'}</button>` : ''}`}
         <button class="btn sm danger" data-act="deleteTenant" data-id="${t.id}">刪除</button>
       </div>
     </div>`;
@@ -117,17 +122,19 @@ function openTenantForm(t){
       <label class="full">備註<textarea id="f_note">${esc(t.note)}</textarea></label>
     </div>
 
-    <div class="section">租約資料</div>
+    ${l.id ? `
+    <div class="section">租約條件（目前這份合約）</div>
     <div class="form">
-      <label>起租日<input id="f_startDate" type="date" value="${esc(l.startDate)}"></label>
-      <label>到期日<input id="f_endDate" type="date" value="${esc(l.endDate)}"></label>
+      <label>起租日<input id="f_startDate" type="date" value="${esc(l.startDate)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
+      <label>到期日<input id="f_endDate" type="date" value="${esc(l.endDate)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
+      ${leaseLocked(l) ? '<div class="small muted full">房客已經入住，起租日、到期日已鎖住：延長請用「續約」、提前結束請用「解約」，打錯請用「更正」。</div>' : ''}
       <label>月租金（起租時）<input id="f_rent" type="number" min="0" value="${esc(l.rent)}"></label>
       <label>繳費週期<select id="f_payCycle">${opt(PAY_CYCLE, l.payCycle || 'month')}</select></label>
       <label>電費（一度幾元，起租時）<input id="f_elecRate" type="number" min="0" step="0.1" value="${esc(l.elecRate)}"></label>
       <label>水費（一度幾元，起租時）<input id="f_waterRate" type="number" min="0" step="0.1" value="${esc(l.waterRate)}"></label>
       <label>水電費收費方式<select id="f_utilMode">${opt(UTIL_MODE, l.utilMode || 'monthly')}</select></label>
       <label>押金金額<input id="f_deposit" type="number" min="0" value="${esc(l.deposit)}"></label>
-    </div>
+    </div>` : (t.id ? '<div class="small muted" style="margin-top:10px">還沒有租約：存好後按房客卡片上的「簽約」。</div>' : '<div class="small muted" style="margin-top:10px">存好後會接著打開「簽約」，填房間、租期、月租等合約條件。</div>')}
 
     <div class="form-actions">
       ${t.id ? `<button class="btn danger" style="margin-right:auto" data-act="archiveTenant" data-id="${t.id}">移至歷史房客</button>` : ''}
@@ -136,7 +143,7 @@ function openTenantForm(t){
     </div>`);
 }
 function saveTenant(id){
-  const v = key => $('#f_' + key).value.trim();
+  const v = key => { const el = $('#f_' + key); return el ? el.value.trim() : ''; };   // 沒有合約時，表單沒有合約欄位
   const num = key => v(key) === '' ? '' : Number(v(key));
 
   if(!v('name')){ alert('請輸入姓名'); return; }
@@ -161,6 +168,7 @@ function saveTenant(id){
 
   if(id){
     const t = data.tenants.find(t => t.id === id), l = currentLease(t);
+    if(l && leaseLocked(l)){ leaseRec.startDate = l.startDate; leaseRec.endDate = l.endDate; }   // 鎖住的日期不從表單改
     if(l && !leaseRec.startDate){ alert('合約的起租日不能清空（要結束合約請用「解約」）'); return; }
     const apply = () => {
       Object.assign(t, record);
@@ -179,7 +187,9 @@ function saveTenant(id){
   }else{
     const tid = 't' + Date.now();
     data.tenants.push({ id: tid, ...record });
-    if(leaseRec.startDate) data.leases.push(newLease(tid));
+    save(); render();
+    openSignLease(tid);          // 新增房客後，接著簽約
+    return;
   }
   save(); closeModal(); render();
 }
@@ -280,4 +290,124 @@ function deleteTenant(id){
   data.stays = (data.stays || []).filter(s => s.tenantId !== id);   // 入住紀錄一起刪
   data.leases = (data.leases || []).filter(l => l.tenantId !== id);  // 租約一起刪
   save(); render();
+}
+
+// ---------- 續約：延長到期日；新月租（不填＝不變）從原到期日隔天起生效 ----------
+function openRenewLease(id){
+  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+  if(!canRenew(l)){ alert('這份合約不能續約（已解約或已完成）'); return; }
+  const from = addDays(l.endDate, 1), cur = rateAt(l, 'rent', l.endDate);
+  openModal(`
+    <h3>續約・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
+    <div class="small muted" style="margin-bottom:10px">目前合約 ${esc(l.startDate)} ～ ${esc(l.endDate)}${isHoldover(l) ? `（<span class="warn">已到期，續住中</span>）` : ''}，月租 ${money(cur)}。
+      續約後從 ${esc(from)} 起接著算，同一份合約、同一個房間。</div>
+    <div class="form">
+      <label>新的到期日<input type="date" id="rn_end" value="${esc(addDays(addMonths(from, 12), -1))}" min="${esc(from)}"></label>
+      <label>新月租（不填＝不變）<input type="number" min="0" id="rn_rent" placeholder="${esc(cur)}"></label>
+      <label class="full">備註<input id="rn_note" placeholder="例如：續約一年，月租調為 8,000"></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="doRenewLease" data-id="${t.id}">確定續約</button>
+    </div>`);
+}
+function doRenewLease(id){
+  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+  const end = $('#rn_end').value, rent = $('#rn_rent').value.trim(), note = $('#rn_note').value.trim(), from = addDays(l.endDate, 1);
+  if(!end){ alert('請填新的到期日'); return; }
+  if(end <= l.endDate){ alert(`新的到期日要晚於目前的到期日 ${l.endDate}`); return; }
+  if(rent !== '' && !(Number(rent) >= 0)){ alert('新月租要是數字'); return; }
+  const apply = () => {
+    const oldEnd = l.endDate;
+    l.endDate = end;
+    if(rent !== ''){
+      l.rateChanges = (l.rateChanges || []).filter(c => !(c.kind === 'rent' && c.from === from));
+      l.rateChanges.push({ id:'c' + Date.now(), kind:'rent', from, rate:Number(rent) });
+    }
+    l.renewals = l.renewals || [];
+    l.renewals.push({ id:'rn' + Date.now(), date: today(), fromEnd: oldEnd, toEnd: end, rent: rent === '' ? '' : Number(rent), note });
+  };
+  // 續住了一段才續約、又調了月租 → 續住那幾期會用新月租重算，先列出影響
+  const imp = dueImpact(t, apply);
+  if(imp && !confirm(`續約從 ${from} 起算，會改到「已經到期」的帳：\n\n${imp}\n\n確定續約嗎？`)) return;
+  apply();
+  save(); closeModal(); render();
+}
+
+// ---------- 更正：起租日、到期日打錯時使用（要寫原因、先看影響）----------
+function openCorrectLease(id){
+  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+  openModal(`
+    <h3>更正合約日期・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
+    <div class="small muted" style="margin-bottom:10px"><b>只在打錯時使用。</b>延長合約請用「續約」，提前結束請用「解約」。更正會留下紀錄，存檔前會先列出會改到哪些帳。</div>
+    <div class="form">
+      <label>起租日<input type="date" id="cr_start" value="${esc(l.startDate)}"></label>
+      <label>到期日<input type="date" id="cr_end" value="${esc(l.endDate)}"></label>
+      <label class="full"><span>更正原因 <span class="req">*</span></span><input id="cr_reason" placeholder="例如：起租日打錯，合約上是 6/1"></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="doCorrectLease" data-id="${t.id}">確定更正</button>
+    </div>`);
+}
+function doCorrectLease(id){
+  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+  const start = $('#cr_start').value, end = $('#cr_end').value, reason = $('#cr_reason').value.trim();
+  if(!reason){ alert('請填更正原因'); return; }
+  if(!start){ alert('起租日不能空白'); return; }
+  if(end && end <= start){ alert('到期日要晚於起租日'); return; }
+  if(start === l.startDate && end === (l.endDate || '')){ alert('日期沒有改變'); return; }
+  const what = [start !== l.startDate ? `起租日 ${l.startDate}→${start}` : '', end !== (l.endDate || '') ? `到期日 ${l.endDate || '—'}→${end || '—'}` : ''].filter(Boolean).join('、');
+  const apply = () => {
+    const first = leaseStays(l)[0];
+    if(first && first.moveIn === l.startDate) first.moveIn = start;   // 入住日是照起租日填的 → 一起改
+    l.startDate = start; l.endDate = end;
+    l.corrections = l.corrections || [];
+    l.corrections.push({ id:'cr' + Date.now(), date: today(), what, reason });
+  };
+  const imp = dueImpact(t, apply);
+  if(!confirm(`更正：${what}\n原因：${reason}\n\n` + (imp ? `會改到「已經到期」的帳：\n\n${imp}\n\n` : '不會改到已經到期的帳。\n\n') + '確定更正嗎？')) return;
+  apply();
+  save(); closeModal(); render();
+}
+
+// ---------- 簽約／簽新約：沒有合約，或上一份已解約／結束（換房、解約後再回來）----------
+//   條件預設帶入上一份合約；房間可以先不選（放入房間時決定）
+function openSignLease(id){
+  const t = data.tenants.find(x => x.id === id), prev = currentLease(t) || {};
+  if(!canSignNew(t)){ alert('目前的合約還在：要延長請用「續約」；要換房請先「解約」再簽新約'); return; }
+  const prevEnd = prev.terminatedAt || prev.endDate || '';
+  const start = prevEnd ? addDays(prevEnd, 1) : today();
+  const opt = (obj, val) => Object.entries(obj).map(([k,v]) => `<option value="${k}" ${val===k?'selected':''}>${v}</option>`).join('');
+  const rooms = ROOMS.map(no => { const h = roomHolder(no, t.id); return `<option value="${no}" ${h ? 'disabled' : ''}>${no}${h ? `（${esc((tenantOfLease(h) || {}).name || '')} 的合約到 ${esc(h.terminatedAt || h.endDate || '未定')}）` : ''}</option>`; }).join('');
+  openModal(`
+    <h3>${prev.id ? '簽新約' : '簽約'}・${esc(t.name)}</h3>
+    <div class="small muted" style="margin-bottom:10px">${prev.id ? `上一份合約：${esc(prev.roomId || '—')} ${esc(prev.startDate)} ～ ${esc(prevEnd)}。條件先帶入上一份，有變的再改。` : '填好合約條件；房間可以先不選，放入房間時再決定。'}</div>
+    <div class="form">
+      <label>房間<select id="sg_room"><option value="">放入房間時再決定</option>${rooms}</select></label>
+      <label>起租日<input type="date" id="sg_startDate" value="${esc(start)}"></label>
+      <label>到期日<input type="date" id="sg_endDate" value="${esc(addDays(addMonths(start, 12), -1))}"></label>
+      <label>月租金<input type="number" min="0" id="sg_rent" value="${esc(prev.id ? rateAt(prev, 'rent', prevEnd || today()) : '')}"></label>
+      <label>繳費週期<select id="sg_payCycle">${opt(PAY_CYCLE, prev.payCycle || 'month')}</select></label>
+      <label>押金金額<input type="number" min="0" id="sg_deposit" value="${esc(prev.deposit ?? '')}"></label>
+      <label>電費（一度幾元）<input type="number" min="0" step="0.1" id="sg_elecRate" value="${esc(prev.id ? rateAt(prev, 'elec', prevEnd || today()) : '')}"></label>
+      <label>水費（一度幾元）<input type="number" min="0" step="0.1" id="sg_waterRate" value="${esc(prev.id ? rateAt(prev, 'water', prevEnd || today()) : '')}"></label>
+      <label>水電費收費方式<select id="sg_utilMode">${opt(UTIL_MODE, prev.utilMode || 'monthly')}</select></label>
+    </div>
+    ${prev.id && !prev.completedAt ? '<div class="small muted" style="margin-top:8px">上一份合約的押金、欠款照舊在帳款處理（先退押金結清，新合約的押金重新收）。</div>' : ''}
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="doSignLease" data-id="${t.id}">確定簽約</button>
+    </div>`);
+}
+function doSignLease(id){
+  const t = data.tenants.find(x => x.id === id), v = k => $('#sg_' + k).value.trim(), num = k => v(k) === '' ? '' : Number(v(k));
+  if(!canSignNew(t)){ alert('目前的合約還在，不能再簽'); return; }
+  const rec = { roomId: v('room'), startDate: v('startDate'), endDate: v('endDate'), rent: num('rent'), payCycle: v('payCycle'),
+                deposit: num('deposit'), elecRate: num('elecRate'), waterRate: num('waterRate'), utilMode: v('utilMode') };
+  if(rec.rent === ''){ alert('請填月租金'); return; }
+  const why = newLeaseBlock(t, rec);
+  if(why){ alert(why); return; }
+  data.leases.push({ id: 'L' + Date.now(), tenantId: t.id, ...rec, rateChanges: [], rentAdjust: {} });
+  save(); closeModal(); render();
 }

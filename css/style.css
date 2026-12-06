@@ -301,3 +301,6 @@ dt{color:var(--muted)} dd{margin:0}
 /* 唯讀：會改資料的按鈕變灰 */
 .ro-off,button:disabled{opacity:.45;cursor:not-allowed !important}
 #miscDrop.ro-off{pointer-events:none;opacity:.45}
+/* 房客卡片按鈕變多：按鈕文字不換行，放不下時整顆換到下一行 */
+.person-actions{flex-wrap:wrap}
+.person-actions .btn{white-space:nowrap;flex-shrink:0}

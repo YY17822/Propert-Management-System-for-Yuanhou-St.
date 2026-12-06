@@ -63,7 +63,7 @@ function renderAccount(){
     </div>`;
   }).join('');
 
-  return `${notYetBanner()}${leaseBanner()}
+  return `${roomCheckBanner()}${notYetBanner()}${leaseBanner()}
     <div class="toolbar">
       <h2>帳款</h2>
       <div class="month-pick">
@@ -92,8 +92,8 @@ function leaseBanner(){
   return `<div class="hint-box" style="border-color:${exp.length ? 'var(--bad)' : '#d88a1c'};margin-bottom:12px">
     <b class="${exp.length ? 'warn' : ''}">⚠ 租約到期提醒（${exp.length ? `${exp.length} 位已到期` : ''}${exp.length && list.length > exp.length ? '、' : ''}${list.length > exp.length ? `${list.length - exp.length} 位快到期` : ''}）</b>
     <div class="small">${list.map(x => `${esc(x.t.roomId || L(x.t).roomId)} ${esc(x.t.name)}：${esc(x.a.text)}
-      <button class="btn sm" data-act="editTenant" data-id="${x.t.id}">續約（改到期日）</button>`).join('<br>')}</div>
-    <div class="small muted">已到期還住著的，房租照原本月租繼續算。續約：改到期日，要漲價的話到「調整單價／房租」新增生效日；不續住：按「解約」填最後住的那天，再到 Room 移出房客並抄表。</div></div>`;
+      <button class="btn sm" data-act="renewLease" data-id="${x.t.id}">續約</button>`).join('<br>')}</div>
+    <div class="small muted">已到期還住著的，房租照原本月租繼續算。續約：按「續約」填新的到期日（要漲價就填新月租）；不續住：按「解約」填最後住的那天，再到 Room 移出房客並抄表。</div></div>`;
 }
 function notYetBanner(withButton = true){
   const list = overdueNotYet();
