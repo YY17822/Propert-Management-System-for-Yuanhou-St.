@@ -1,0 +1,109 @@
+/* =========================================================
+   計算：報表（權責、按應收日、現金）
+   ========================================================= */
+// 已付金額：舊資料沒有這欄時，當作已全額付清
+const paidOf = m => (m.paid === undefined || m.paid === null) ? (Number(m.amount)||0) : (m.paid === '' ? 0 : Number(m.paid));   // accrual 權責（按月攤提）／ due 按應收日／ cash 現金
+
+// 權責：把一期房租攤到它涵蓋的每個月
+//   1. 先按「租期月份」平均分：年繳 $84,000 → 12 個租期月，每月 $7,000；季繳 → 3 個租期月
+//   2. 租期月如果跨兩個日曆月（例如 10/15～11/14），再依天數拆給兩個月
+function amortize(p, n){
+  const subs = [];
+  for(let i = 0; i < n; i++){
+    const f = addMonths(p.from, i); if(f > p.to) break;
+    const end = addDays(addMonths(p.from, i+1), -1);
+    subs.push({ f, t: end < p.to ? end : p.to, w: (daysBetween(f, end < p.to ? end : p.to) + 1) / (daysBetween(f, end) + 1) });
+  }
+  // 每個租期月的權重：整月＝1，最後不足一月＝天數比例（年繳只租 6 個月 → 攤 6 個月，不會每月多攤）
+  const wSum = subs.reduce((a,sb) => a + sb.w, 0), out = [];
+  subs.forEach(sb => {
+    const per = p.amount * sb.w / wSum;
+    const total = daysBetween(sb.f, sb.t) + 1;
+    let cur = sb.f;
+    while(cur <= sb.t){
+      const monthEnd = addDays(addMonths(cur.slice(0,7) + '-01', 1), -1);
+      const segEnd = monthEnd < sb.t ? monthEnd : sb.t;
+      out.push({ date: cur, amount: per * (daysBetween(cur, segEnd) + 1) / total });
+      cur = addDays(segEnd, 1);
+    }
+  });
+  // 四捨五入，誤差補在最後一段，確保加總等於原本金額
+  let used = 0;
+  out.forEach((o, i) => { o.amount = i === out.length - 1 ? p.amount - used : Math.round(o.amount); used += o.amount; });
+  return out;
+}
+const roomOfTenant = t => lastRoomOf(t) || '未指定';
+// 房租期別（歷史房客只算到移出那天之前）
+function rentPeriodsForReport(t){
+  return rentPeriods(t).filter(p => !t.archived || !t.archivedAt || p.from < t.archivedAt);
+}
+// 現金報表：一般池的錢依日期先後沖銷應收項目，回傳實際收到的房租、水電費、其他收入，以及沒對應到帳款的預收
+//   押金池的錢（收押金、退押金）不算收入；退押金時扣款、抵扣欠款的部分，在退款那天轉成收入
+function cashIncomeEntries(t){
+  const items = chargesOf(t).filter(i => !i.deposit).map(i => ({ ...i, left: i.amount }));
+  const out = [], room = roomOfTenant(t);
+  moneyFlows(t).events.forEach(e => {
+    if(e.amount < 0){ out.push({ date:e.date, kind:'prepaid', amount:e.amount, room, sub:t.name }); return; }   // 退還多收的錢：從預收款扣掉
+    let money_ = e.amount;
+    for(const i of items){
+      if(money_ <= 0) break;
+      if(i.left <= 0) continue;
+      const use = Math.min(i.left, money_); i.left -= use; money_ -= use;
+      out.push(i.type === '房租' ? { date:e.date, kind:'rent', amount:use, room, sub:t.name }
+             : i.type === '押金扣款' || i.type === '違約金' ? { date:e.date, kind:'other', amount:use, room, sub:i.type }
+             : { date:e.date, kind:'util', amount:use, room: i.roomId || room, sub:i.type });
+    }
+    if(money_ > 0) out.push({ date:e.date, kind:'prepaid', amount:money_, room, sub:t.name });
+  });
+  return out;
+}
+// 依天數把一筆金額攤到各個日曆月（起迄日都包含）
+function splitByDays(from, to, amount){
+  if(!from || !to || to < from) return [{ date: from || to, amount }];
+  const total = daysBetween(from, to) + 1, out = [];
+  let cur = from, used = 0;
+  while(cur <= to){
+    const monthEnd = addDays(addMonths(cur.slice(0,7) + '-01', 1), -1);
+    const segEnd = monthEnd < to ? monthEnd : to;
+    const last = segEnd === to;
+    const amt = last ? amount - used : Math.round(amount * (daysBetween(cur, segEnd) + 1) / total);
+    used += amt; out.push({ date: cur, amount: amt });
+    cur = addDays(segEnd, 1);
+  }
+  return out;
+}
+// 依目前的看法，整理出所有收支項目
+function reportEntries(){
+  const cash = rptBasis === 'cash', due = rptBasis === 'due', out = [];
+  data.tenants.forEach(t => {
+    const room = roomOfTenant(t);
+    if(cash){ out.push(...cashIncomeEntries(t)); return; }
+    // 房租
+    rentPeriodsForReport(t).forEach(p => {
+      if(due) out.push({ date:p.from, kind:'rent', amount:p.amount, room, sub:t.name });
+      else amortize(p, CYCLE_MONTHS[t.payCycle] || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room, sub:t.name }));
+    });
+    // 水電費：按應收日 → 算在收款日；權責 → 依抄表期間的天數攤到各月
+    chargesOf(t).filter(i => i.type === '押金扣款' || i.type === '違約金').forEach(i => out.push({ date:i.due, kind:'other', amount:i.amount, room, sub:i.type }));
+    chargesOf(t).filter(i => i.reading).forEach(i => {
+      if(t.archived && t.archivedAt && i.reading.fromDate >= t.archivedAt) return;
+      const uRoom = i.roomId || room;   // 水電費算在產生費用的那間房
+      if(due) out.push({ date:i.due, kind:'util', amount:i.amount, room:uRoom, sub:i.type });
+      else splitByDays(i.reading.fromDate, addDays(i.reading.date, -1), i.amount)
+             .forEach(seg => out.push({ date:seg.date, kind:'util', amount:seg.amount, room:uRoom, sub:i.type }));
+    });
+  });
+  data.equipment.forEach(e => out.push({ date:e.purchaseDate, kind:'equip', amount:Number(e.price)||0, room:e.location, sub:e.name }));
+  data.maintenance.forEach(m => out.push({ date:m.date, kind:'maint', amount: cash ? paidOf(m) : (Number(m.amount)||0), room:m.location, sub:m.type }));
+  data.opex.forEach(x => out.push({ date:x.date, kind:'opex', amount: cash ? paidOf(x) : (Number(x.amount)||0), room:'', sub:x.type }));
+  // 帳單：權責 → 依帳單期間攤；按應收日 → 帳單日期；現金 → 已付金額算在帳單日期
+  data.bills.forEach(b => {
+    const room = b.location || '全棟';
+    if(cash) out.push({ date:b.date, kind:'bill', amount:paidOf(b), room, sub:b.type });
+    else if(due || !b.from || !b.to) out.push({ date:b.date, kind:'bill', amount:Number(b.amount)||0, room, sub:b.type });
+    else splitByDays(b.from, b.to, Number(b.amount)||0).forEach(seg => out.push({ date:seg.date, kind:'bill', amount:seg.amount, room, sub:b.type }));
+  });
+  return out.filter(e => e.amount && e.date);
+}
+const isIncome = k => k === 'rent' || k === 'util' || k === 'prepaid' || k === 'other';
+const EXP_KINDS = [['equip','設備'],['maint','維護整修'],['opex','管銷'],['bill','帳單']];

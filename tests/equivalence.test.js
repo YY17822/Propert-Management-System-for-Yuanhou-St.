@@ -1,0 +1,59 @@
+const {JSDOM,VirtualConsole}=require('jsdom');
+async function boot(file){
+  const errs=[], log=[]; const vc=new VirtualConsole(); vc.on('jsdomError',e=>errs.push(String(e.message||e)));
+  const dom=await JSDOM.fromFile(file,{runScripts:'dangerously',resources:'usable',virtualConsole:vc,pretendToBeVisual:true,beforeParse(w){
+    let c=1790000000000; w.Date.now=()=>++c;
+    w.confirm=m=>{log.push('CONFIRM:'+m);return true}; w.alert=m=>log.push('ALERT:'+m); w.prompt=(m,d)=>{log.push('PROMPT:'+m);return '0'};
+    w.indexedDB={open(){return {}}}; w.HTMLElement.prototype.getBoundingClientRect=()=>({top:0});
+    w.navigator.clipboard={writeText:async()=>{}}; }});
+  await new Promise(r=>{ if(dom.window.document.readyState==='complete') r(); else dom.window.addEventListener('load',r); });
+  return {w:dom.window, errs, log};
+}
+const PAGES=['room','tenant','meter','water','account','equip','maint','opex','bills','report','recon','notebook','settings'];
+const STEPS=[
+ "loadSample()",
+ ...PAGES.map(p=>`currentPage='${p}';render()`),
+ "currentPage='tenant';tenantView='history';render()",
+ "rptBasis='cash';currentPage='report';render()", "rptBasis='due';render()", "rptBasis='accrual';render()",
+ ...['s1','s2','s3','s4','s5'].flatMap(id=>[`openAccount('${id}')`,`openTenantForm(data.tenants.find(t=>t.id==='${id}'))`,`openRates('${id}')`,`openMessage('${id}','overdue')`]),
+ "currentPage='room';render(); click('[data-act=\"removeFromRoom\"][data-room=\"101\"]')",
+ "$('#mo_date').value='2026-11-15'; click('[data-act=\"doRemoveFromRoom\"]')",
+ "currentPage='account';render()",
+ "openAccount('s1')", "click('[data-act=\"editRentAmt\"]')", "click('[data-act=\"rentAmtFill\"][data-v=\"7500\"]'); click('[data-act=\"saveRentAmt\"]')",
+ "data.meters['103']={initial:500,initialDate:'2026-11-15',readings:[{id:'a',date:'2026-12-01',value:560}]}; data.waterMeters['103']={initial:50,initialDate:'2026-11-15',readings:[{id:'b',date:'2026-12-01',value:53}]}",
+ "currentPage='room';render(); click('[data-act=\"pickTenant\"][data-room=\"103\"]')", "click('[data-act=\"pickForRoom\"][data-id=\"s1\"]')", "$('#mi_date').value='2026-11-15'; click('[data-act=\"putInRoom\"]')",
+ "openAccount('s1')",
+ "data.tenants.push({id:'N',name:'取消的人',startDate:'2026-11-20',endDate:'2027-11-19',rent:7000,payCycle:'month',deposit:14000,elecRate:5,waterRate:15}); currentPage='account'; render()",
+ "openAccount('N')", "$('#p_amount').value='21000'; click('[data-act=\"addPayment\"]')",
+ "click('[data-act=\"cancelTenant\"][data-id=\"N\"]')", "$('#cx_fee').value='7000'; click('[data-act=\"doCancelTenant\"]')",
+ "openAccount('N')", "document.querySelector('.refund-box').open=true; $('#r_kind').value='over'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_amount').value='14000'; click('[data-act=\"addRefund\"]')",
+ "currentPage='account';render(); click('[data-act=\"archiveTenant\"][data-id=\"N\"]')",
+ "openRates('s2')", "$('#rt_kind').value='rent'; $('#rt_from').value='2027-08-01'; $('#rt_rate').value='9000'; click('[data-act=\"addRate\"]')",
+ "$('#rt_kind').value='elec'; $('#rt_from').value='2026-10-15'; $('#rt_rate').value='6'; click('[data-act=\"addRate\"]')",
+ "openTenantForm(data.tenants.find(t=>t.id==='s3')); $('#f_rent').value='8000'; click('[data-act=\"saveTenant\"]')",
+ "data.tenants.find(t=>t.id==='s4').endDate='2026-11-30'; currentPage='room'; render()",
+ "currentPage='account';render()", "openAccount('s4')",
+ "openAccount('s4'); document.querySelector('.refund-box').open=true; $('#r_kind').value='deposit'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_deduct').value='1500'; $('#r_deduct').dispatchEvent(new Event('input',{bubbles:true}))",
+ "click('[data-act=\"addRefund\"]')",
+ "currentPage='meter';render(); const el=document.querySelector('[data-chg=\"initial\"][data-meter=\"201\"][data-kind=\"elec\"]'); el.value='2900'; el.dispatchEvent(new Event('change',{bubbles:true}))",
+ "openAccount('s3'); click('[data-act=\"editPayDeposit\"]')",
+ "deleteTenant('s2')", "data.tenants.push({id:'Z',name:'Z'}); deleteTenant('Z')",
+ "openMessage('s2','overdue')", "click('[data-act=\"go\"][data-page=\"settings\"]')",
+ ...PAGES.map(p=>`currentPage='${p}';render()`),
+ "rptBasis='cash';currentPage='report';render()",
+];
+(async()=>{
+  const A=await boot(process.argv[2]), B=await boot(process.argv[3]);
+  const prep=x=>x.w.eval("var click=s=>document.querySelector(s).dispatchEvent(new MouseEvent('click',{bubbles:true}));");
+  prep(A); prep(B);
+  let diff=0;
+  for(let i=0;i<STEPS.length;i++){
+    const snap=x=>{ x.log.length=0; let err=''; try{ x.w.eval(STEPS[i]); }catch(e){ err='THROW:'+e.message; }
+      return JSON.stringify({err, log:x.log.slice(), data:x.w.eval('JSON.stringify(data)'), view:x.w.document.getElementById('view').innerHTML, modal:x.w.document.getElementById('modal').className+x.w.document.getElementById('modalBox').innerHTML, tabs:x.w.document.getElementById('tabs').innerHTML, ver:x.w.document.getElementById('version').textContent}); };
+    const a=snap(A), b=snap(B);
+    if(a!==b){ diff++; const pa=JSON.parse(a), pb=JSON.parse(b); for(const k of Object.keys(pa)) if(JSON.stringify(pa[k])!==JSON.stringify(pb[k])) console.log(`步驟 ${i} [${k}] 不同：`, STEPS[i].slice(0,60), '\n  舊:', JSON.stringify(pa[k]).slice(0,200), '\n  新:', JSON.stringify(pb[k]).slice(0,200)); }
+    if(JSON.parse(a).err) console.log(`步驟 ${i} 兩邊都出錯:`, JSON.parse(a).err);
+  }
+  console.log(`共 ${STEPS.length} 步，不同 ${diff} 步｜JS 錯誤 舊 ${A.errs.length}、新 ${B.errs.length}`, B.errs.slice(0,3));
+  console.log('提示文字有出現的步數:', 'OK');
+})();

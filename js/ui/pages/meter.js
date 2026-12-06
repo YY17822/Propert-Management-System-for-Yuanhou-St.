@@ -1,0 +1,79 @@
+/* =========================================================
+   電表／水表分頁
+   ========================================================= */
+function confirmMeterChange(kind, room, change, what){
+  const imp = meterChangeImpact(kind, room, change);
+  if(!imp.lines.length) return true;
+  return confirm(`修改 ${room} ${kind === 'elec' ? '電表' : '水表'}的${what}，會改到這些房客的水電費：\n\n・${imp.lines.join('\n・')}\n\n`
+    + (imp.archived ? '⚠ 其中有已歸檔（已結清）的房客，改了之後他的帳就對不起來了。\n\n' : '')
+    + '初始度數／初始日期只在第一次設定表的時候填。確定要修改嗎？');
+}
+const domId = (kind, id) => kind + '_' + ROOMS.concat(['公共用電','公共用水']).indexOf(id);
+// 一列抄表紀錄（卡片和歷史視窗共用）
+function readingRow(kind, id, r){
+  return `<tr><td>${esc(r.date)}</td><td class="num">${r.value}</td>
+    <td class="num">${r.usage==null ? '—' : r.usage<0 ? '<span class="warn">比上次小</span>' : r.usage+' 度'}
+      ${r.usage!=null ? `<div class="period">${periodText(r)}</div>` : ''}</td>
+    <td><button class="btn sm danger" data-act="deleteReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}">刪除</button></td></tr>`;
+}
+const readingHead = kind => `<thead><tr><th>抄表日期</th><th class="num">度數</th><th class="num">${METER_KINDS[kind].usageName}</th><th></th></tr></thead>`;
+function renderMeterPage(kind){
+  const K = METER_KINDS[kind];
+  const cards = K.list.map(id => {
+    const m = meterOf(kind, id), rows = meterRows(m), last = rows[rows.length-1], d = domId(kind, id);
+    return `
+    <div class="meter">
+      <div class="meter-head">
+        <div class="room-title" style="margin:0">${K.label(id)}</div>
+        <button class="btn sm" data-act="meterHistory" data-kind="${kind}" data-meter="${id}">歷史紀錄</button>
+      </div>
+
+      <div class="form meter-form">
+        <label>初始度數<input type="number" min="0" data-chg="initial" data-kind="${kind}" data-meter="${id}" value="${esc(m.initial)}" placeholder="例如 1200"></label>
+        <label>初始日期<input type="date" data-chg="initialDate" data-kind="${kind}" data-meter="${id}" value="${esc(m.initialDate||'')}"></label>
+        <label>抄表日期<input type="date" id="md_${d}" value="${today()}"></label>
+        <label>抄表度數<input type="number" min="0" id="mv_${d}" data-kind="${kind}" data-meter="${id}" placeholder="輸入度數"></label>
+      </div>
+      ${m.initial !== '' && m.initial != null && !m.initialDate ? '<div class="warn small" style="margin-top:6px">⚠ 有初始度數但沒填初始日期：第一期不知道從哪天算起，無法計費</div>'
+        : m.initial === '' && m.readings.length ? '<div class="warn small" style="margin-top:6px">⚠ 沒有初始度數：第一筆抄表算不出用量，不會計費</div>' : ''}
+      <button class="btn primary sm" style="margin-top:10px;align-self:flex-end" data-act="addReading" data-kind="${kind}" data-meter="${id}">＋ 新增抄表</button>
+
+      <div class="latest-label">最新抄表</div>
+      ${last ? `<table class="mtable">${readingHead(kind)}<tbody>${readingRow(kind, id, last)}</tbody></table>`
+             : '<div class="small muted" style="padding:8px 0">尚無抄表紀錄</div>'}
+    </div>`;
+  }).join('');
+  return `
+    <div class="toolbar"><h2>${K.page}</h2><span class="muted small">共 ${K.list.length} 個${K.title}</span></div>
+    <div class="meter-grid">${cards}</div>`;
+}
+// 歷史抄表紀錄視窗
+function openMeterHistory(kind, id){
+  const K = METER_KINDS[kind], m = meterOf(kind, id), rows = meterRows(m);
+  const total = rows.reduce((a,r)=> a + (r.usage>0 ? r.usage : 0), 0);
+  openModal(`
+    <h3>${K.label(id)} 歷史抄表紀錄</h3>
+    ${rows.length ? `
+      <div class="small muted" style="margin-bottom:8px">共 ${rows.length} 筆${m.initial!=='' ? `・初始度數 ${m.initial}${m.initialDate ? `（${m.initialDate}）` : ''}` : ''}・累計${K.usageName} ${total} 度</div>
+      <table class="mtable">${readingHead(kind)}<tbody>${rows.slice().reverse().map(r => readingRow(kind, id, r)).join('')}</tbody></table>`
+      : '<div class="muted" style="padding:20px 0;text-align:center">尚無抄表紀錄</div>'}
+    <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`);
+}
+function addReading(kind, id){
+  const d = domId(kind, id), date = $('#md_'+d).value, val = $('#mv_'+d).value;
+  if(!date){ alert('請選擇抄表日期'); return; }
+  if(val === ''){ alert('請輸入抄表度數'); return; }
+  const m = meterOf(kind, id);
+  if(m.readings.some(r => r.date === date)){ alert('這一天已經有抄表紀錄了'); return; }
+  m.readings.push({ id:'r'+Date.now(), date, value:Number(val) });
+  save(); render();
+  const row = meterRows(m).find(r => r.date === date);
+  if(row.usage != null && row.usage < 0) alert('提醒：這次度數比上一次小，請確認是否輸入錯誤');
+}
+function deleteReading(kind, id, rid){
+  const m = meterOf(kind, id), r = m.readings.find(x => x.id === rid);
+  if(!confirm(`確定刪除 ${r.date} 的抄表紀錄（${r.value} 度）？`)) return;
+  m.readings = m.readings.filter(x => x.id !== rid);
+  save(); render();
+  if(!$('#modal').classList.contains('hidden')) openMeterHistory(kind, id);   // 在歷史視窗裡刪除，就更新視窗
+}

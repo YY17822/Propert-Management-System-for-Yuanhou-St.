@@ -1,0 +1,216 @@
+/* =========================================================
+   畫面架構：分頁清單、按鈕事件、啟動
+   ========================================================= */
+// 啟動：先從儲存層讀入資料
+data = load();
+
+const PAGES = {
+  room:   { title:'Room',   render: renderRoom },
+  tenant: { title:'Tenant', render: renderTenant },
+  meter:  { title:'電表',   render: () => renderMeterPage('elec') },
+  water:  { title:'水表',   render: () => renderMeterPage('water') },
+  account:{ title:'帳款',   render: renderAccount },
+  equip:  { title:'設備',   render: renderEquip },
+  maint:  { title:'維護整修', render: renderMaint },
+  opex:   { title:'管銷',   render: renderOpex },
+  bills:  { title:'帳單',   render: renderBills },
+  report: { title:'報表',   render: renderReport },
+  recon:  { title:'對帳',   render: renderRecon },
+  notebook:{ title:'📒', tip:'筆記本', render: renderNotebook },
+  settings:{ title:'設定',  render: renderSettings }
+};
+const ACTIONS = {
+  newNote:      () => openNoteForm(),
+  noteFilter:   el => { data.settings.noteOnlyPinned = el.dataset.v === 'pinned'; save(); render(); },
+  noteView:     el => { data.settings.noteCompact = el.dataset.v === 'compact'; save(); render(); },
+  editNote:     el => openNoteForm(data.notes.find(n => n.id === el.dataset.id)),
+  saveNote:     el => saveNote(el.dataset.id),
+  deleteNote:   el => deleteNote(el.dataset.id),
+  pickNoteColor:el => { $('#n_color').value = el.dataset.v; document.querySelectorAll('.color-dot').forEach(d => d.classList.toggle('on', d === el)); },
+  newContract:  () => openContractForm(),
+  editContract: el => openContractForm(data.contracts.find(c => c.id === el.dataset.id)),
+  saveContract: el => saveContract(el.dataset.id),
+  editMisc:     el => openMiscForm(data.misc.find(m => m.id === el.dataset.id)),
+  saveMisc:     el => { const m = data.misc.find(x => x.id === el.dataset.id); m.title = $('#x_title').value.trim(); m.note = $('#x_note').value; save(); closeModal(); render(); },
+  openFile:     el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), false),
+  downloadFile: el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), true),
+  deleteStored: el => deleteStored(el.dataset.list, el.dataset.id),
+  go:           el => { currentPage = el.dataset.page; tenantView = 'current'; render(); },
+  newTenant:    () => openTenantForm(),
+  editTenant:   el => openTenantForm(data.tenants.find(t => t.id === el.dataset.id)),
+  saveTenant:   el => saveTenant(el.dataset.id),
+  deleteTenant: el => deleteTenant(el.dataset.id),
+  archiveTenant:el => archiveTenant(el.dataset.id),
+  openRates:    el => openRates(el.dataset.id),
+  editPayDeposit: el => editPayDeposit(el.dataset.id, el.dataset.tenant),
+  editMoveIn:   el => openEditMoveIn(el.dataset.sid),
+  saveMoveIn:   el => saveMoveIn(el.dataset.sid),
+  editRentAmt:  el => openRentAdjust(el.dataset.id, el.dataset.key),
+  saveRentAmt:  el => saveRentAmt(el.dataset.id, el.dataset.key),
+  rentAmtFill:  el => { $('#ra_amt').value = el.dataset.v; },
+  cancelTenant: el => openCancelTenant(el.dataset.id),
+  doCancelTenant: el => doCancelTenant(el.dataset.id),
+  undoCancelTenant: el => undoCancelTenant(el.dataset.id),
+  newEquip:     el => openEquipForm(null, el.dataset.loc),
+  editEquip:    el => openEquipForm(data.equipment.find(e => e.id === el.dataset.id)),
+  saveEquip:    el => saveEquip(el.dataset.id),
+  scrapEquip:   el => openScrap(el.dataset.id),
+  doScrap:      el => doScrap(el.dataset.id),
+  unscrapEquip: el => unscrapEquip(el.dataset.id),
+  deleteEquip:  el => deleteEquip(el.dataset.id),
+  newMaint:     () => openMaintForm(),
+  maintRange:   el => { [maintFrom, maintTo] = presetRange(el.dataset.v); render(); },
+  equipRange:   el => { [equipFrom, equipTo] = presetRange(el.dataset.v); render(); },
+  maintTypePick:el => { maintType = maintType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  rptRange:     el => { [rptFrom, rptTo] = presetRange(el.dataset.v); render(); },
+  rptBasis:     el => { rptBasis = el.dataset.v; render(); },
+  newAdj:       () => openAdjForm(),
+  editAdj:      el => openAdjForm(data.bankAdj.find(a => a.id === el.dataset.id)),
+  saveAdj:      el => saveAdj(el.dataset.id),
+  deleteAdj:    el => deleteAdj(el.dataset.id),
+  adjPreset:    el => { $('#a_item').value = el.dataset.v; $('#a_dir').value = el.dataset.dir; $('#a_amount').focus(); },
+  saveRecon:    () => saveRecon(),
+  deleteRecon:  el => { if(!confirm('確定刪除這筆對帳紀錄？')) return; data.recons = data.recons.filter(r => r.id !== el.dataset.id); save(); render(); },
+  ledgerReset:  () => { ledgerFrom = ''; ledgerTo = ''; render(); },
+  billRange:    el => { [billFrom, billTo] = presetRange(el.dataset.v); render(); },
+  billTypePick: el => { billType = billType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  newBill:      () => openBillForm(),
+  editBill:     el => openBillForm(data.bills.find(b => b.id === el.dataset.id)),
+  saveBill:     el => saveBill(el.dataset.id),
+  deleteBill:   el => deleteBill(el.dataset.id),
+  billPaidAll:  () => { $('#b_paid').value = $('#b_amount').value; },
+  addBillType:  () => addBillType(),
+  removeBillType: el => removeBillType(el.dataset.v),
+  moveBillType: el => moveBillType(el.dataset.v, Number(el.dataset.dir)),
+  opexRange:    el => { [opexFrom, opexTo] = presetRange(el.dataset.v); render(); },
+  opexTypePick: el => { opexType = opexType === el.dataset.v ? 'all' : el.dataset.v; render(); },
+  newOpex:      () => openOpexForm(),
+  editOpex:     el => openOpexForm(data.opex.find(x => x.id === el.dataset.id)),
+  saveOpex:     el => saveOpex(el.dataset.id),
+  deleteOpex:   el => deleteOpex(el.dataset.id),
+  opexPaidAll:  () => { $('#o_paid').value = $('#o_amount').value; },
+  opexSaveAsTemplate: () => opexSaveAsTemplate(),
+  openOpexTemplates:  () => openOpexTemplates(),
+  newOpexTemplate:    () => openOpexTemplateForm(),
+  editOpexTemplate:   el => openOpexTemplateForm(data.opexTemplates.find(t => t.id === el.dataset.id)),
+  saveOpexTemplate:   el => saveOpexTemplate(el.dataset.id),
+  deleteOpexTemplate: el => deleteOpexTemplate(el.dataset.id),
+  openMessage:  el => openMessage(el.dataset.id),
+  msgKind:      el => openMessage(el.dataset.id, el.dataset.v),
+  copyMsg:      () => copyMsg(),
+  insertPh:     el => insertPlaceholder(el.dataset.v),
+  resetTemplates: () => { if(!confirm('把兩段訊息恢復成預設內容？')) return; data.settings.tplUpcoming = DEFAULT_SETTINGS.tplUpcoming; data.settings.tplOverdue = DEFAULT_SETTINGS.tplOverdue; save(); render(); },
+  useOpexTemplate:    el => { openOpexForm(); $('#o_template').value = el.dataset.id; applyOpexTemplate(el.dataset.id); },
+  paidAll:      () => { $('#m_paid').value = $('#m_amount').value; },
+  saveAsTemplate: () => saveAsTemplate(),
+  openTemplates:() => openTemplates(),
+  newTemplate:  () => openTemplateForm(),
+  editTemplate: el => openTemplateForm(data.maintTemplates.find(t => t.id === el.dataset.id)),
+  saveTemplate: el => saveTemplate(el.dataset.id),
+  deleteTemplate: el => deleteTemplate(el.dataset.id),
+  useTemplate:  el => { openMaintForm(); $('#m_template').value = el.dataset.id; applyTemplate(el.dataset.id); },
+  editMaint:    el => openMaintForm(data.maintenance.find(m => m.id === el.dataset.id)),
+  saveMaint:    el => saveMaint(el.dataset.id),
+  deleteMaint:  el => deleteMaint(el.dataset.id),
+  addRate:      el => addRate(el.dataset.id),
+  deleteRate:   el => deleteRate(el.dataset.id, el.dataset.cid),
+  pickTenant:   el => openPickTenant(el.dataset.room),
+  putInRoom:    el => putInRoom(el.dataset.room, el.dataset.id),
+  pickForRoom:  el => pickForRoom(el.dataset.room, el.dataset.id),
+  removeFromRoom: el => removeFromRoom(el.dataset.room),
+  doRemoveFromRoom: el => doRemoveFromRoom(el.dataset.room),
+  doArchiveTenant: el => doArchiveTenant(el.dataset.id),
+  fixMoveOut:   el => openFixMoveOut(el.dataset.sid),
+  saveFixMoveOut: el => saveFixMoveOut(el.dataset.sid),
+  restoreTenant:el => restoreTenant(el.dataset.id),
+  openAccount:  el => openAccount(el.dataset.id),
+  addRefund:    el => addRefund(el.dataset.id),
+  deleteRefund: el => deleteRefund(el.dataset.id, el.dataset.tenant),
+  accountMonth: el => { const n = Number(el.dataset.v); accountMonth = n === 0 ? today().slice(0,7) : shiftMonth(accountMonth, n); render(); },
+  loadSample:   () => loadSample(),
+  addPayment:   el => addPayment(el.dataset.id),
+  deletePayment:el => deletePayment(el.dataset.id, el.dataset.tenant),
+  tenantView:   el => { tenantView = el.dataset.v; render(); },
+  closeModal:   () => closeModal(),
+  addReading:   el => addReading(el.dataset.kind, el.dataset.meter),
+  meterHistory: el => openMeterHistory(el.dataset.kind, el.dataset.meter),
+  deleteReading:el => deleteReading(el.dataset.kind, el.dataset.meter, el.dataset.id)
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if(el && ACTIONS[el.dataset.act]) ACTIONS[el.dataset.act](el);
+});
+$('#version').textContent = 'v' + APP_VERSION;
+// 初始度數：輸入完（離開欄位）就自動儲存
+document.addEventListener('change', e => {
+  if(e.target.id === 'miscInput'){ uploadMisc(e.target.files); return; }
+  if(e.target.id === 'miscCompress'){ data.settings.miscCompress = e.target.checked; save(); return; }
+  if(e.target.id === 'c_file' && e.target.files[0] && !$('#c_title').value.trim()){ $('#c_title').value = e.target.files[0].name.replace(/\.[^.]+$/, ''); }
+  const el = e.target;
+  if(el.dataset.chg === 'initial'){
+    const m = meterOf(el.dataset.kind, el.dataset.meter), v = el.value === '' ? '' : Number(el.value);
+    if(!confirmMeterChange(el.dataset.kind, el.dataset.meter, () => { m.initial = v; }, '初始度數')){ render(); return; }   // 取消 → 還原畫面
+    m.initial = v;
+    save(); render();
+  }
+  if(el.id === 'accountMonth' && el.value){ accountMonth = el.value; render(); return; }
+  if(el.id === 'equipFilter'){ equipFilter = el.value; render(); return; }
+  if(el.id === 'equipShowScrapped'){ equipShowScrapped = el.checked; render(); return; }
+  if(el.id === 'equipSumWithScrapped'){ equipSumWithScrapped = el.checked; render(); return; }
+  if(el.id === 'maintFilter'){ maintFilter = el.value; render(); return; }
+  if(el.id === 'maintFrom'){ maintFrom = el.value; render(); return; }
+  if(el.id === 'maintTo'){ maintTo = el.value; render(); return; }
+  if(el.id === 'maintType'){ maintType = el.value; render(); return; }
+  if(el.id === 'opexFrom'){ opexFrom = el.value; render(); return; }
+  if(el.id === 'opexTo'){ opexTo = el.value; render(); return; }
+  if(el.id === 'opexType'){ opexType = el.value; render(); return; }
+  if(el.id === 'rptFrom'){ rptFrom = el.value; render(); return; }
+  if(el.id === 'r_kind'){ updateRefundForm(); return; }
+  if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }
+  if(el.dataset.bank){ data.bank = data.bank || {}; const k = el.dataset.bank;
+    data.bank[k] = k === 'includeDeposit' ? el.checked : k === 'openingBalance' ? Number(el.value)||0 : el.value; save(); render(); return; }
+  if(el.id === 'reconDate'){ reconDate = el.value || today(); render(); return; }
+  if(el.id === 'reconBank'){ reconBankInput = el.value; render(); return; }
+  if(el.id === 'ledgerFrom'){ ledgerFrom = el.value; render(); return; }
+  if(el.id === 'ledgerTo'){ ledgerTo = el.value; render(); return; }
+  if(el.id === 'ledgerOnlyOpen'){ ledgerOnlyOpen = el.checked; render(); return; }
+  if(el.dataset.clear){ const set = new Set(data.reconCleared || []); el.checked ? set.add(el.dataset.clear) : set.delete(el.dataset.clear);
+    data.reconCleared = [...set]; save(); render(); return; }
+  if(el.id === 'billTo'){ billTo = el.value; render(); return; }
+  if(el.id === 'billType'){ billType = el.value; render(); return; }
+  if(el.id === 'rptTo'){ rptTo = el.value; render(); return; }
+  if(el.id === 'o_template'){ applyOpexTemplate(el.value); return; }
+  if(el.dataset.set){ saveSetting(el); render(); return; }
+  if(el.id === 'equipFrom'){ equipFrom = el.value; render(); return; }
+  if(el.id === 'equipTo'){ equipTo = el.value; render(); return; }
+  if(el.id === 'm_location'){ $('#m_equip').innerHTML = equipOptions(el.value, ''); return; }
+  if(el.id === 'm_template'){ applyTemplate(el.value); return; }
+  if(el.dataset.chg === 'initialDate'){
+    const m = meterOf(el.dataset.kind, el.dataset.meter), v = el.value;
+    if(!confirmMeterChange(el.dataset.kind, el.dataset.meter, () => { m.initialDate = v; }, '初始日期')){ render(); return; }
+    m.initialDate = v;
+    save(); render();
+  }
+});
+// 在抄表度數欄按 Enter 也可以新增
+document.addEventListener('input', e => { if(e.target.dataset && e.target.dataset.set && e.target.tagName === 'TEXTAREA') saveSetting(e.target); });
+document.addEventListener('input', e => { if(e.target.id && e.target.id.startsWith('r_')) updateRefundForm(); });
+// 備忘錄搜尋：用注音、拼音等輸入法打字時，選字還沒完成（composing）就不要重畫畫面，
+// 不然會把還在組字的注音符號一起當成文字留下來；選完字（compositionend）才更新結果
+const SEARCH_BOXES = { noteQuery: v => noteQuery = v, contractQuery: v => contractQuery = v };
+function applySearch(el){
+  SEARCH_BOXES[el.id](el.value); const pos = el.selectionStart, id = el.id;
+  render(); const q = $('#' + id); q.focus(); q.setSelectionRange(pos, pos);
+}
+document.addEventListener('input', e => { if(SEARCH_BOXES[e.target.id] && !e.isComposing) applySearch(e.target); });
+document.addEventListener('compositionend', e => { if(SEARCH_BOXES[e.target.id]) applySearch(e.target); });
+// 拖曳上傳（雜項）
+document.addEventListener('dragover', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z){ e.preventDefault(); z.classList.add('over'); } });
+document.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z) z.classList.remove('over'); });
+document.addEventListener('drop', e => { const z = e.target.closest && e.target.closest('#miscDrop'); if(z){ e.preventDefault(); z.classList.remove('over'); uploadMisc(e.dataTransfer.files); } });
+document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('tpl-area')) lastTplArea = e.target; });
+document.addEventListener('keydown', e => {
+  if(e.key === 'Enter' && e.target.id === 'newBillType'){ addBillType(); return; }
+  if(e.key === 'Enter' && e.target.id && e.target.id.startsWith('mv_')) addReading(e.target.dataset.kind, e.target.dataset.meter);
+});
+render();

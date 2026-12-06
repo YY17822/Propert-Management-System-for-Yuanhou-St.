@@ -1,0 +1,175 @@
+/* =========================================================
+   Room 分頁：房間、放入／移出房客
+   ========================================================= */
+// 舊資料轉入時「退租日未知」的紀錄，可以在 Tenant 卡片補填
+function openFixMoveOut(sid){
+  const s = data.stays.find(x => x.id === sid), t = data.tenants.find(x => x.id === s.tenantId);
+  moveOutModal(`補填退租日・${esc(t.name)}`, `${esc(s.roomId)} 這段入住的實際退租日。`,
+    'saveFixMoveOut', `data-sid="${s.id}"`, defaultMoveOut(t), s);
+}
+function saveFixMoveOut(sid){
+  const s = data.stays.find(x => x.id === sid), d = readMoveOut(s);
+  if(!d) return;
+  s.moveOut = d; delete s.needsCheck;
+  save(); closeModal(); render(); warnHandover(data.tenants.find(x => x.id === s.tenantId), s);
+}
+// 房間卡片裡的電費／水費小區塊：最新抄表＋本期用量＋金額（有房客才知道單價）
+// 房間卡片的電費／水費：有房客 → 看帳款（房客實際應繳、是否已收、欠幾期）；空房 → 只顯示最新抄表
+function roomUtility(kind, no, t, acc){
+  const K = METER_KINDS[kind], name = kind === 'elec' ? '電費' : '水費', now = today();
+  if(!t){
+    const rows = meterRows(meterOf(kind, no)), last = rows[rows.length-1];
+    return `<div class="util"><div class="util-h">${K.icon} ${name}</div>
+      <div class="small muted">${last ? `空房・最新抄表 ${esc(last.date)}・${last.value} 度` : '尚無抄表紀錄'}</div></div>`;
+  }
+  const items = acc.items.filter(i => i.kind === kind && i.roomId === no);   // 只看這間房的表產生的費用
+  if(!items.length){
+    const rate = rateAt(t, kind, now);
+    return `<div class="util"><div class="util-h">${K.icon} ${name}</div>
+      <div class="small muted">${rate === '' || rate == null ? '房客未設定單價，不計費' : meterNoInitDate(kind, no) ? `<span class="warn">${K.icon === '⚡' ? '電表' : '水表'}沒填「初始日期」，第一期無法計費，請到${K.icon === '⚡' ? '電表' : '水表'}分頁補上</span>`
+        : '目前沒有應繳的' + name + '（入住後還沒有完整的抄表期間）'}</div></div>`;
+  }
+  const last = items[items.length-1];
+  const st = last.covered >= last.amount ? '<span class="paid-mark">✓ 已收</span>'
+           : last.due > now ? `<span class="small muted">${md(last.due)} 收・未到期</span>`
+           : last.covered > 0 ? `<span class="part-mark">已收 ${money(last.covered)}</span>`
+           : '<span class="warn">未收</span>';
+  const owe = items.filter(i => i.due <= now && i.covered < i.amount);
+  const oweSum = owe.reduce((a,i) => a + i.amount - i.covered, 0);
+  return `<div class="util">
+    <div class="util-h">${K.icon} ${name}<span>${st}</span></div>
+    ${meterNoInitDate(kind, no) ? `<div class="warn small">⚠ ${kind === 'elec' ? '電表' : '水表'}沒填「初始日期」，第一期無法計費</div>` : ''}
+    <div class="small muted">最近一期 ${periodText(last.reading)}</div>
+    <div>${last.reading.usage} 度 × $${last.rate} ＝ <b>${money(last.amount)}</b></div>
+    ${owe.length ? `<div class="owe-line">⚠ 欠 ${owe.length} 期，共 <b>${money(oweSum)}</b>
+        <span class="small">（${owe.map(i => md(i.reading.date)).join('、')} 抄表）</span></div>`
+      : '<div class="small" style="color:#2f8a3a;margin-top:2px">已到期的' + name + '都繳清了</div>'}
+  </div>`;
+}
+function renderRoom(){
+  const cards = ROOMS.map(no => {
+    const t = tenantInRoom(no), acc = t ? accountOf(t) : null;
+    const box = t ? `
+      <div class="room-box filled">
+        <div class="rt-name">👤 ${esc(t.name)} <span class="small muted">${esc(t.phone)}</span></div>
+        <dl class="rt-dl">
+          <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}${leaseBadge(t)}</dd>
+          <dt>月租金</dt><dd>${money(rateAt(t, 'rent', today()))}・${PAY_CYCLE[t.payCycle] || '—'}</dd>
+        </dl>
+        ${stayMeterIssues(t, openStayOf(t.id)).length ? `<div class="warn small" style="margin-bottom:6px">⚠ 入住日 ${esc(openStayOf(t.id).moveIn)} 沒有抄表</div>` : ''}
+        ${(s => canEditMoveIn(s) ? `<div class="small" style="color:#b26a00;margin-bottom:6px">預定 ${esc(s.moveIn)} 入住 <button class="btn sm" data-act="editMoveIn" data-sid="${s.id}">修改</button></div>` : '')(openStayOf(t.id))}
+        <button class="btn sm danger" data-act="removeFromRoom" data-room="${no}">移出房客</button>
+        ${canCancel(t) ? `<button class="btn sm" data-act="cancelTenant" data-id="${t.id}">取消入住</button>` : ''}
+      </div>`
+    : `<div class="room-box">
+        <div>空房</div>
+        <button class="btn sm primary" data-act="pickTenant" data-room="${no}">＋ 放入房客</button>
+      </div>`;
+    return `
+    <div class="room">
+      <div class="room-title">${no === '車庫' ? '🚗 車庫' : '🚪 ' + no}
+        <span class="chip ${t ? 'on' : ''}">${t ? '出租中' : '空房'}</span></div>
+      ${box}
+      ${roomUtility('elec', no, t, acc)}
+      ${roomUtility('water', no, t, acc)}
+      ${t ? `<div class="room-foot">
+          ${acc.balance > 0 ? `<span>房客目前尚欠合計 <b class="owe-text">${money(acc.balance)}</b><span class="small muted">（含房租）</span></span>`
+            : acc.balance < 0 ? `<span>房客預收 <b>${money(-acc.balance)}</b></span>` : '<span style="color:#2f8a3a">✓ 房客帳款已結清</span>'}
+          <button class="btn sm" data-act="openAccount" data-id="${t.id}">看帳款</button></div>` : ''}
+    </div>`;
+  }).join('');
+  const used = ROOMS.filter(tenantInRoom).length;
+  return `${notYetBanner(false)}${leaseBanner()}
+    <div class="toolbar"><h2>Room</h2><span class="muted small">出租中 ${used} / ${ROOMS.length} 間</span></div>
+    <div class="room-grid">${cards}</div>`;
+}
+// 選擇要放入房間的房客（只列出還沒有房間的目前房客）
+function openPickTenant(no){
+  const free = data.tenants.filter(t => !t.archived && !t.roomId && !t.cancelledAt);
+  openModal(`
+    <h3>放入房客・${no}</h3>
+    ${free.length ? `
+      <div class="small muted" style="margin-bottom:10px">以下是還沒有房間的房客：</div>
+      <div class="pick-list">${free.map(t => `
+        <button class="pick" data-act="pickForRoom" data-room="${no}" data-id="${t.id}">
+          <b>👤 ${esc(t.name)}</b><span class="small muted">${esc(t.phone)}　月租 ${money(t.rent)}</span>
+        </button>`).join('')}</div>`
+    : `<div class="muted" style="padding:16px 0">沒有可以放入的房客。請先到「Tenant」新增房客（已經在其他房間的房客不會出現在這裡）。</div>`}
+    <div class="form-actions"><button class="btn" data-act="closeModal">取消</button></div>`);
+}
+// 選好房客 → 填入住日（預設：第一次入住用起租日；換房、再入住用今天）
+function pickForRoom(no, id){
+  const t = data.tenants.find(t => t.id === id), first = !staysOf(id).length;
+  openModal(`
+    <h3>放入房客・${esc(no)}</h3>
+    <div class="small muted" style="margin-bottom:10px">「${esc(t.name)}」入住 ${esc(no)}。入住當天請抄電表、水表，水電費從那天的度數開始算。</div>
+    <div class="form"><label>入住日 <input type="date" id="mi_date" value="${esc(first && t.startDate ? t.startDate : today())}"></label></div>
+    <div class="form-actions">
+      <button class="btn" data-act="pickTenant" data-room="${esc(no)}">上一步</button>
+      <button class="btn primary" data-act="putInRoom" data-room="${esc(no)}" data-id="${t.id}">確定</button>
+    </div>`);
+}
+function openEditMoveIn(sid){
+  const s = data.stays.find(x => x.id === sid), t = data.tenants.find(x => x.id === s.tenantId);
+  openModal(`
+    <h3>修改入住日・${esc(t.name)}</h3>
+    <div class="small muted" style="margin-bottom:10px">${esc(s.roomId)} 目前預定 ${esc(s.moveIn)} 入住。請填房客實際拿鑰匙、你去抄表的那天。（房租照起租日 ${show(t.startDate)} 計算，不受影響）</div>
+    <div class="form"><label>入住日 <input type="date" id="mi_date" value="${esc(s.moveIn)}"></label></div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn primary" data-act="saveMoveIn" data-sid="${s.id}">儲存</button>
+    </div>`);
+}
+function saveMoveIn(sid){
+  const s = data.stays.find(x => x.id === sid), t = data.tenants.find(x => x.id === s.tenantId), d = $('#mi_date').value;
+  if(!d){ alert('請選擇入住日'); return; }
+  if(!canEditMoveIn(s)){ alert('這段已經入住，不能修改入住日'); return; }
+  const why = moveInBlock(s.roomId, t.id, d, s.id);
+  if(why){ alert(why); return; }
+  s.moveIn = d;
+  save(); closeModal(); render(); warnHandover(t, s);
+}
+function putInRoom(no, id){
+  const t = data.tenants.find(t => t.id === id), d = $('#mi_date') ? $('#mi_date').value : today();
+  if(!d){ alert('請選擇入住日'); return; }
+  const why = moveInBlock(no, id, d);
+  if(why){ alert(why); return; }
+  t.roomId = no;
+  closeStay(id, d);   // 保險：如果還有沒關的舊紀錄，先關掉
+  const s = { id:'st' + Date.now(), tenantId:id, roomId:no, moveIn:d, moveOut:'' };
+  data.stays.push(s);
+  save(); closeModal(); render(); warnHandover(t, s);
+}
+function moveOutModal(title, desc, act, attrs, value, stay){
+  openModal(`
+    <h3>${title}</h3>
+    <div class="small muted" style="margin-bottom:10px">${desc}<br>退租當天請抄電表、水表，水電費算到那天的度數為止。</div>
+    <div class="form">
+      <label>退租日 <input type="date" id="mo_date" value="${esc(value)}" ${stay && stay.moveIn ? `min="${esc(stay.moveIn)}"` : ''}></label>
+      <div class="small muted" style="align-self:end">${stay ? `入住日：${show(stay.moveIn)}` : ''}</div>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="closeModal">取消</button>
+      <button class="btn danger" data-act="${act}" ${attrs}>確定</button>
+    </div>`);
+}
+// 讀取並檢查視窗裡的退租日，有問題回傳 null
+function readMoveOut(stay){
+  const d = $('#mo_date').value;
+  if(!d){ alert('請選擇退租日'); return null; }
+  if(stay && stay.moveIn && d < stay.moveIn){ alert(`退租日不能早於入住日 ${stay.moveIn}`); return null; }
+  return d;
+}
+function removeFromRoom(no){   // 移出時記下最後住的房間，報表用
+  const t = tenantInRoom(no);
+  moveOutModal(`移出房客・${no === '車庫' ? '車庫' : no}`,
+    `把「${esc(t.name)}」移出 ${esc(no)}，房客資料會保留在 Tenant 分頁。`,
+    'doRemoveFromRoom', `data-room="${esc(no)}"`, defaultMoveOut(t), openStayOf(t.id));
+}
+function doRemoveFromRoom(no){
+  const t = tenantInRoom(no), d = readMoveOut(openStayOf(t.id));
+  if(!d) return;
+  t.lastRoomId = t.roomId; t.roomId = '';
+  const s = closeStay(t.id, d);   // 入住紀錄補上退租日
+  save(); closeModal(); render(); warnHandover(t, s);
+}
