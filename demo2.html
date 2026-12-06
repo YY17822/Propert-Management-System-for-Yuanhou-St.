@@ -54,7 +54,8 @@ main{padding:24px;max-width:1200px;margin:0 auto}
 .room-box.filled .btn{align-self:flex-start}
 .rt-name{font-weight:700;font-size:15px}
 .rt-dl{grid-template-columns:44px 1fr;font-size:13px;gap:3px 6px}
-.rt-dl dd{white-space:nowrap}
+.rt-dl dd{white-space:nowrap;min-width:0}
+.lease-badge{white-space:normal;overflow-wrap:anywhere;line-height:1.4;margin-top:2px}
 .room-title{display:flex;justify-content:space-between;align-items:center}
 .chip{font-size:12px;font-weight:600;padding:2px 9px;border-radius:20px;background:var(--panel-soft);color:var(--muted);border:1px solid var(--line)}
 .chip.on{background:var(--accent);color:#fff;border-color:var(--accent)}
@@ -292,7 +293,7 @@ dt{color:var(--muted)} dd{margin:0}
 const STORAGE_KEY = 'suiteDemo2';
 
 // 版本號：每次修改程式就 +1
-const APP_VERSION = 46;
+const APP_VERSION = 50;
 
 // 房間清單（固定）
 const ROOMS = ['101','102','103','201','202','203','301','302','303','車庫'];
@@ -495,7 +496,7 @@ function chargeableFor(t, r, s, kind){
     const en = handoverDate(kind, s.roomId, s.moveOut, +1) || s.moveOut;
     if(r.date > en) return false;
   }
-  else if(b.to && r.fromDate > b.to) return false;               // 還住著：沿用到期日（到期後才開始的期間不收）
+  else if(s.needsCheck && b.to && r.fromDate > b.to) return false; // 舊資料退租日未知：先用到期日（還住著的照常收，不停在到期日）
   return true;
 }
 
@@ -571,7 +572,7 @@ function renderRoom(){
       <div class="room-box filled">
         <div class="rt-name">👤 ${esc(t.name)} <span class="small muted">${esc(t.phone)}</span></div>
         <dl class="rt-dl">
-          <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}</dd>
+          <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}${leaseBadge(t)}</dd>
           <dt>月租金</dt><dd>${money(rateAt(t, 'rent', today()))}・${PAY_CYCLE[t.payCycle] || '—'}</dd>
         </dl>
         ${stayMeterIssues(t, openStayOf(t.id)).length ? `<div class="warn small" style="margin-bottom:6px">⚠ 入住日 ${esc(openStayOf(t.id).moveIn)} 沒有抄表</div>` : ''}
@@ -597,7 +598,7 @@ function renderRoom(){
     </div>`;
   }).join('');
   const used = ROOMS.filter(tenantInRoom).length;
-  return `${notYetBanner(false)}
+  return `${notYetBanner(false)}${leaseBanner()}
     <div class="toolbar"><h2>Room</h2><span class="muted small">出租中 ${used} / ${ROOMS.length} 間</span></div>
     <div class="room-grid">${cards}</div>`;
 }
@@ -736,7 +737,7 @@ function personCard(t){
 
       <div class="section">租約資料</div>
       <dl>
-        <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}</dd>
+        <dt>租期</dt><dd>${show(t.startDate)} ～ ${show(t.endDate)}${leaseBadge(t)}</dd>
         <dt>月租金</dt><dd>${rateDisplay(t, 'rent')}</dd>
         <dt>繳費週期</dt><dd>${PAY_CYCLE[t.payCycle] || '—'}</dd>
         <dt>電費</dt><dd>${rateDisplay(t, 'elec')}</dd>
@@ -1022,6 +1023,35 @@ const METER_KINDS = {
            label: id => id==='車庫' ? '🚗 車庫' : id==='公共用水' ? '🚰 公共用水' : '💧 ' + id }
 };
 
+// 改表的初始度數或初始日期前，試算會改到哪些房客的水電費（含已歸檔的）
+//   change() 直接改表，試算完會還原；回傳 { lines:[...], archived:有沒有歸檔房客 }
+function meterChangeImpact(kind, room, change){
+  const m = meterOf(kind, room), snap = JSON.stringify(m);
+  const who = data.tenants.filter(t => stayList(t).some(s => s.roomId === room));
+  const sum = t => chargesOf(t).filter(i => i.kind === kind && i.roomId === room)
+    .map(i => `${i.reading.fromDate || '?'}～${i.reading.date}|${i.amount}`);
+  const before = who.map(sum);
+  change();
+  const after = who.map(sum);
+  Object.keys(m).forEach(k => delete m[k]); Object.assign(m, JSON.parse(snap));
+  const lines = []; let archived = false;
+  who.forEach((t, k) => {
+    if(JSON.stringify(before[k]) === JSON.stringify(after[k])) return;
+    const tot = arr => arr.reduce((a,x) => a + Number(x.split('|')[1]), 0);
+    if(t.archived) archived = true;
+    const nm = kind === 'elec' ? '電費' : '水費', b = tot(before[k]), a = tot(after[k]);
+    lines.push(`${t.name}${t.archived ? '（已歸檔）' : ''}：` + (b !== a ? `${nm}合計 ${money(b)} → ${money(a)}` : `${nm}金額不變，但計費期間的日期會改變`));
+  });
+  return { lines, archived };
+}
+function confirmMeterChange(kind, room, change, what){
+  const imp = meterChangeImpact(kind, room, change);
+  if(!imp.lines.length) return true;
+  return confirm(`修改 ${room} ${kind === 'elec' ? '電表' : '水表'}的${what}，會改到這些房客的水電費：\n\n・${imp.lines.join('\n・')}\n\n`
+    + (imp.archived ? '⚠ 其中有已歸檔（已結清）的房客，改了之後他的帳就對不起來了。\n\n' : '')
+    + '初始度數／初始日期只在第一次設定表的時候填。確定要修改嗎？');
+}
+
 function meterOf(kind, id){
   const store = METER_KINDS[kind].store;
   data[store] = data[store] || {};
@@ -1148,9 +1178,11 @@ function tenantState(t){
 }
 const lastStayOf = t => { const l = staysOf(t.id); return l[l.length - 1] || null; };
 const lastRoomOf = t => t.roomId || (lastStayOf(t) || {}).roomId || t.lastRoomId || '';
-// 房租算到哪天：還住著或還沒入住 → 到期日；已退租 → 實際退租日（不論比到期日早或晚）
+// 租約已到期但房客還住著（續住）
+const isHoldover = t => !!(t.roomId && t.endDate && t.endDate < today());
+// 房租算到哪天：還住著 → 到期日（已到期還住著 → 不設終點，續住照算）；還沒入住 → 到期日；已退租 → 實際退租日
 function rentEnd(t){
-  if(t.roomId) return t.endDate || '';
+  if(t.roomId) return isHoldover(t) ? '' : (t.endDate || '');
   const s = lastStayOf(t);
   if(!s) return t.endDate || '';
   if(s.moveOut) return s.moveOut;
@@ -1161,10 +1193,11 @@ function rentEnd(t){
 function rentPeriods(t){
   if(t.cancelledAt) return [];                                     // 取消入住：不收房租
   if(!t.startDate || t.rent === '' || t.rent == null) return [];
-  const n = CYCLE_MONTHS[t.payCycle] || 1, out = [], end = rentEnd(t);
+  const n = CYCLE_MONTHS[t.payCycle] || 1, out = [], end = rentEnd(t), hold = isHoldover(t), now = today();
   for(let i=0; i<600; i++){
     const from = addMonths(t.startDate, i*n);
     if(end && from > end) break;
+    if(hold && from > now) break;                                  // 續住：只產生到今天為止開始的期別（續約或退租後再定）
     const natEnd = addDays(addMonths(t.startDate, (i+1)*n), -1);   // 整期應該結束的日子
     const to = end && natEnd > end ? end : natEnd;
     const r = rateAt(t, 'rent', from);                              // 這期第一天有效的月租（續約調整不會改到過去的期別）
@@ -1181,7 +1214,7 @@ function rentPeriods(t){
     const key = from + '|' + to, ov = (t.rentAdjust || {})[key];
     const adjusted = partial && ov != null && ov !== '';
     out.push({ from, to, amount: adjusted ? Number(ov) : suggested, rent: Number(r) || 0,
-               full, partial, suggested, lenText, key, adjusted });
+               full, partial, suggested, lenText, key, adjusted, holdover: hold && from > t.endDate });
     if(out.length > 1 && from > addMonths(today(), 24)) break;   // 只算到兩年後，避免無限長
   }
   return out;
@@ -1214,6 +1247,7 @@ function chargesOf(t){
   rentPeriods(t).forEach(p => items.push({
     type:'房租', due:p.from, period:p, amount:p.amount,
     desc:`${p.from} ～ ${p.to}（${PAY_CYCLE[t.payCycle]||'月繳'}）`
+      + (p.holdover ? '　租約已到期，續住中' : '')
       + (p.partial ? `　不足一期（${p.lenText}）・${p.adjusted ? `自訂金額（建議 ${money(p.suggested)}）` : `按比例（整期 ${money(p.full)}）`}` : '') }));
   // 水電費：每一段入住，用「那間房的表」配上「那段日期」計算（不看目前房間，移出、歸檔、換房都不影響舊帳）
   const stays = stayList(t), multiRoom = new Set(stays.map(s => s.roomId)).size > 1, seen = new Set();
@@ -1323,11 +1357,12 @@ function renderAccount(){
 
     // 本月狀態
     let status;
-    if(!mItems.length)            status = '<span class="chip">本月無應收</span>';
+    if(!mItems.length)            status = arrears > 0 ? '' : '<span class="chip">本月無應收</span>';
     else if(mLeft <= 0)           status = '<span class="chip ok">已收齊 ✓</span>';
     else if(mCovered > 0)         status = `<span class="chip part">部分收款</span>`;
     else if(mItems.every(i => i.due > now)) status = '<span class="chip">尚未到期</span>';
     else                          status = '<span class="chip owe">未收</span>';
+    if(arrears > 0) status += `<span class="chip owe" style="${status ? 'margin-left:4px' : ''}">前期欠 ${money(arrears)}</span>`;   // 不只看本月：前期還欠就標出來
 
     const lines = mItems.map((i,k) => `
       <tr><td>${k===0 || mItems[k-1].due !== i.due ? i.due.slice(5).replace('-','/') : ''}</td><td>${i.type}</td>
@@ -1357,7 +1392,7 @@ function renderAccount(){
     </div>`;
   }).join('');
 
-  return `${notYetBanner()}
+  return `${notYetBanner()}${leaseBanner()}
     <div class="toolbar">
       <h2>帳款</h2>
       <div class="month-pick">
@@ -1377,6 +1412,27 @@ function renderAccount(){
     : `<div class="empty">目前沒有已入住房間的房客。請先到「Room」把房客放入房間。</div>`}
     ${movedOutSection()}
     ${notYetSection()}`;
+}
+
+// 租約到期提醒：還住著的房客，已到期（續住中）或在 N 天內到期（N 在設定分頁）
+function leaseAlert(t){
+  if(!t.roomId || !t.endDate) return null;
+  const now = today(), left = daysBetween(now, t.endDate), within = Number(settingsOf().leaseRemindDays) || 0;
+  if(left < 0) return { level:'expired', text:`租約 ${t.endDate} 已到期 ${-left} 天，續住中` };
+  if(left <= within) return { level:'soon', text: left === 0 ? `租約今天（${t.endDate}）到期` : `租約 ${t.endDate} 到期，剩 ${left} 天` };
+  return null;
+}
+const leaseBadge = t => { const a = leaseAlert(t); return a ? `<div class="small lease-badge ${a.level === 'expired' ? 'warn' : ''}" style="${a.level === 'soon' ? 'color:#b26a00' : ''}">⚠ ${esc(a.text)}</div>` : ''; };
+function leaseBanner(){
+  const list = data.tenants.filter(t => !t.archived).map(t => ({ t, a: leaseAlert(t) })).filter(x => x.a)
+    .sort((x,y) => x.t.endDate.localeCompare(y.t.endDate));
+  if(!list.length) return '';
+  const exp = list.filter(x => x.a.level === 'expired');
+  return `<div class="hint-box" style="border-color:${exp.length ? 'var(--bad)' : '#d88a1c'};margin-bottom:12px">
+    <b class="${exp.length ? 'warn' : ''}">⚠ 租約到期提醒（${exp.length ? `${exp.length} 位已到期` : ''}${exp.length && list.length > exp.length ? '、' : ''}${list.length > exp.length ? `${list.length - exp.length} 位快到期` : ''}）</b>
+    <div class="small">${list.map(x => `${esc(x.t.roomId)} ${esc(x.t.name)}：${esc(x.a.text)}
+      <button class="btn sm" data-act="editTenant" data-id="${x.t.id}">續約（改到期日）</button>`).join('<br>')}</div>
+    <div class="small muted">已到期還住著的，房租、水電照原本月租繼續算。續約：改到期日，要漲價的話到「調整單價／房租」新增生效日；不續住：到 Room 移出房客。</div></div>`;
 }
 
 // 已過起租日、還沒放進房間的房客
@@ -1641,7 +1697,7 @@ function openAccount(id){
     <div class="form pay-form">
       <label>收款日期<input type="date" id="p_date" value="${today()}"></label>
       <label>金額<input type="number" min="0" id="p_amount" value="${a.balance > 0 ? a.balance : ''}"></label>
-      ${(dep => dep ? `<label>其中押金<input type="number" min="0" id="p_deposit" value="${!a.pays.length ? dep.amount - dep.covered : 0}">
+      ${(dep => dep ? `<label>其中押金<input type="number" min="0" id="p_deposit" value="" placeholder="這筆有含押金才填">
         <span class="small muted">押金 ${money(dep.amount)}，已收 ${money(dep.covered)}${dep.amount > dep.covered ? `，還差 ${money(dep.amount - dep.covered)}` : ' ✓'}</span></label>` : '')(a.items.find(i => i.deposit && !i.refunded))}
       <label>方式<select id="p_method">${PAY_METHODS.map(m=>`<option>${m}</option>`).join('')}</select></label>
       <label>備註<input id="p_note" placeholder="例如：轉帳末五碼"></label>
@@ -1670,7 +1726,15 @@ function addPayment(id){
   const date = $('#p_date').value, amount = $('#p_amount').value;
   if(!date){ alert('請選擇收款日期'); return; }
   if(amount === '' || Number(amount) <= 0){ alert('請輸入收款金額'); return; }
-  const dep = $('#p_deposit') ? Number($('#p_deposit').value) || 0 : 0;
+  const depBox = $('#p_deposit'), depRaw = depBox ? depBox.value.trim() : '';
+  // 押金還沒收齊、這次又沒填「其中押金」→ 先問清楚，避免押金和房租混在一起
+  if(depBox && depRaw === ''){
+    const t = data.tenants.find(x => x.id === id), di = accountOf(t).items.find(i => i.deposit && !i.refunded);
+    const short = di ? di.amount - di.covered : 0;
+    if(short > 0 && !confirm(`押金還差 ${money(short)} 沒收齊，這筆 ${money(amount)} 沒有填「其中押金」。\n\n`
+        + `按「確定」：這筆全部算房租、水電費等，押金之後再收\n按「取消」：回去填「其中押金」`)){ depBox.focus(); return; }
+  }
+  const dep = Number(depRaw) || 0;
   if(dep < 0 || dep > Number(amount)){ alert('「其中押金」不能超過收款金額'); return; }
   data.payments = data.payments || [];
   data.payments.push({ id:'p'+Date.now(), tenantId:id, date, amount:Number(amount), deposit:dep, method:$('#p_method').value, note:$('#p_note').value.trim() });
@@ -2198,6 +2262,7 @@ function opexSaveAsTemplate(){
 const DEFAULT_SETTINGS = {
   billTypes: ['電費','水費','其他'],
   remindDaysBefore: 3,
+  leaseRemindDays: 30,
   overdueDaysAfter: 1,
   bankName: '', bankAccount: '', bankHolder: '',
   tplUpcoming:
@@ -2333,6 +2398,7 @@ function renderSettings(){
         <div class="form">
           <label>應收日前幾天開始提醒<input type="number" min="0" data-set="remindDaysBefore" value="${esc(st.remindDaysBefore)}"></label>
           <label>超過應收日幾天開始催繳<input type="number" min="1" data-set="overdueDaysAfter" value="${esc(st.overdueDaysAfter)}"></label>
+          <label>租約到期前幾天開始提醒<input type="number" min="0" data-set="leaseRemindDays" value="${esc(st.leaseRemindDays)}"></label>
         </div>
         <div class="small muted" style="margin-top:8px">例如設 3 和 1：12/05 要收的錢，12/02 起出現「繳費提醒」；12/06 還沒收到就出現「催繳」。</div>
       </div>
@@ -2371,7 +2437,7 @@ function insertPlaceholder(ph){
 }
 function saveSetting(el){
   data.settings = data.settings || {};
-  const k = el.dataset.set, num = ['remindDaysBefore','overdueDaysAfter'].includes(k);
+  const k = el.dataset.set, num = ['remindDaysBefore','overdueDaysAfter','leaseRemindDays'].includes(k);
   data.settings[k] = num ? Math.max(0, Number(el.value)||0) : el.value;
   save();
 }
@@ -3459,7 +3525,9 @@ document.addEventListener('change', e => {
   if(e.target.id === 'c_file' && e.target.files[0] && !$('#c_title').value.trim()){ $('#c_title').value = e.target.files[0].name.replace(/\.[^.]+$/, ''); }
   const el = e.target;
   if(el.dataset.chg === 'initial'){
-    meterOf(el.dataset.kind, el.dataset.meter).initial = el.value === '' ? '' : Number(el.value);
+    const m = meterOf(el.dataset.kind, el.dataset.meter), v = el.value === '' ? '' : Number(el.value);
+    if(!confirmMeterChange(el.dataset.kind, el.dataset.meter, () => { m.initial = v; }, '初始度數')){ render(); return; }   // 取消 → 還原畫面
+    m.initial = v;
     save(); render();
   }
   if(el.id === 'accountMonth' && el.value){ accountMonth = el.value; render(); return; }
@@ -3495,7 +3563,9 @@ document.addEventListener('change', e => {
   if(el.id === 'm_location'){ $('#m_equip').innerHTML = equipOptions(el.value, ''); return; }
   if(el.id === 'm_template'){ applyTemplate(el.value); return; }
   if(el.dataset.chg === 'initialDate'){
-    meterOf(el.dataset.kind, el.dataset.meter).initialDate = el.value;
+    const m = meterOf(el.dataset.kind, el.dataset.meter), v = el.value;
+    if(!confirmMeterChange(el.dataset.kind, el.dataset.meter, () => { m.initialDate = v; }, '初始日期')){ render(); return; }
+    m.initialDate = v;
     save(); render();
   }
 });
