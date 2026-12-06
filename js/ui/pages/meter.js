@@ -1,12 +1,18 @@
 /* =========================================================
    電表／水表分頁
    ========================================================= */
-function confirmMeterChange(kind, room, change, what){
+// 改表之前先試算會改到哪些房客的水電費；有影響就列出來確認（含已歸檔、合約已完成的）
+//   what：改了什麼（標題）；ask：最後一句問句。沒有影響回傳 null（呼叫的地方自己決定要不要再問）
+function meterImpactText(kind, room, change, what, ask){
   const imp = meterChangeImpact(kind, room, change);
-  if(!imp.lines.length) return true;
-  return confirm(`修改 ${room} ${kind === 'elec' ? '電表' : '水表'}的${what}，會改到這些房客的水電費：\n\n・${imp.lines.join('\n・')}\n\n`
-    + (imp.archived ? '⚠ 其中有已歸檔（已結清）的房客，改了之後他的帳就對不起來了。\n\n' : '')
-    + '初始度數／初始日期只在第一次設定表的時候填。確定要修改嗎？');
+  if(!imp.lines.length) return null;
+  return `${what}，會改到這些房客的水電費：\n\n・${imp.lines.join('\n・')}\n\n`
+    + (imp.archived ? '⚠ 其中有已經結清（已歸檔、合約已完成）的帳，改了之後他的帳就對不起來了，可能要補收或退款。\n\n' : '')
+    + ask;
+}
+function confirmMeterChange(kind, room, change, what){
+  const txt = meterImpactText(kind, room, change, `修改 ${room} ${kind === 'elec' ? '電表' : '水表'}的${what}`, '初始度數／初始日期只在第一次設定表的時候填。確定要修改嗎？');
+  return !txt || confirm(txt);
 }
 const domId = (kind, id) => kind + '_' + ROOMS.concat(['公共用電','公共用水']).indexOf(id);
 // 一列抄表紀錄（卡片和歷史視窗共用）
@@ -65,14 +71,21 @@ function addReading(kind, id){
   if(val === ''){ alert('請輸入抄表度數'); return; }
   const m = meterOf(kind, id);
   if(m.readings.some(r => r.date === date)){ alert('這一天已經有抄表紀錄了'); return; }
-  m.readings.push({ id:'r'+Date.now(), date, value:Number(val) });
+  const rec = { id:'r'+Date.now(), date, value:Number(val) };
+  if(m.readings.some(r => r.date > date)){              // 補登在兩筆舊抄表中間：會改到已經算好的水電費，先列出影響
+    const txt = meterImpactText(kind, id, () => { m.readings.push(rec); }, `補登 ${id} ${date} 的抄表（${val} 度）`, '確定要補登嗎？');
+    if(txt && !confirm(txt)) return;
+  }
+  m.readings.push(rec);
   save(); render();
   const row = meterRows(m).find(r => r.date === date);
   if(row.usage != null && row.usage < 0) alert('提醒：這次度數比上一次小，請確認是否輸入錯誤');
 }
 function deleteReading(kind, id, rid){
   const m = meterOf(kind, id), r = m.readings.find(x => x.id === rid);
-  if(!confirm(`確定刪除 ${r.date} 的抄表紀錄（${r.value} 度）？`)) return;
+  const txt = meterImpactText(kind, id, () => { m.readings = m.readings.filter(x => x.id !== rid); },
+    `刪除 ${id} ${r.date} 的抄表紀錄（${r.value} 度）`, '確定要刪除嗎？');
+  if(!confirm(txt || `確定刪除 ${r.date} 的抄表紀錄（${r.value} 度）？`)) return;
   m.readings = m.readings.filter(x => x.id !== rid);
   save(); render();
   if(!$('#modal').classList.contains('hidden')) openMeterHistory(kind, id);   // 在歷史視窗裡刪除，就更新視窗

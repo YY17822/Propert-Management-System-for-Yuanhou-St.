@@ -7,9 +7,11 @@ const bankOf = () => ({ ...BANK_DEFAULT, ...(data.bank || {}) });
 function bankFlows(){
   const b = bankOf(), out = [];
   const tName = id => (data.tenants.find(t => t.id === id) || {}).name || '';
-  const tRoom = id => { const t = data.tenants.find(x => x.id === id); return t ? (t.roomId || t.lastRoomId || '') : ''; };
-  (data.payments || []).forEach(p => out.push({ id:p.id, date:p.date, src:'房客收款', desc:`${tRoom(p.tenantId)} ${tName(p.tenantId)}・${p.method || ''}${p.note ? '・' + p.note : ''}`, amt: p.amount }));
-  (data.refunds || []).forEach(r => { if(Number(r.payout)) out.push({ id:r.id, date:r.date, src:'退款', desc:`${tRoom(r.tenantId)} ${tName(r.tenantId)}・${REFUND_KINDS[r.kind]}${r.note ? '・' + r.note : ''}`, amt: -Number(r.payout) }); });
+  // 房號：註明了合約的（押金、退押金）用那份合約的房間；其他用那天房客屬於的房間（換房前收的算舊房間）
+  const tRoom = (id, lid, date) => { const l = lid && leaseById(lid); if(l && l.roomId) return l.roomId;
+    const t = data.tenants.find(x => x.id === id); return t ? roomAt(t, date) : ''; };
+  (data.payments || []).forEach(p => out.push({ id:p.id, date:p.date, src:'房客收款', desc:`${tRoom(p.tenantId, Number(p.deposit) ? p.leaseId : '', p.date)} ${tName(p.tenantId)}・${p.method || ''}${p.note ? '・' + p.note : ''}`, amt: p.amount }));
+  (data.refunds || []).forEach(r => { if(Number(r.payout)) out.push({ id:r.id, date:r.date, src:'退款', desc:`${tRoom(r.tenantId, r.leaseId, r.date)} ${tName(r.tenantId)}・${REFUND_KINDS[r.kind]}${r.note ? '・' + r.note : ''}`, amt: -Number(r.payout) }); });
   data.equipment.forEach(e => { if(Number(e.price)) out.push({ id:e.id, date:e.purchaseDate, src:'設備', desc:`${e.location} ${e.name}`, amt: -Number(e.price) }); });
   data.maintenance.forEach(m => { const v = paidOf(m); if(v) out.push({ id:m.id, date:m.date, src:'維護整修', desc:`${m.location} ${m.item}`, amt: -v }); });
   data.opex.forEach(x => { const v = paidOf(x); if(v) out.push({ id:x.id, date:x.date, src:'管銷', desc:x.item, amt: -v }); });

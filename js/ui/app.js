@@ -60,6 +60,7 @@ const ACTIONS = {
   doCorrectLease: el => doCorrectLease(el.dataset.id, el.dataset.lease),
   signLease:    el => openSignLease(el.dataset.id),
   doSignLease:  el => doSignLease(el.dataset.id),
+  signPickRoom: el => signPickRoom(el.dataset.room, el.dataset.start),
   doTerminateLease: el => doTerminateLease(el.dataset.id, el.dataset.lease),
   undoTerminateLease: el => undoTerminateLease(el.dataset.id, el.dataset.lease),
   completeLease: el => completeLease(el.dataset.lease),

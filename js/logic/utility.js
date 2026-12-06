@@ -83,9 +83,11 @@ function meterChangeImpact(kind, room, change){
   who.forEach((t, k) => {
     if(JSON.stringify(before[k]) === JSON.stringify(after[k])) return;
     const tot = arr => arr.reduce((a,x) => a + Number(x.split('|')[1]), 0);
-    if(t.archived) archived = true;
+    // 已結清：房客已歸檔，或這間房那段入住所屬的合約已經完成（換房後的舊合約）
+    const done = t.archived || leasesOf(t.id).some(l => l.completedAt && leaseStays(l).some(s => s.roomId === room));
+    if(done) archived = true;
     const nm = kind === 'elec' ? '電費' : '水費', b = tot(before[k]), a = tot(after[k]);
-    lines.push(`${t.name}${t.archived ? '（已歸檔）' : ''}：` + (b !== a ? `${nm}合計 ${money(b)} → ${money(a)}` : `${nm}金額不變，但計費期間的日期會改變`));
+    lines.push(`${t.name}${t.archived ? '（已歸檔）' : done ? '（合約已完成）' : ''}：` + (b !== a ? `${nm}合計 ${money(b)} → ${money(a)}` : `${nm}金額不變，但計費期間的日期會改變`));
   });
   return { lines, archived };
 }

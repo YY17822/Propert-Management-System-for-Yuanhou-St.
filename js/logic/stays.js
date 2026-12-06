@@ -52,4 +52,15 @@ function tenantState(t){
 }
 const lastStayOf = t => { const l = staysOf(t.id); return l[l.length - 1] || null; };
 const lastRoomOf = t => t.roomId || (lastStayOf(t) || {}).roomId || t.lastRoomId || '';
+// 某一天房客屬於哪間房（換房後，舊的收款、退款、違約金要算在當時的房間）：
+//   那天住的房間 → 那天有效的合約的房間 → 那天之前最後開始的合約（還沒有就用第一份）→ 最後住的房間
+function roomAt(t, date){
+  if(!t) return '';
+  const s = staysOf(t.id).find(x => x.roomId && !x.needsCheck && (x.moveIn || '') <= date && (!x.moveOut || x.moveOut >= date));
+  if(s) return s.roomId;
+  const ls = leasesOf(t.id).filter(l => l.roomId && l.startDate);
+  const cur = ls.find(l => { const sp = leaseSpan(l); return sp && sp.from <= date && (!sp.to || sp.to >= date); });
+  const prev = cur || ls.filter(l => l.startDate <= date).pop() || ls[0];
+  return (prev && prev.roomId) || lastRoomOf(t);
+}
 

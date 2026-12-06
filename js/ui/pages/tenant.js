@@ -411,6 +411,7 @@ function openSignLease(id){
     <div class="small muted" style="margin-bottom:10px">${prev.id ? `上一份合約：${esc(prev.roomId || '—')} ${esc(prev.startDate)} ～ ${esc(prevEnd)}。條件先帶入上一份，有變的再改。` : '填好合約條件；房間可以先不選，放入房間時再決定。'}</div>
     <div class="form">
       <label>房間<select id="sg_room"><option value="">放入房間時再決定</option>${rooms}</select></label>
+      <div class="full small" id="sg_hint">${signRoomHint(t, start, addDays(addMonths(start, 12), -1))}</div>
       <label>起租日<input type="date" id="sg_startDate" value="${esc(start)}"></label>
       <label>到期日<input type="date" id="sg_endDate" value="${esc(addDays(addMonths(start, 12), -1))}"></label>
       <label>月租金<input type="number" min="0" id="sg_rent" value="${esc(prev.id ? rateAt(prev, 'rent', prevEnd || today()) : '')}"></label>
@@ -436,10 +437,33 @@ function signRoomOptions(t, start, end, sel){
     return `<option value="${no}" ${x ? 'disabled' : ''} ${sel === no && !x ? 'selected' : ''}>${no}${note}</option>`;
   }).join('');
 }
+// 簽約視窗的提示：灰色的房間要等目前的合約結束；約定解約、到期的房間，起租日改到那天之後就能選（附按鈕直接改）
+function signRoomHint(t, start, end){
+  if(!start) return '';
+  const later = [], held = [];
+  ROOMS.forEach(no => {
+    const x = leaseOverlap({ id:'__new', tenantId:t.id, roomId:no, startDate:start, endDate:end }, true);
+    if(!x) return;
+    const who = esc((tenantOfLease(x.lease) || {}).name || '其他房客');
+    if(x.span.to && x.span.to >= start){ const from = addDays(x.span.to, 1);
+      later.push(`${no}：${who} 的合約到 ${esc(x.span.to)}，起租日改成 ${from} 以後就可以選 <button class="btn sm" data-act="signPickRoom" data-room="${no}" data-start="${from}">改成 ${md(from)} 起、選 ${no}</button>`); }
+    else held.push(no);
+  });
+  if(!later.length) return '';
+  return `<div class="hint-box" style="margin-top:4px">灰色的房間是別人合約中的房間。要先簽下一位房客：<br>${later.join('<br>')}</div>`;
+}
+// 按提示的按鈕：起租日改成那間房空出來的隔天（到期日跟著往後一年），選好那間房
+function signPickRoom(no, start){
+  const oldStart = $('#sg_startDate').value, oldEnd = $('#sg_endDate').value;
+  $('#sg_startDate').value = start;
+  if(!oldEnd || oldEnd === addDays(addMonths(oldStart, 12), -1) || oldEnd <= start) $('#sg_endDate').value = addDays(addMonths(start, 12), -1);
+  updateSignRooms(); $('#sg_room').value = no;
+}
 // 簽約視窗改了起租日、到期日 → 房間選單跟著更新
 function updateSignRooms(){
   const t = data.tenants.find(x => x.id === $('[data-act="doSignLease"]').dataset.id), sel = $('#sg_room').value;
   $('#sg_room').innerHTML = '<option value="">放入房間時再決定</option>' + signRoomOptions(t, $('#sg_startDate').value, $('#sg_endDate').value, sel);
+  $('#sg_hint').innerHTML = signRoomHint(t, $('#sg_startDate').value, $('#sg_endDate').value);
 }
 function doSignLease(id){
   const t = data.tenants.find(x => x.id === id), v = k => $('#sg_' + k).value.trim(), num = k => v(k) === '' ? '' : Number(v(k));

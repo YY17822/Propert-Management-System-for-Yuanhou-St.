@@ -445,6 +445,40 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   terminate(w,'2026-11-30'); w.__alerts.length=0; w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2025-11-30'; click('[data-act=\"doTerminateLease\"]')");
   check('修改解約日也一樣擋', w.__alerts.some(a=>a.includes('解約日不能早於起租日')) && w.eval(`${L1s}.terminatedAt`)==='2026-11-30');
 
+  console.log('\n【30】刪除、補登抄表：先列出會改到哪些帳（含已結清的）');
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-15'); readAt(w,'2026-11-15'); moveOut(w,'2026-11-15');
+  settleUp(w,'s1','L_s1'); w.eval("completeLease('L_s1')");
+  check('王小明已結清、移到歷史', w.eval(`${T}.archived`) && w.eval(`settleStatus(${T}).net`)===0);
+  conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("deleteReading('elec','101','xmeters2026-11-15')");
+  check('刪除 11/15 抄表 → 先列出王小明（已歸檔）的電費變化和警告；按取消不刪', conf.includes('刪除 101 2026-11-15 的抄表紀錄') && conf.includes('王小明（已歸檔）：電費合計') && conf.includes('已經結清') && w.eval("data.meters['101'].readings.some(r=>r.id==='xmeters2026-11-15')"), conf.split('\n').slice(0,3).join(' '));
+  w=await fresh(); w.eval("currentPage='meter';render()");
+  conf=''; let n30=0; w.confirm=m=>{ conf=m; n30++; return false; };
+  w.eval("$('#md_elec_0').value='2026-08-15'; $('#mv_elec_0').value=String(data.meters['101'].readings.filter(r=>r.date<'2026-08-15').sort((a,b)=>a.date<b.date?-1:1).pop().value+20); addReading('elec','101')");
+  check('補登在兩筆舊抄表中間 → 先列出影響（按取消不補登）', conf.includes('補登 101 2026-08-15 的抄表') && conf.includes('王小明：') && !w.eval("data.meters['101'].readings.some(r=>r.date==='2026-08-15')"), conf.split('\n')[2]);
+  n30=0; w.eval("$('#md_elec_0').value='2026-12-06'; $('#mv_elec_0').value='99999'; addReading('elec','101')");
+  check('一般抄表（最新日期）→ 不用確認', n30===0 && w.eval("data.meters['101'].readings.some(r=>r.date==='2026-12-06')"));
+
+  console.log('\n【31】換房後：報表、對帳的房號算在當時的房間；簽約視窗提示要改起租日');
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30',3000); readAt(w,'2026-11-30'); moveOut(w,'2026-11-30');
+  w.eval("openSignLease('s1'); $('#sg_room').value='103'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='6000'; click('[data-act=\"doSignLease\"]')");
+  w.eval("data.meters['103']={initial:500,initialDate:'2026-12-01',readings:[]}; data.waterMeters['103']={initial:50,initialDate:'2026-12-01',readings:[]}");
+  moveIn(w,'2026-12-01','103');
+  check('已換到 103', w.eval(`${T}.roomId`)==='103');
+  const fee31=b=>w.eval(`reportEntries('${b}').filter(e=>e.sub==='違約金').map(e=>e.room).join()`);
+  check('報表（按應收日、權責）：101 的違約金算在 101', fee31('due')==='101' && fee31('accrual')==='101', fee31('due'));
+  w.eval("data.payments.push({id:'p31',tenantId:'s1',date:'2026-12-06',amount:20000,deposit:0}); save()");
+  check('報表（現金）：收到的違約金也算在 101', fee31('cash')==='101', fee31('cash'));
+  const desc31=id=>w.eval(`(bankFlows().find(f=>f.id==='${id}')||{}).desc||''`);
+  check('對帳流水帳：換房前（7/3）的收款標 101，押金標 101 合約', desc31('p02').startsWith('101 ') && desc31('pd1').startsWith('101 '), desc31('p02'));
+  check('換房後（12/6）的收款標 103', desc31('p31').startsWith('103 '), desc31('p31'));
+
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-12-31');
+  w.eval("data.tenants.push({id:'X',name:'陳小姐'}); save(); openSignLease('X')");
+  check('簽約視窗：101 灰色，提示起租日改成 2027-01-01 以後就可以選', txt(w,'#sg_hint').includes('101：王小明 的合約到 2026-12-31，起租日改成 2027-01-01 以後就可以選') && opt101().disabled, txt(w,'#sg_hint').slice(0,80));
+  w.eval("click('[data-act=\"signPickRoom\"][data-room=\"101\"]')");
+  check('按提示的按鈕 → 起租日 2027-01-01、到期日 2027-12-31、選好 101', w.eval("$('#sg_startDate').value")==='2027-01-01' && w.eval("$('#sg_endDate').value")==='2027-12-31' && w.eval("$('#sg_room').value")==='101' && !txt(w,'#sg_hint').includes('101：'));
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

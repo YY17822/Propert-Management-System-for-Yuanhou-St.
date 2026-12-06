@@ -43,17 +43,17 @@ function cashIncomeEntries(t){
   const items = chargesOf(t).filter(i => !i.deposit).map(i => ({ ...i, left: i.amount }));
   const out = [], room = roomOfTenant(t);
   moneyFlows(t).events.forEach(e => {
-    if(e.amount < 0){ out.push({ date:e.date, kind:'prepaid', amount:e.amount, room, sub:t.name }); return; }   // 退還多收的錢：從預收款扣掉
+    if(e.amount < 0){ out.push({ date:e.date, kind:'prepaid', amount:e.amount, room: roomAt(t, e.date) || room, sub:t.name }); return; }   // 退還多收的錢：從預收款扣掉
     let money_ = e.amount;
     for(const i of items){
       if(money_ <= 0) break;
       if(i.left <= 0) continue;
       const use = Math.min(i.left, money_); i.left -= use; money_ -= use;
       out.push(i.type === '房租' ? { date:e.date, kind:'rent', amount:use, room: (leaseById(i.leaseId) || {}).roomId || room, sub:t.name }
-             : i.type === '押金扣款' || i.type === '違約金' ? { date:e.date, kind:'other', amount:use, room, sub:i.type }
+             : i.type === '押金扣款' || i.type === '違約金' ? { date:e.date, kind:'other', amount:use, room: (leaseById(i.leaseId) || {}).roomId || room, sub:i.type }
              : { date:e.date, kind:'util', amount:use, room: i.roomId || room, sub:i.type });
     }
-    if(money_ > 0) out.push({ date:e.date, kind:'prepaid', amount:money_, room, sub:t.name });
+    if(money_ > 0) out.push({ date:e.date, kind:'prepaid', amount:money_, room: roomAt(t, e.date) || room, sub:t.name });
   });
   return out;
 }
@@ -85,7 +85,8 @@ function reportEntries(basis){   // basis：accrual 權責／due 按應收日／
       else amortize(p, p.months || 1).forEach(seg => out.push({ date:seg.date, kind:'rent', amount:seg.amount, room:rRoom, sub:t.name }));
     });
     // 水電費：按應收日 → 算在收款日；權責 → 依抄表期間的天數攤到各月
-    chargesOf(t).filter(i => i.type === '押金扣款' || i.type === '違約金').forEach(i => out.push({ date:i.due, kind:'other', amount:i.amount, room, sub:i.type }));
+    // 押金扣款、違約金：算在那份合約的房間（換房後，舊合約的違約金算在舊房間）
+    chargesOf(t).filter(i => i.type === '押金扣款' || i.type === '違約金').forEach(i => out.push({ date:i.due, kind:'other', amount:i.amount, room: (leaseById(i.leaseId) || {}).roomId || room, sub:i.type }));
     chargesOf(t).filter(i => i.reading).forEach(i => {
       if(t.archived && t.archivedAt && i.reading.fromDate >= t.archivedAt) return;
       const uRoom = i.roomId || room;   // 水電費算在產生費用的那間房
