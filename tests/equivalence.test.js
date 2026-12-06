@@ -1,12 +1,13 @@
 const {JSDOM,VirtualConsole}=require('jsdom');
 async function boot(file){
   const errs=[], log=[]; const vc=new VirtualConsole(); vc.on('jsdomError',e=>errs.push(String(e.message||e)));
-  const dom=await JSDOM.fromFile(file,{runScripts:'dangerously',resources:'usable',virtualConsole:vc,pretendToBeVisual:true,beforeParse(w){
+  const dom=await JSDOM.fromURL(file,{runScripts:'dangerously',resources:'usable',virtualConsole:vc,pretendToBeVisual:true,beforeParse(w){
     let c=1790000000000; w.Date.now=()=>++c;
     w.confirm=m=>{log.push('CONFIRM:'+m);return true}; w.alert=m=>log.push('ALERT:'+m); w.prompt=(m,d)=>{log.push('PROMPT:'+m);return '0'};
     w.indexedDB={open(){return {}}}; w.HTMLElement.prototype.getBoundingClientRect=()=>({top:0});
     w.navigator.clipboard={writeText:async()=>{}}; }});
   await new Promise(r=>{ if(dom.window.document.readyState==='complete') r(); else dom.window.addEventListener('load',r); });
+  if(dom.window.appReady) await dom.window.appReady;   // 新版：等非同步讀檔完成
   return {w:dom.window, errs, log};
 }
 const PAGES=['room','tenant','meter','water','account','equip','maint','opex','bills','report','recon','notebook','settings'];
@@ -43,17 +44,22 @@ const STEPS=[
  "rptBasis='cash';currentPage='report';render()",
 ];
 (async()=>{
-  const A=await boot(process.argv[2]), B=await boot(process.argv[3]);
+  const serve=require('./serve'), path=require('path');
+  const SA=await serve(path.dirname(process.argv[2])), SB=await serve(path.dirname(process.argv[3]));
+  const A=await boot(SA.url(path.basename(process.argv[2]))), B=await boot(SB.url(path.basename(process.argv[3])));
+  const lsA=A.w.localStorage, lsB=B.w.localStorage; console.log('localStorage 可用:', !!lsA, !!lsB);
   const prep=x=>x.w.eval("var click=s=>document.querySelector(s).dispatchEvent(new MouseEvent('click',{bubbles:true}));");
   prep(A); prep(B);
   let diff=0;
   for(let i=0;i<STEPS.length;i++){
     const snap=x=>{ x.log.length=0; let err=''; try{ x.w.eval(STEPS[i]); }catch(e){ err='THROW:'+e.message; }
       return JSON.stringify({err, log:x.log.slice(), data:x.w.eval('JSON.stringify(data)'), view:x.w.document.getElementById('view').innerHTML, modal:x.w.document.getElementById('modal').className+x.w.document.getElementById('modalBox').innerHTML, tabs:x.w.document.getElementById('tabs').innerHTML, ver:x.w.document.getElementById('version').textContent}); };
-    const a=snap(A), b=snap(B);
-    if(a!==b){ diff++; const pa=JSON.parse(a), pb=JSON.parse(b); for(const k of Object.keys(pa)) if(JSON.stringify(pa[k])!==JSON.stringify(pb[k])) console.log(`步驟 ${i} [${k}] 不同：`, STEPS[i].slice(0,60), '\n  舊:', JSON.stringify(pa[k]).slice(0,200), '\n  新:', JSON.stringify(pb[k]).slice(0,200)); }
+    const strip=j=>process.env.IGNORE_VER?JSON.stringify({...JSON.parse(j),ver:''}):j;
+    const a=strip(snap(A)), b=strip(snap(B));
+    if(a!==b){ diff++; const pa=JSON.parse(a), pb=JSON.parse(b); for(const k of Object.keys(pa)) if(!(process.env.IGNORE_VER && k==='ver') && JSON.stringify(pa[k])!==JSON.stringify(pb[k])) console.log(`步驟 ${i} [${k}] 不同：`, STEPS[i].slice(0,60), '\n  舊:', JSON.stringify(pa[k]).slice(0,200), '\n  新:', JSON.stringify(pb[k]).slice(0,200)); }
     if(JSON.parse(a).err) console.log(`步驟 ${i} 兩邊都出錯:`, JSON.parse(a).err);
   }
   console.log(`共 ${STEPS.length} 步，不同 ${diff} 步｜JS 錯誤 舊 ${A.errs.length}、新 ${B.errs.length}`, B.errs.slice(0,3));
-  console.log('提示文字有出現的步數:', 'OK');
+  await B.w.eval('flushSave()'); console.log('存檔後 localStorage 項目數：舊', lsA.length, '、新', lsB.length, Object.keys(Object.fromEntries([...Array(lsB.length)].map((_,i)=>[lsB.key(i),1]))).join(' '));
+  SA.close(); SB.close();
 })();

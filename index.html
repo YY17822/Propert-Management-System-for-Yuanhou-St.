@@ -13,17 +13,22 @@
   <div class="brand">園後街套房管理</div>
   <nav class="tabs" id="tabs"></nav>
   <a class="settings-link" id="settingsLink" data-act="go" data-page="settings">⚙ 設定</a>
+  <div class="user-chip" id="userChip"></div>
   <div class="version" id="version"></div>
 </header>
 <main id="view"></main>
 <div class="modal hidden" id="modal"><div class="modal-box" id="modalBox"></div></div>
 
 <!-- 載入順序：設定 → 工具 → 儲存層 → 計算 → 畫面 → 啟動（順序不能亂改） -->
+<script src="js/config.js"></script>
 <script src="js/core/constants.js"></script>
 <script src="js/core/utils.js"></script>
 <script src="js/core/state.js"></script>
 <script src="js/logic/migrate.js"></script>
+<script src="js/storage/storage.js"></script>
 <script src="js/storage/local.js"></script>
+<script src="js/auth/auth.js"></script>
+<script src="js/auth/local.js"></script>
 <script src="js/logic/settings.js"></script>
 <script src="js/logic/stays.js"></script>
 <script src="js/logic/rent.js"></script>
@@ -47,6 +52,7 @@
 <script src="js/ui/pages/recon.js"></script>
 <script src="js/ui/pages/notebook.js"></script>
 <script src="js/sample.js"></script>
+<script src="js/ui/pages/login.js"></script>
 <script src="js/ui/app.js"></script>
 </body>
 </html>

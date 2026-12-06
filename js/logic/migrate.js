@@ -12,7 +12,7 @@
        needsCheck: true = 舊資料已移出房間但沒有到期日，退租日未知，請確認 }
    --------------------------------------------------------- */
 // 舊資料轉換：還沒有 stays 時，每位住過房間的房客依「起租日、到期日、目前（或最後）房間」建立一筆
-// 注意：這裡在程式一開始 load() 時就會執行，不能用 today() 等後面才定義的東西
+// 讀檔時由儲存層的 normalizeData() 執行（每種儲存實作共用）
 function migrateStays(d){
   if(Array.isArray(d.stays)){ d.stays.forEach(s => { delete s.rent; delete s.rentChanges; }); return d; }
   d.stays = [];
@@ -32,7 +32,7 @@ function migrateStays(d){
 }
 // 舊資料轉換：以前收款一律「先沖押金」，現在收款要註明其中押金多少（payment.deposit）
 //   依原本的順序，把最早的幾筆收款標成押金，直到押金金額為止 → 每個人的尚欠金額不變
-//   注意：在 load() 時執行，不能用 today() 等後面才定義的東西
+//   讀檔時由儲存層的 normalizeData() 執行
 function migratePayDeposit(d){
   if(d.payDepositV) return d;
   (d.tenants || []).forEach(t => {

@@ -30,12 +30,12 @@ async function storeFile(file, compressPhotos){
       if(big && big.blob && big.blob.size < file.size){ blob = big.blob; type = 'image/jpeg'; name = name.replace(/\.(heic|png|jpe?g|webp)$/i, '') + '.jpg'; }
     }
   }
-  await FileStore.put(id, blob);
+  await Files.put(id, blob);
   return { fileId:id, fileName:name, fileType:type, fileSize:blob.size, thumb, uploadedAt: today(), uploadedTs: Date.now() };
 }
 async function openStoredFile(rec, download){
   let blob;
-  try{ blob = await FileStore.get(rec.fileId); }catch(e){}
+  try{ blob = await Files.get(rec.fileId); }catch(e){}
   if(!blob){ alert('找不到這個檔案（可能是在別台電腦或別的瀏覽器上傳的）。'); return; }
   const url = URL.createObjectURL(new Blob([blob], { type: rec.fileType || blob.type }));
   const canView = /pdf|^image\//.test(rec.fileType || '');
@@ -238,6 +238,6 @@ function openMiscForm(m){
 async function deleteStored(list, id){
   const rec = data[list].find(x => x.id === id);
   if(!confirm(`確定刪除「${rec.title || rec.fileName}」？檔案會一起刪除。`)) return;
-  try{ await FileStore.del(rec.fileId); }catch(e){}
+  try{ await Files.del(rec.fileId); }catch(e){}
   data[list] = data[list].filter(x => x.id !== id); save(); closeModal(); render();
 }

@@ -11,7 +11,7 @@ function openMessage(id, kind){
     if(next){ const items = acc.items.filter(i => i.due === next.due && i.covered < i.amount);
       rem.upcoming = { items, due: next.due, total: items.reduce((a,i)=>a+i.amount-i.covered,0) }; kinds.push('upcoming'); }
   }
-  markRead(t, remindersOf(t, acc)); render();
+  markRead(t, remindersOf(t, acc)); save(); render();
   if(!kinds.length){
     openModal(`<h3>💬 ${esc(t.name)}</h3><div class="muted" style="padding:20px 0;text-align:center">目前沒有需要提醒的款項 ✓</div>
       <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`); return;

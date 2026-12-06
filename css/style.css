@@ -266,3 +266,8 @@ dt{color:var(--muted)} dd{margin:0}
   dl{grid-template-columns:95px 1fr}
   main{padding:16px}
 }
+/* 登入（auth） */
+.user-chip{font-size:13px;color:var(--muted);white-space:nowrap}
+.user-logout{cursor:pointer;color:var(--accent);margin-left:4px}
+.login-box{max-width:360px;margin:60px auto;background:var(--panel);border:1px solid var(--line-strong);border-radius:12px;padding:24px}
+.login-box h2{margin-top:0}

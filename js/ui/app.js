@@ -1,8 +1,6 @@
 /* =========================================================
    畫面架構：分頁清單、按鈕事件、啟動
    ========================================================= */
-// 啟動：先從儲存層讀入資料
-data = load();
 
 const PAGES = {
   room:   { title:'Room',   render: renderRoom },
@@ -35,6 +33,8 @@ const ACTIONS = {
   openFile:     el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), false),
   downloadFile: el => openStoredFile(data[el.dataset.list].find(x => x.id === el.dataset.id), true),
   deleteStored: el => deleteStored(el.dataset.list, el.dataset.id),
+  doLogin:      () => doLogin(),
+  logout:       () => doLogout(),
   go:           el => { currentPage = el.dataset.page; tenantView = 'current'; render(); },
   newTenant:    () => openTenantForm(),
   editTenant:   el => openTenantForm(data.tenants.find(t => t.id === el.dataset.id)),
@@ -211,6 +211,19 @@ document.addEventListener('drop', e => { const z = e.target.closest && e.target.
 document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('tpl-area')) lastTplArea = e.target; });
 document.addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.id === 'newBillType'){ addBillType(); return; }
+  if(e.key === 'Enter' && (e.target.id === 'login_email' || e.target.id === 'login_pw')){ doLogin(); return; }
   if(e.key === 'Enter' && e.target.id && e.target.id.startsWith('mv_')) addReading(e.target.dataset.kind, e.target.dataset.meter);
 });
-render();
+// 啟動：先確認登入 → 從儲存層讀入資料（非同步）→ 把舊資料轉換的結果存回去 → 畫面
+async function startApp(){
+  data = await load();
+  save();
+  renderUserChip();
+  render();
+}
+window.appReady = (async () => {
+  try{ await Auth.init(); }
+  catch(e){ alert(e.message || e); return; }
+  if(!Auth.currentUser()){ renderLogin(); return; }   // 需要登入、還沒登入 → 登入畫面
+  await startApp();
+})();

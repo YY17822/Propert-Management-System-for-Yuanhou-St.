@@ -73,8 +73,8 @@ function splitByDays(from, to, amount){
   return out;
 }
 // 依目前的看法，整理出所有收支項目
-function reportEntries(){
-  const cash = rptBasis === 'cash', due = rptBasis === 'due', out = [];
+function reportEntries(basis){   // basis：accrual 權責／due 按應收日／cash 現金（由報表畫面傳入）
+  const cash = basis === 'cash', due = basis === 'due', out = [];
   data.tenants.forEach(t => {
     const room = roomOfTenant(t);
     if(cash){ out.push(...cashIncomeEntries(t)); return; }

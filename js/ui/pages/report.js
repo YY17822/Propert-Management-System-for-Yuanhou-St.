@@ -5,7 +5,7 @@ let rptBasis = 'accrual';
 let [rptFrom, rptTo] = presetRange('year');
 const signMoney = v => `<span style="color:${v >= 0 ? '#2f8a3a' : 'var(--bad)'}">${v < 0 ? '－' : ''}${money(Math.abs(v))}</span>`;
 function renderReport(){
-  const all = reportEntries();
+  const all = reportEntries(rptBasis);
   const list = all.filter(e => inRange(e.date, rptFrom, rptTo || today()));   // 沒有選結束日時，只算到今天（不把未來的房租算進來）
   const sum = (arr, f) => arr.filter(f).reduce((a,e) => a + e.amount, 0);
   const income = sum(list, e => isIncome(e.kind)), expense = sum(list, e => !isIncome(e.kind)), net = income - expense;

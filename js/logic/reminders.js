@@ -26,8 +26,7 @@ function unreadOf(t, rem){
 }
 function markRead(t, rem){
   data.msgRead = data.msgRead || {};
-  data.msgRead[t.id] = ['overdue','upcoming'].filter(k => rem[k]).map(k => reminderKey(k, rem[k]));
-  save();
+  data.msgRead[t.id] = ['overdue','upcoming'].filter(k => rem[k]).map(k => reminderKey(k, rem[k]));   // 只改資料，存檔由畫面那邊呼叫
 }
 // 把樣板套上資料
 function buildMessage(t, kind, r){
