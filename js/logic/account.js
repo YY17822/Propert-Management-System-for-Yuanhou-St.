@@ -160,7 +160,7 @@ function accountOf(t){
 //   最後一份還沒完成的合約：房客整體多收的錢也要先退掉
 function leaseSettle(l, acc){
   const t = tenantOfLease(l), a = acc || accountOf(t), reasons = [];
-  if(!leaseEnded(l)) reasons.push(l.terminatedAt ? `${l.terminatedAt} 才解約` : l.endDate ? `合約到 ${l.endDate} 才到期（要提前結束請用「解約」）` : '合約沒有到期日，請用「解約」');
+  if(!leaseEnded(l) && !leaseLastDayLiving(l)) reasons.push(l.terminatedAt ? `${l.terminatedAt} 才解約` : l.endDate ? `合約到 ${l.endDate} 才到期（要提前結束請用「解約」）` : '合約沒有到期日，請用「解約」');
   const os = leaseOpenStay(l);
   if(os) reasons.push(`還住在 ${os.roomId}，請先到 Room 移出房客並抄表`);
   if(leaseStays(l).some(s => s.needsCheck)) reasons.push('有一段入住的退租日未知，請到 Tenant 補填');

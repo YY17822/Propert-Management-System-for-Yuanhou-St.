@@ -26,7 +26,7 @@ const isHoldover = l => !!(l && !l.terminatedAt && l.endDate && l.endDate < toda
 // 這份合約最後一段入住的退租日（還沒搬出、或沒有入住紀錄 → ''）
 const leaseLastOut = l => leaseStays(l).map(s => s.moveOut || '').sort().pop() || '';
 // 房租算到哪天：
-//   解約 → 解約日；續住中 → 不設終點（算到今天為止開始的期別）
+//   解約 → 解約日；續住中 → 不設終點（算到今天為止開始的期別，再多列下一期）
 //   到期後續住、之後搬出 → 退租日（最後一期不足一期按比例）；其他 → 到期日
 function leaseRentEnd(l){
   if(l.terminatedAt) return l.terminatedAt;
@@ -36,12 +36,16 @@ function leaseRentEnd(l){
 }
 // 還沒起租就解約（取消合約）：不收房租；押金只算已經收到的部分（沒收到的不列應收）
 const leaseCancelled = l => !!(l && l.terminatedAt && l.startDate && l.terminatedAt < l.startDate);
-// 合約已經結束了嗎（可以結清、完成）：解約日已到；或到期了而且已經搬出（自然結束）
+// 合約已經結束了嗎（可以結清、完成）：
+//   解約 → 解約日（最後一天）已經過了；或今天就是解約日、而且已經搬出（當天就可以結清）
+//   沒解約 → 到期日當天或之後、而且已經搬出（自然結束；還住著＝續住）
 function leaseEnded(l){
   const now = today();
-  if(l.terminatedAt) return l.terminatedAt <= now;
-  return !!(l.endDate && l.endDate < now && !leaseOpenStay(l));
+  if(l.terminatedAt) return l.terminatedAt < now || (l.terminatedAt === now && !leaseOpenStay(l));
+  return !!(l.endDate && l.endDate <= now && !leaseOpenStay(l));
 }
+// 今天是合約最後一天（解約日或到期日）、房客還住著：合約還有效，搬出後才算結束
+const leaseLastDayLiving = l => !!(l && (l.terminatedAt || l.endDate) === today() && leaseOpenStay(l));
 // completed 已完成／ended 已結束待結清／terminating 已約定解約日／holdover 到期續住／active 合約中
 function leaseState(l){
   if(l.completedAt) return 'completed';
@@ -123,7 +127,7 @@ function newLeaseBlock(t, rec){
 //   回傳不能退的原因；可以退回傳 ''（要提早退：先把解約日設在搬走那天，再全額退押金）
 function depositRefundBlock(l){
   if(!l) return '';
-  if(!leaseEnded(l)) return l.terminatedAt ? `${l.terminatedAt} 才解約，解約日到了才能退押金（要提早退：先撤銷解約，再用搬走那天解約）`
+  if(!leaseEnded(l) && !leaseLastDayLiving(l)) return l.terminatedAt ? `${l.terminatedAt} 才解約，解約日到了才能退押金（要提早退：用「修改解約日」改成搬走那天）`
     : isHoldover(l) ? `租約已到期、續住中，請先解約、搬出點交後再退押金`
     : `合約${l.endDate ? '到 ' + l.endDate + ' ' : ''}還沒結束，要提前結束請先「解約」`;
   const s = leaseOpenStay(l);

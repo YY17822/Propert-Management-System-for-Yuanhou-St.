@@ -52,7 +52,7 @@ function rentPeriods(l){
     for(let i = 0; i < 600; i++){
       const from = addMonths(a, i*n);
       if(stop && from > stop) break;
-      if(hold && from > now) break;                                  // 續住：只產生到今天為止開始的期別（續約或解約後再定）
+      if(hold && from > now && out.some(p => p.from > now)) break;   // 續住：產生到今天為止開始的期別，再多列下一期（還沒到期，讓「即將到期」提醒出現）
       const natEnd = addDays(addMonths(a, (i+1)*n), -1);             // 整期應該結束的日子
       const to = stop && natEnd > stop ? stop : natEnd;
       const r = rateAt(l, 'rent', from);                              // 這期第一天有效的月租（續約調整不會改到過去的期別）

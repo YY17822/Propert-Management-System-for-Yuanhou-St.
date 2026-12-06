@@ -137,6 +137,7 @@ function movedOutSection(){
         <button class="btn sm primary" data-act="openAccount" data-id="${t.id}" data-lease="${l.id}">明細／收款／退押金</button>
         <button class="btn sm" data-act="completeLease" data-lease="${l.id}" ${st.ok ? '' : 'disabled title="結清後才能完成合約"'}>完成合約</button>
         ${l.terminatedAt ? `<button class="btn sm" data-act="terminateLease" data-id="${t.id}" data-lease="${l.id}">修改解約日</button>` : ''}
+        <button class="btn sm" data-act="correctLease" data-id="${t.id}" data-lease="${l.id}" title="起租日、到期日打錯時使用">更正</button>
         ${l.terminatedAt && !later ? `<button class="btn sm" data-act="undoTerminateLease" data-id="${t.id}" data-lease="${l.id}">撤銷解約</button>` : ''}
       </div>
     </div>`;

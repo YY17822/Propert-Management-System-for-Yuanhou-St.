@@ -41,6 +41,7 @@ function personCard(t){
       ${(l.renewals || []).length ? `<div class="small muted" style="margin-top:4px">續約紀錄：${l.renewals.map(r => `${esc(r.date)} 續到 ${esc(r.toEnd)}${[r.rent !== '' && r.rent != null ? `月租 ${money(r.rent)}` : '', r.payCycle !== undefined ? PAY_CYCLE[r.payCycle] : '', r.utilMode !== undefined ? '水電' + UTIL_MODE[r.utilMode] : ''].filter(Boolean).map(x => `（${x}）`).join('')}`).join('、')}</div>` : ''}
       ${(l.corrections || []).length ? `<div class="small muted" style="margin-top:2px">更正紀錄：${l.corrections.map(c => `${esc(c.date)} ${esc(c.what)}（${esc(c.reason)}）`).join('、')}</div>` : ''}
       ${others.length ? `<div class="small muted" style="margin-top:4px">其他合約：${others.map(o => `${esc(o.roomId || '—')} ${esc(o.startDate)}～${esc(o.terminatedAt || o.endDate || '')}（${LEASE_STATE[leaseState(o)]}）`
+          + (t.archived || o.completedAt ? '' : ` <button class="btn sm" data-act="correctLease" data-id="${t.id}" data-lease="${o.id}" title="起租日、到期日打錯時使用">更正</button>`)
           + (t.archived ? '' : leaseState(o) === 'ended' ? ` <button class="btn sm" data-act="completeLease" data-lease="${o.id}">完成合約</button>`
                                 : o.completedAt ? ` <button class="btn sm" data-act="undoCompleteLease" data-lease="${o.id}" title="按錯時用">取消完成</button>` : '')).join('、')}</div>` : ''}`
       : '<div class="small muted">還沒有租約。按「簽約」建立租約。</div>'}
@@ -348,8 +349,11 @@ function doRenewLease(id){
 }
 
 // ---------- 更正：起租日、到期日打錯時使用（要寫原因、先看影響）----------
-function openCorrectLease(id){
-  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+// lid：哪一份合約（換房後的舊合約也能更正）；沒給用目前的合約
+function openCorrectLease(id, lid){
+  const t = data.tenants.find(x => x.id === id), l = terminateTarget(t, lid);
+  if(!l || !l.id){ alert('這位房客沒有合約'); return; }
+  if(l.completedAt){ alert('這份合約已經完成，要更正請先「取消完成」'); return; }
   openModal(`
     <h3>更正合約日期・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
     <div class="small muted" style="margin-bottom:10px"><b>只在打錯時使用。</b>延長合約請用「續約」，提前結束請用「解約」。更正會留下紀錄，存檔前會先列出會改到哪些帳。</div>
@@ -360,16 +364,21 @@ function openCorrectLease(id){
     </div>
     <div class="form-actions">
       <button class="btn" data-act="closeModal">取消</button>
-      <button class="btn primary" data-act="doCorrectLease" data-id="${t.id}">確定更正</button>
+      <button class="btn primary" data-act="doCorrectLease" data-id="${t.id}" data-lease="${l.id}">確定更正</button>
     </div>`);
 }
-function doCorrectLease(id){
-  const t = data.tenants.find(x => x.id === id), l = currentLease(t);
+function doCorrectLease(id, lid){
+  const t = data.tenants.find(x => x.id === id), l = terminateTarget(t, lid);
+  if(l.completedAt){ alert('這份合約已經完成，要更正請先「取消完成」'); return; }
   const start = $('#cr_start').value, end = $('#cr_end').value, reason = $('#cr_reason').value.trim();
   if(!reason){ alert('請填更正原因'); return; }
   if(!start){ alert('起租日不能空白'); return; }
   if(end && end <= start){ alert('到期日要晚於起租日'); return; }
   if(start === l.startDate && end === (l.endDate || '')){ alert('日期沒有改變'); return; }
+  // 合約期間內的解約：更正後解約日要還在合約期間裡（要改解約日請用「修改解約日」）
+  const tm = l.terminatedAt, inTerm = tm && tm >= (l.startDate || '') && tm <= (l.endDate || '9999-12-31');
+  if(inTerm && end && tm > end){ alert(`到期日不能早於解約日 ${tm}。\n\n要改解約日請用「修改解約日」。`); return; }
+  if(inTerm && start > tm){ alert(`起租日不能晚於解約日 ${tm}。`); return; }
   const what = [start !== l.startDate ? `起租日 ${l.startDate}→${start}` : '', end !== (l.endDate || '') ? `到期日 ${l.endDate || '—'}→${end || '—'}` : ''].filter(Boolean).join('、');
   const apply = () => {
     const first = leaseStays(l)[0];

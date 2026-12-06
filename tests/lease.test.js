@@ -370,7 +370,7 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
 
   console.log('\n【26】年繳到期後續住：按月收；續約改年繳 → 續住那段追溯');
   w=await fresh(); w.confirm=()=>true; w.eval(`Object.assign(${L1s},{payCycle:'year',endDate:'2026-10-31'}); save()`);
-  check('6/1～10/31 一期（5 個月），續住 11/1、12/1 各一個月 7,500', rents(w)==='2026-06-01 37500、2026-11-01 7500、2026-12-01 7500', rents(w));
+  check('6/1～10/31 一期（5 個月），續住 11/1、12/1 各一個月 7,500，多列下一期 1/1（還沒到期）', rents(w)==='2026-06-01 37500、2026-11-01 7500、2026-12-01 7500、2027-01-01 7500', rents(w));
   check('續住那幾期註明月繳、續住中', w.eval(`chargesOf(${T}).filter(i=>i.type==='房租'&&i.due>='2026-11-01').every(i=>i.desc.includes('（月繳）')&&i.desc.includes('續住中'))`));
   conf=''; w.confirm=m=>{ conf=m; return true; };
   w.eval("openRenewLease('s1'); $('#rn_end').value='2027-10-31'; click('[data-act=\"doRenewLease\"]')");
@@ -405,6 +405,36 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('舊合約解約日改成 11/28 → 11 月按 28/30', w.eval(`${L1s}.terminatedAt`)==='2026-11-28' && lastRent(w)==='2026-11-01|2026-11-28 7000', lastRent(w));
   w.__alerts.length=0; w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2026-12-05'; click('[data-act=\"doTerminateLease\"]')");
   check('改到 12/05 會和 103 新約重疊 → 擋下', w.__alerts.some(a=>a.includes('不能改到 2026-12-05')) && w.eval(`${L1s}.terminatedAt`)==='2026-11-28', w.__alerts[0]);
+
+  console.log('\n【28】解約日當天還住著不算結束；續住中提醒下一期；舊合約也能更正');
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-12-06');
+  w.eval("currentPage='account';render()");
+  check('解約日當天還住著 → 不在「合約已結束、待完成」', !txt(w,'#view').includes('合約已結束、待完成') && !w.eval(`leaseEnded(${L1s})`));
+  check('完成合約的原因不會寫「才解約」，只寫還住著', (r=>!r.includes('才解約') && r.includes('還住在 101'))(w.eval(`leaseSettle(${L1s}).reasons.join('|')`)), w.eval(`leaseSettle(${L1s}).reasons.join('|')`));
+  check('房間還是他的（別人不能住進來）', w.eval("roomHolder('101','X')?.id")==='L_s1');
+  readAt(w,'2026-12-06'); moveOut(w,'2026-12-06'); w.eval("currentPage='account';render()");
+  check('當天搬出 → 列在「合約已結束、待完成」', txt(w,'#view').includes('合約已結束、待完成'));
+  w.eval("openAccount('s1','L_s1')");
+  check('當天就可以退押金', !w.document.querySelector('#r_kind option[value="deposit"]').disabled);
+
+  w=await fresh(); w.eval(`${L1s}.endDate='2026-10-31'; data.settings.remindDaysBefore=30; save()`);
+  const up=w.eval(`(r=>r.upcoming?r.upcoming.items.map(i=>i.type+' '+i.due).join():'')(remindersOf(${T}, accountOf(${T})))`);
+  check('續住中：下一期 2027-01-01 列成還沒到期，「即將到期」提醒出現', up.includes('房租 2027-01-01'), up);
+  moveOut(w,'2026-12-06');
+  check('搬走後，下一期就消失（12 月按比例）', !rents(w).includes('2027-01-01') && rents(w).endsWith('2026-12-01 1452'), rents(w).split('、').pop());
+
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30'); readAt(w,'2026-11-30'); moveOut(w,'2026-11-30');
+  w.eval("openSignLease('s1'); $('#sg_room').value='103'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='6000'; click('[data-act=\"doSignLease\"]')");
+  w.eval("currentPage='account';render()");
+  check('「待完成」的舊合約卡片有「更正」', !!w.document.querySelector('[data-act="correctLease"][data-lease="L_s1"]'));
+  w.eval("currentPage='tenant';tenantView='current';render()");
+  check('Tenant 卡片「其他合約」也有「更正」', !!w.document.querySelector('[data-act="correctLease"][data-lease="L_s1"]'));
+  w.eval("click('[data-act=\"correctLease\"][data-lease=\"L_s1\"]'); $('#cr_start').value='2026-06-05'; $('#cr_reason').value='合約上是 6/5'; click('[data-act=\"doCorrectLease\"]')");
+  check('更正舊合約起租日 → 6/05，新合約不受影響', w.eval(`${L1s}.startDate`)==='2026-06-05' && w.eval(`L(${T}).startDate`)==='2026-12-01');
+  w.__alerts.length=0; w.eval("openCorrectLease('s1','L_s1'); $('#cr_end').value='2026-11-15'; $('#cr_reason').value='x'; click('[data-act=\"doCorrectLease\"]')");
+  check('到期日改得比解約日 11/30 早 → 擋下', w.__alerts.some(a=>a.includes('到期日不能早於解約日 2026-11-30')) && w.eval(`${L1s}.endDate`)==='2027-05-31', w.__alerts[0]);
+  w.eval(`${L1s}.completedAt='2026-12-06'; save()`); w.__alerts.length=0; w.eval("openCorrectLease('s1','L_s1')");
+  check('已完成的合約不能更正，要先取消完成', w.__alerts.some(a=>a.includes('先「取消完成」')));
 
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
