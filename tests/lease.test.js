@@ -436,6 +436,15 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   w.eval(`${L1s}.completedAt='2026-12-06'; save()`); w.__alerts.length=0; w.eval("openCorrectLease('s1','L_s1')");
   check('已完成的合約不能更正，要先取消完成', w.__alerts.some(a=>a.includes('先「取消完成」')));
 
+  console.log('\n【29】已經入住的合約：解約日不能早於起租日（打錯年份）');
+  w=await fresh(); w.confirm=()=>true; const b29=bal(w); w.__alerts.length=0;
+  terminate(w,'2025-12-31');
+  check('解約日 2025-12-31（早於起租日 6/1）→ 擋下，帳不變', w.__alerts.some(a=>a.includes('解約日不能早於起租日 2026-06-01')) && !w.eval(`${L1s}.terminatedAt`) && bal(w)===b29, w.__alerts[0]);
+  w.eval("openTerminateLease('s1')");
+  check('解約視窗的日期最早只能選起租日', w.eval("$('#tm_date').min")==='2026-06-01' && !txt(w,'#modalBox').includes('取消合約'));
+  terminate(w,'2026-11-30'); w.__alerts.length=0; w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2025-11-30'; click('[data-act=\"doTerminateLease\"]')");
+  check('修改解約日也一樣擋', w.__alerts.some(a=>a.includes('解約日不能早於起租日')) && w.eval(`${L1s}.terminatedAt`)==='2026-11-30');
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

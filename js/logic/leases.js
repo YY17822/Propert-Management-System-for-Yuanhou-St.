@@ -55,6 +55,8 @@ function leaseState(l){
   return 'active';
 }
 const canTerminate = l => !!(l && l.id && !l.terminatedAt && !l.completedAt);
+// 這份合約已經入住過（有入住日在今天或之前的入住紀錄）→ 不能取消（解約日不能早於起租日）；回傳最早的入住日
+const leaseMovedInSince = l => leaseStays(l).map(s => s.moveIn).filter(d => d && d <= today()).sort()[0] || '';
 // 可以修改解約日：已解約、還沒完成
 const canEditTerminate = l => !!(l && l.id && l.terminatedAt && !l.completedAt);
 // 到期後的解約（解約日不能早於到期日）：續住中；或解約日本來就在到期日之後（續住後解約）；

@@ -218,13 +218,14 @@ function openTerminateLease(id, lid){
   if(!canTerminate(l) && !edit){ alert('這位房客沒有可以解約的合約'); return; }
   const s = leaseOpenStay(l), notIn = s && s.moveIn > today(), hold = holdoverTerm(l);
   // 解約日範圍：合約中 → 不能晚於到期日（要延長請續約）；到期後續住 → 不能早於到期日
-  const lim = hold ? `min="${esc(l.endDate)}"` : l.endDate ? `max="${esc(l.endDate)}"` : '';
+  const movedIn = leaseMovedInSince(l);                // 已經入住過 → 解約日不能早於起租日（不能當成取消）
+  const lim = hold ? `min="${esc(l.endDate)}"` : [movedIn && l.startDate ? `min="${esc(l.startDate)}"` : '', l.endDate ? `max="${esc(l.endDate)}"` : ''].join(' ');
   openModal(`
     <h3>${edit ? '修改解約日' : '解約'}・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
     <div class="small muted" style="margin-bottom:10px">合約 ${esc(l.startDate)} ～ ${esc(l.endDate || '未定')}${edit ? `，目前 ${esc(l.terminatedAt)} 解約` : ''}。解約後<b>房租算到解約日為止</b>（最後一期不足一期會按比例，可以在帳款調整）。
       ${hold ? `租約 ${esc(l.endDate)} 到期後續住：續住的房租算到解約日為止，解約日不能早於到期日。` : l.endDate ? `解約日不能晚於到期日 ${esc(l.endDate)}（要延長請用「續約」）。` : ''}
       ${s && !notIn ? `房客還住在 ${esc(s.roomId)}：解約日到了請到 Room 移出房客並抄表（水電算到搬出那天）。` : ''}
-      解約日早於起租日＝取消合約：不收房租，押金只算已經收到的部分。
+      ${movedIn ? `房客 ${esc(movedIn)} 已經入住，解約日不能早於起租日 ${esc(l.startDate)}。` : '解約日早於起租日＝取消合約：不收房租，押金只算已經收到的部分。'}
       ${notIn ? `房客預定 ${esc(s.moveIn)} 入住、還沒住進去：解約日在入住日當天或之前的話，會一併取消入住。` : ''}
       押金的扣款、退還，搬出點交後到「帳款」的「退押金」處理。</div>
     <div class="form">
@@ -256,6 +257,9 @@ function doTerminateLease(id, lid){
   if(edit && d === l.terminatedAt && fee === (Number(l.terminateFee) || 0) && note === (l.terminateNote || '')){ closeModal(); return; }
   if(!hold && l.endDate && d > l.endDate){ alert(`解約日不能晚於到期日 ${l.endDate}。\n\n要延長租期請用「續約」。`); return; }
   if(hold && d < l.endDate){ alert(`租約 ${l.endDate} 到期後續住，解約日不能早於到期日 ${l.endDate}。`); return; }
+  const movedIn = leaseMovedInSince(l);
+  if(movedIn && l.startDate && d < l.startDate){
+    alert(`「${t.name}」${movedIn} 已經入住，解約日不能早於起租日 ${l.startDate}（早於起租日會變成整份合約取消）。\n\n請確認日期、年份有沒有打錯。`); return; }
   const s = leaseOpenStay(l), cancelStay = !!(s && s.moveIn > now && d <= s.moveIn);   // 還沒住進去就解約 → 一併取消入住
   const base = () => {
     if(cancelStay){ data.stays = data.stays.filter(x => x.id !== s.id); t.roomId = ''; }
