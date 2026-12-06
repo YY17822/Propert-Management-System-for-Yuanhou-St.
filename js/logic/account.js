@@ -3,20 +3,28 @@
    ========================================================= */
 // 修改前先試算：這次修改會不會改到「已經到期」的帳？會的話列出差異，回傳文字；不會回傳 ''
 //   change() 直接改 t、合約、入住紀錄，試算完會原地還原（物件還是同一個，呼叫的地方拿著的參照不會失效）
-function dueImpact(t, change){
-  const now = today(), keep = list => (list || []).map(o => [o, JSON.stringify(o)]);
+// 試算：先套用 change()（直接改 t、合約、入住紀錄），執行 fn() 取得結果，再原地還原
+//   物件還是同一個，呼叫的地方拿著的參照不會失效
+function trialChange(t, change, fn){
+  const keep = list => (list || []).map(o => [o, JSON.stringify(o)]);
   const snapT = JSON.stringify(t), stays = data.stays, leases = data.leases, ks = keep(data.stays), kl = keep(data.leases);
-  const restoreAll = () => {
+  change();
+  try{ return fn(); }
+  finally{
     Object.keys(t).forEach(k => delete t[k]); Object.assign(t, JSON.parse(snapT));
     data.stays = stays; stays.length = 0; ks.forEach(([o, j]) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, JSON.parse(j)); stays.push(o); });
     data.leases = leases; leases.length = 0; kl.forEach(([o, j]) => { Object.keys(o).forEach(k => delete o[k]); Object.assign(o, JSON.parse(j)); leases.push(o); });
-  };
+  }
+}
+// 改合約前檢查：改完會不會和其他合約期間重疊（同一位房客、同一間房）。回傳 leaseOverlap 的結果或 null
+const overlapAfter = (t, l, change) => trialChange(t, change, () => leaseOverlap(l));
+function dueImpact(t, change){
+  const now = today();
   const pick = a => a.items.filter(i => i.due <= now);
   const adjusted = () => leasesOf(t.id).flatMap(l => rentPeriods(l).filter(p => p.adjusted));   // 改成自訂金額的期別
   const before = accountOf(t), b = pick(before), adjB = adjusted();
-  change();
-  const after = accountOf(t), a = pick(after), adjKeys = adjusted().map(p => p.key);
-  restoreAll();
+  const [after, adjKeys] = trialChange(t, change, () => [accountOf(t), adjusted().map(p => p.key)]);
+  const a = pick(after);
   const lost = adjB.filter(p => !adjKeys.includes(p.key));                                       // 期間變了，自訂金額不再適用
   const key = i => [i.type, i.due, i.amount].join('|');
   if(JSON.stringify(b.map(key)) === JSON.stringify(a.map(key)) && !lost.length) return '';

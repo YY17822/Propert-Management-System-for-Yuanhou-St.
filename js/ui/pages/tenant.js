@@ -298,7 +298,7 @@ function deleteTenant(id){
 // ---------- 續約：延長到期日；新月租（不填＝不變）從原到期日隔天起生效 ----------
 function openRenewLease(id){
   const t = data.tenants.find(x => x.id === id), l = currentLease(t);
-  if(!canRenew(l)){ alert('這份合約不能續約（已解約或已完成）'); return; }
+  if(!canRenew(l)){ alert('這份合約不能續約（已解約、已結束或已完成）。\n\n合約已經結束、房客要回來住，請用「簽新約」。'); return; }
   const from = addDays(l.endDate, 1), cur = rateAt(l, 'rent', l.endDate);
   openModal(`
     <h3>續約・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
@@ -330,6 +330,8 @@ function doRenewLease(id){
     l.renewals = l.renewals || [];
     l.renewals.push({ id:'rn' + Date.now(), date: today(), fromEnd: oldEnd, toEnd: end, rent: rent === '' ? '' : Number(rent), note });
   };
+  const x = overlapAfter(t, l, apply);                // 延長後和這間房下一份合約重疊
+  if(x){ alert(`不能續約到 ${end}：${overlapText(x, l)}`); return; }
   // 續住了一段才續約、又調了月租 → 續住那幾期會用新月租重算，先列出影響
   const imp = dueImpact(t, apply);
   if(imp && !confirm(`續約從 ${from} 起算，會改到「已經到期」的帳：\n\n${imp}\n\n確定續約嗎？`)) return;
@@ -368,6 +370,8 @@ function doCorrectLease(id){
     l.corrections = l.corrections || [];
     l.corrections.push({ id:'cr' + Date.now(), date: today(), what, reason });
   };
+  const x = overlapAfter(t, l, apply);                // 更正後和其他合約期間重疊 → 不能更正
+  if(x){ alert(`不能更正：${overlapText(x, { ...l, startDate: start })}`); return; }
   const imp = dueImpact(t, apply);
   if(!confirm(`更正：${what}\n原因：${reason}\n\n` + (imp ? `會改到「已經到期」的帳：\n\n${imp}\n\n` : '不會改到已經到期的帳。\n\n') + '確定更正嗎？')) return;
   apply();

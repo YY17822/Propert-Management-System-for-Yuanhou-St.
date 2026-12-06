@@ -258,8 +258,13 @@ function undoTerminateLease(id, lid){
   const t = data.tenants.find(x => x.id === id), l = (lid && leaseById(lid)) || currentLease(t);
   if(l && laterLeaseOf(l)){ alert('這份合約之後已經簽了新合約，不能撤銷解約'); return; }
   if(!l || !l.terminatedAt) return;
-  if(!confirm(`確定要撤銷「${t.name}」的解約嗎？房租會照合約到期日重新計算，違約金會取消。`)) return;
-  delete l.terminatedAt; delete l.terminateFee; delete l.terminateNote;
+  const apply = () => { delete l.terminatedAt; delete l.terminateFee; delete l.terminateNote; };
+  const x = overlapAfter(t, l, apply);                // 恢復後和其他合約期間重疊（例如房間已經租給別人）
+  if(x){ alert(`不能撤銷解約：恢復後合約會到 ${l.endDate || '未定'}。${overlapText(x, l)}`); return; }
+  const imp = dueImpact(t, apply);                     // 解約日在過去：撤銷後那之後的房租會加回來
+  if(!confirm(`確定要撤銷「${t.name}」的解約嗎？房租會照合約到期日重新計算，違約金會取消。`
+    + (imp ? `\n\n會改到「已經到期」的帳：\n\n${imp}` : ''))) return;
+  apply();
   save(); render();
 }
 // 帳款頁：有起租日、還沒放進房間的房客
