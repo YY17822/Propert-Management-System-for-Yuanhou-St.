@@ -46,6 +46,31 @@ function renderSettings(){
         <div class="inline-field" style="margin-top:8px"><input id="newBillType" class="tool-select" placeholder="新類別，例如：瓦斯費、網路費" style="flex:1">
           <button class="btn sm primary" data-act="addBillType">＋ 新增類別</button></div>
       </div>
+      <div class="person">
+        <div class="section" style="margin-top:0">管銷類別（「管銷」分頁用）</div>
+        <div class="small muted">新增管銷、管銷樣板時可以選的類別，順序就是下拉選單的順序。</div>
+        <div class="type-list">${opexTypesOf().map((tp, i, arr) => `
+          <div class="type-row">${opexChip(tp)}
+            <span class="type-row-act">
+              <button class="btn sm" data-act="moveOpexType" data-v="${esc(tp)}" data-dir="-1" ${i===0?'disabled':''} title="上移">↑</button>
+              <button class="btn sm" data-act="moveOpexType" data-v="${esc(tp)}" data-dir="1" ${i===arr.length-1?'disabled':''} title="下移">↓</button>
+              <button class="btn sm danger" data-act="removeOpexType" data-v="${esc(tp)}">刪除</button></span></div>`).join('')}</div>
+        <div class="inline-field" style="margin-top:8px"><input id="newOpexType" class="tool-select" placeholder="新類別，例如：清潔外包、記帳費" style="flex:1">
+          <button class="btn sm primary" data-act="addOpexType">＋ 新增類別</button></div>
+      </div>
+      <div class="person">
+        <div class="section" style="margin-top:0">備份與匯出</div>
+        <div class="form-actions" style="justify-content:flex-start;margin:4px 0 10px">
+          <button class="btn primary" data-act="exportJson">⬇ 匯出備份（JSON）</button>
+          <button class="btn" data-act="exportExcel">⬇ 匯出 Excel</button>
+        </div>
+        <div class="small" style="line-height:1.7">
+          <b>匯出備份（JSON）</b>：完整保存每一筆資料，之後可以用來還原。<br>
+          <b>匯出 Excel</b>：給人看的，程式打不開時也能查帳（帳款總覽、應收明細、每月收支，加上每一張原始資料表）。不能拿來還原。<br>
+          <span class="muted">上傳的合約書、照片只有清單，不含檔案本身，請另外保存原檔。<br>
+          建議每月收完租、對完帳後匯出一次，電腦和雲端硬碟各存一份；每年 12 月那份永久保留。</span>
+        </div>
+      </div>
     </div>`;
 }
 let lastTplArea = null;

@@ -473,6 +473,7 @@ function openAccount_(id, lid){
 
     ${issuesBox(tenantMeterIssues(t))}
     <div class="section">應收明細</div>
+    ${leasesOf(t.id).filter(l => periodDayNote(l)).map(l => `<div class="small muted" style="margin-bottom:6px">📅 ${leasesOf(t.id).length > 1 ? esc(l.roomId || '—') + ' 合約：' : ''}${esc(periodDayNote(l))}</div>`).join('')}
     ${a.items.length ? `<div class="tbl-wrap"><table class="mtable items"><thead><tr><th>應收日</th><th>項目</th><th>說明</th><th class="num">金額</th><th></th><th></th></tr></thead>
       <tbody>${itemRows}</tbody></table></div>`
       : '<div class="small muted" style="padding:8px 0">沒有應收項目（請確認房客的起租日、月租金、水電單價）</div>'}

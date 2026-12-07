@@ -78,6 +78,7 @@ function normalizeData(d){
   ['payments','equipment','maintenance','maintTemplates','opex','opexTemplates','bills','bankAdj','recons',
    'reconCleared','refunds','notes','contracts','misc'].forEach(k => { d[k] = d[k] || []; });
   migrateStays(d); migratePayDeposit(d); migrateLeases(d);   // 舊資料轉換（順序不能換：後面的要用到前面轉好的）
+  migrateBillTypes(d);
   ['meters','waterMeters'].forEach(k => { const m = d[k]['']; if(m && !(m.readings||[]).length) delete d[k]['']; });
   return d;
 }

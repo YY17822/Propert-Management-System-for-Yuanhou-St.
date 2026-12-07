@@ -1,13 +1,15 @@
 /* =========================================================
    管銷分頁
    ========================================================= */
-const OPEX_TYPES = ['廣告','管理人事','稅費','保險','雜支','其他'];
+// 類別在「設定」分頁可以新增、刪除、排序（opexTypesOf）；原本的六個類別維持固定顏色，新增的依順序配色
 const OPEX_COLORS = { '廣告':['#a63f73','#f6dfeb'], '管理人事':['#2b6a99','#dcebf6'], '稅費':['#8a5a12','#f6e9cf'],
                       '保險':['#3b7a37','#e0f0dc'], '雜支':['#5b5fa8','#e4e5f6'], '其他':['#6e6458','#ebe5dc'] };
-const opexChip = tp => { const [fg,bg] = OPEX_COLORS[tp] || OPEX_COLORS['其他'];
+const OPEX_PALETTE = [['#2f7d7a','#dbefee'],['#b2452e','#f8e0d9'],['#a66d12','#f8ebcf'],['#6b4fa0','#ece4f6'],['#4f7a2b','#e6f0dc']];
+const opexChip = tp => { const idx = opexTypesOf().filter(t => !OPEX_COLORS[t]).indexOf(tp);
+  const [fg,bg] = OPEX_COLORS[tp] || (idx < 0 ? OPEX_COLORS['其他'] : OPEX_PALETTE[idx % OPEX_PALETTE.length]);
   return `<span class="type-chip" style="color:${fg};background:${bg}">${esc(tp)}</span>`; };
-const opexTypeOptions = cur => [...OPEX_TYPES, ...(cur && !OPEX_TYPES.includes(cur) ? [cur] : [])]
-  .map(tp => `<option ${cur===tp?'selected':''}>${tp}</option>`).join('');
+const opexTypeOptions = cur => [...opexTypesOf(), ...(cur && !opexTypesOf().includes(cur) ? [cur] : [])]
+  .map(tp => `<option ${cur===tp?'selected':''}>${esc(tp)}</option>`).join('');
 let opexType = 'all';
 let [opexFrom, opexTo] = presetRange('year');   // 預設看今年
 
@@ -15,7 +17,7 @@ function renderOpex(){
   const base = data.opex.filter(x => inRange(x.date, opexFrom, opexTo));
   const list = base.filter(x => opexType === 'all' || x.type === opexType).sort((a,b) => (b.date||'').localeCompare(a.date||''));
   const total = list.reduce((a,x)=>a+(Number(x.amount)||0),0), paid = list.reduce((a,x)=>a+paidOf(x),0);
-  const allTypes = [...new Set([...OPEX_TYPES, ...data.opex.map(x => x.type).filter(Boolean)])];
+  const allTypes = [...new Set([...opexTypesOf(), ...data.opex.map(x => x.type).filter(Boolean)])];
   const byType = allTypes.map(tp => [tp, base.filter(x => x.type === tp).reduce((a,x)=>a+(Number(x.amount)||0),0)]).filter(x => x[1] > 0);
   const rows = list.map(x => {
     const left = (Number(x.amount)||0) - paidOf(x);
@@ -52,7 +54,7 @@ function renderOpex(){
 }
 function openOpexForm(x){
   const isNew = !x || !x.id;
-  x = x || { date: today(), type:'廣告' };
+  x = x || { date: today(), type: opexTypesOf()[0] };
   openModal(`
     <h3>${isNew ? '新增管銷紀錄' : '編輯管銷紀錄'}</h3>
     ${isNew && data.opexTemplates.length ? `
@@ -118,7 +120,7 @@ function openOpexTemplates(){
     </div>`);
 }
 function openOpexTemplateForm(t){
-  t = t || { type:'管理人事' };
+  t = t || { type: opexTypesOf().includes('管理人事') ? '管理人事' : opexTypesOf()[0] };
   openModal(`
     <h3>${t.id ? '編輯樣板' : '新增樣板'}</h3>
     <div class="form" style="margin-top:12px">
@@ -156,4 +158,24 @@ function opexSaveAsTemplate(){
   data.opexTemplates.push({ id:'ot'+Date.now(), name:name.trim(), type:$('#o_type').value, item,
     amount: $('#o_amount').value === '' ? '' : Number($('#o_amount').value), vendor:$('#o_vendor').value.trim(), note:$('#o_note').value });
   save(); render(); alert(`已存成樣板「${name.trim()}」`);
+}
+// 設定分頁：管銷類別（新增、刪除、排序；刪掉的類別，舊紀錄和樣板保留原本的名稱）
+function addOpexType(){
+  const name = $('#newOpexType').value.trim();
+  if(!name){ alert('請輸入類別名稱'); return; }
+  const types = opexTypesOf();
+  if(types.includes(name)){ alert('已經有這個類別了'); return; }
+  data.settings.opexTypes = [...types, name]; save(); render();
+}
+function removeOpexType(name){
+  const used = data.opex.filter(x => x.type === name).length, tpl = (data.opexTemplates || []).filter(x => x.type === name).length;
+  if(opexTypesOf().length <= 1){ alert('至少要保留一個類別'); return; }
+  const usedText = [used ? `${used} 筆管銷` : '', tpl ? `${tpl} 個樣板` : ''].filter(Boolean).join('、');
+  if(!confirm(usedText ? `「${name}」已經有 ${usedText}在用。刪除類別後，這些紀錄會保留原本的類別名稱，只是新增時不能再選它。確定刪除？` : `確定刪除類別「${name}」？`)) return;
+  data.settings.opexTypes = opexTypesOf().filter(t => t !== name); save(); render();
+}
+function moveOpexType(name, dir){
+  const t = [...opexTypesOf()], i = t.indexOf(name), j = i + dir;
+  if(j < 0 || j >= t.length) return;
+  [t[i], t[j]] = [t[j], t[i]]; data.settings.opexTypes = t; save(); render();
 }

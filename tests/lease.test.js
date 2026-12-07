@@ -565,6 +565,52 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('11/26 預付 103 的房租（人還住 101）→ 流水帳標 103，和現金報表一致', desc31('pb').startsWith('103 ') && cashRooms('pb')==='103', desc31('pb')+' ｜報表 '+cashRooms('pb'));
   check('押金那筆標 101 合約', desc31('pd1').startsWith('101 '));
 
+  console.log('\n【37】31 號起租的說明；報表的房租不含違約金、押金扣款');
+  w=await fresh();
+  w.eval("data.tenants.push({id:'M',name:'月底'}); data.leases.push({id:'LM',tenantId:'M',roomId:'103',startDate:'2027-01-31',endDate:'2028-01-30',rent:7000,payCycle:'month',deposit:0,rateChanges:[],rentAdjust:{}}); save(); currentPage='tenant';tenantView='current';render()");
+  check('Tenant 卡片：31 號起算的說明', txt(w,'#view').includes('31 號起算：每期從每月 31 號開始，沒有 31 號的月份用月底'));
+  w.eval("openAccount('M')");
+  check('帳款明細也有說明；1 號起租的王小明沒有', txt(w,'#modalBox').includes('31 號起算') && (w.eval("openAccount('s1')"), !txt(w,'#modalBox').includes('號起算')));
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30',3000);
+  const mrow=(label)=>{ const tr=[...w.document.querySelectorAll('.month-table tbody tr')].find(r=>r.cells[0].textContent.includes(label)); return tr?[...tr.cells].slice(1,4).map(c=>c.textContent).join(' | '):''; };
+  w.eval("rptBasis='due'; rptFrom='2026-11-01'; rptTo='2026-11-30'; currentPage='report'; render()");
+  check('每月收支：多一欄「其他收入」，11 月的違約金 3,000 放這欄，房租欄只有房租', txt(w,'.month-table thead').includes('其他收入') && mrow('2026 年 11 月')===`$${w.eval("reportEntries('due').filter(e=>e.kind==='rent'&&e.date.startsWith('2026-11')).reduce((a,e)=>a+e.amount,0)").toLocaleString()} | $4,635 | $3,000`, mrow('2026 年 11 月'));
+  const rrow=w.eval("(tr=>tr?[...tr.cells].slice(0,4).map(c=>c.textContent).join(' | '):'')([...document.querySelectorAll('.rpt-table tbody tr')].find(r=>r.cells[0].textContent==='101'))");
+  check('各位置收支：101 房租 7,500、其他收入 3,000', rrow.startsWith('101 | $7,500 | ') && rrow.endsWith(' | $3,000'), rrow);
+  w.eval("rptBasis='cash'; render()");
+  check('現金看法：欄名「其他收入／預收」', txt(w,'.month-table thead').includes('其他收入／預收'));
+
+  console.log('\n【38】帳單類別「貸款利息」');
+  w=await fresh();
+  check('範例資料：類別有「貸款利息」，在「其他」前面', w.eval("billTypesOf().join()")==='電費,水費,網路費,貸款利息,其他');
+  check('新的資料（沒存過類別）：預設有「貸款利息」', w.eval("DEFAULT_SETTINGS.billTypes.join()")==='電費,水費,貸款利息,其他');
+  const st38={}; w.eval("data.settings.billTypes=['電費','水費','其他']; delete data.settings.billTypesLoan; save()"); await w.eval('flushSave()');
+  for(let i=0;i<w.localStorage.length;i++){ const k=w.localStorage.key(i); st38[k]=w.localStorage.getItem(k); }
+  let w2=await boot(S, st38);
+  check('已經存過類別清單的 → 開啟時補上「貸款利息」', w2.eval("billTypesOf().join()")==='電費,水費,貸款利息,其他', w2.eval("billTypesOf().join()"));
+  w2.eval("removeBillType('貸款利息')"); await w2.eval('flushSave()');
+  const st38b={}; for(let i=0;i<w2.localStorage.length;i++){ const k=w2.localStorage.key(i); st38b[k]=w2.localStorage.getItem(k); }
+  w2=await boot(S, st38b);
+  check('在設定裡刪掉後，重新開啟不會再加回來', w2.eval("billTypesOf().join()")==='電費,水費,其他', w2.eval("billTypesOf().join()"));
+  w2.eval("currentPage='bills';render(); openBillForm()");
+  check('新增帳單的類別選單', w2.document.querySelector('#modalBox select') !== null);
+
+  console.log('\n【39】管銷類別在設定分頁設定');
+  w=await fresh(); w.eval("currentPage='settings';render()");
+  check('設定頁有「管銷類別」，預設六個', txt(w,'#view').includes('管銷類別') && w.eval("opexTypesOf().join()")==='廣告,管理人事,稅費,保險,雜支,其他');
+  w.eval("$('#newOpexType').value='清潔外包'; $('#newOpexType').dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}))");
+  check('新增「清潔外包」（按 Enter）', w.eval("opexTypesOf().join()")==='廣告,管理人事,稅費,保險,雜支,其他,清潔外包');
+  w.eval("click('[data-act=\"moveOpexType\"][data-v=\"清潔外包\"][data-dir=\"-1\"]')");
+  check('上移一格', w.eval("opexTypesOf().join()")==='廣告,管理人事,稅費,保險,雜支,清潔外包,其他');
+  w.eval("currentPage='opex';render(); openOpexForm()");
+  check('新增管銷的類別選單有「清潔外包」', [...w.document.querySelectorAll('#o_type option')].map(o=>o.textContent).includes('清潔外包'));
+  const used39=w.eval("data.opex.filter(x=>x.type==='廣告').length");
+  conf=''; w.confirm=m=>{ conf=m; return true; };
+  w.eval("closeModal(); currentPage='settings';render(); click('[data-act=\"removeOpexType\"][data-v=\"廣告\"]')");
+  check('刪除「廣告」：先說明有幾筆在用，舊紀錄保留原本的類別', !w.eval("opexTypesOf().includes('廣告')") && (used39 ? conf.includes(`${used39} 筆管銷`) : true) && w.eval("data.opex.filter(x=>x.type==='廣告').length")===used39, conf.split('。')[0]);
+  w.eval("currentPage='opex';render(); openOpexForm()");
+  check('新增管銷時不能再選「廣告」', ![...w.document.querySelectorAll('#o_type option')].map(o=>o.textContent).includes('廣告'));
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

@@ -304,3 +304,7 @@ dt{color:var(--muted)} dd{margin:0}
 /* 房客卡片按鈕變多：按鈕文字不換行，放不下時整顆換到下一行 */
 .person-actions{flex-wrap:wrap}
 .person-actions .btn{white-space:nowrap;flex-shrink:0}
+/* 表格最後一欄的「編輯／刪除」：上下排，卡片窄的時候也不會超出 */
+.row-acts{ width:1%; }
+.row-acts .btn{ display:block; width:100%; white-space:nowrap; }
+.row-acts .btn + .btn{ margin-top:4px; }

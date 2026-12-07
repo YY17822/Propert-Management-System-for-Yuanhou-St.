@@ -35,6 +35,8 @@ const ACTIONS = {
   deleteStored: el => deleteStored(el.dataset.list, el.dataset.id),
   doLogin:      () => doLogin(),
   backup:       () => downloadBackup(),
+  exportJson:   () => exportJson(),
+  exportExcel:  () => exportExcel(),
   viewOnly:     () => closeModal(),
   reloadPage:   () => location.reload(),
   retrySave:    () => retrySaveNow(),
@@ -96,6 +98,9 @@ const ACTIONS = {
   addBillType:  () => addBillType(),
   removeBillType: el => removeBillType(el.dataset.v),
   moveBillType: el => moveBillType(el.dataset.v, Number(el.dataset.dir)),
+  addOpexType:  () => addOpexType(),
+  removeOpexType: el => removeOpexType(el.dataset.v),
+  moveOpexType: el => moveOpexType(el.dataset.v, Number(el.dataset.dir)),
   opexRange:    el => { [opexFrom, opexTo] = presetRange(el.dataset.v); render(); },
   opexTypePick: el => { opexType = opexType === el.dataset.v ? 'all' : el.dataset.v; render(); },
   newOpex:      () => openOpexForm(),
@@ -242,6 +247,7 @@ document.addEventListener('drop', e => { const z = e.target.closest && e.target.
 document.addEventListener('focusin', e => { if(e.target.classList && e.target.classList.contains('tpl-area')) lastTplArea = e.target; });
 document.addEventListener('keydown', e => {
   if(e.key === 'Enter' && e.target.id === 'newBillType'){ addBillType(); return; }
+  if(e.key === 'Enter' && e.target.id === 'newOpexType'){ addOpexType(); return; }
   if(e.key === 'Enter' && (e.target.id === 'login_email' || e.target.id === 'login_pw')){ doLogin(); return; }
   if(e.key === 'Enter' && e.target.id && e.target.id.startsWith('mv_')) addReading(e.target.dataset.kind, e.target.dataset.meter);
 });

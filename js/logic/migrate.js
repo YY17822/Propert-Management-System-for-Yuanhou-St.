@@ -45,6 +45,18 @@ function migratePayDeposit(d){
   return d;
 }
 
+// 帳單類別加入「貸款利息」（放在「其他」前面）：已經存過類別清單的，補上一次就好
+//   之後使用者在設定裡刪掉，不會再加回來（記下 settings.billTypesLoan）
+function migrateBillTypes(d){
+  const st = d.settings = d.settings || {};
+  if(st.billTypesLoan) return d;
+  if(Array.isArray(st.billTypes) && st.billTypes.length && !st.billTypes.includes('貸款利息')){
+    const t = st.billTypes.slice(), k = t.indexOf('其他');
+    t.splice(k < 0 ? t.length : k, 0, '貸款利息'); st.billTypes = t;
+  }
+  st.billTypesLoan = 1;
+  return d;
+}
 // 舊資料轉換：合約條件原本記在房客身上 → 每位房客建一份租約（data.leases），房客只留個人資料
 //   以前「移出房客」＝退租：已移出（目前不在房間）的房客 → 在最後一段的退租日解約
 //   以前「取消入住」→ 在取消日解約（違約金＝沒收金額）；已歸檔的房客 → 合約已完成

@@ -24,7 +24,7 @@ function readingRow(kind, id, r, inHistory){
     <td class="num">${r.usage==null ? '—' : r.usage<0 ? '<span class="warn">比上次小</span>' : r.usage+' 度'}
       ${r.usage!=null ? `<div class="period">${periodText(r)}</div>` : ''}
       ${free ? '<div class="small muted" title="這段期間沒有房客（空房、舊房客搬走到新房客入住之間），由房東自行負擔">沒有向房客收費</div>' : ''}</td>
-    <td style="white-space:nowrap"><button class="btn sm" data-act="editReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}" ${inHistory ? 'data-back="1"' : ''}>編輯</button>
+    <td class="row-acts"><button class="btn sm" data-act="editReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}" ${inHistory ? 'data-back="1"' : ''}>編輯</button>
       <button class="btn sm danger" data-act="deleteReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}">刪除</button></td></tr>`;
 }
 const readingHead = kind => `<thead><tr><th>抄表日期</th><th class="num">度數</th><th class="num">${METER_KINDS[kind].usageName}</th><th></th></tr></thead>`;

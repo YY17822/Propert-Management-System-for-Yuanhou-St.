@@ -23,9 +23,10 @@ function renderReport(){
   const months = []; for(let m = start; m <= end && months.length < 120; m = shiftMonth(m, 1)) months.push(m);
   const mRows = months.map(m => {
     const inM = list.filter(e => e.date.slice(0,7) === m);
-    const r = { m, rent: sum(inM, e => e.kind==='rent' || e.kind==='prepaid' || e.kind==='other'), util: sum(inM, e => e.kind==='util') };
+    // 房租只算房租；違約金、押金扣款（現金看法再加預收款）放「其他收入」
+    const r = { m, rent: sum(inM, e => e.kind==='rent'), other: sum(inM, e => e.kind==='prepaid' || e.kind==='other'), util: sum(inM, e => e.kind==='util') };
     EXP_KINDS.forEach(([k]) => r[k] = sum(inM, e => e.kind === k));
-    r.inc = r.rent + r.util; r.exp = EXP_KINDS.reduce((a,[k]) => a + r[k], 0); r.net = r.inc - r.exp;
+    r.inc = r.rent + r.util + r.other; r.exp = EXP_KINDS.reduce((a,[k]) => a + r[k], 0); r.net = r.inc - r.exp;
     return r;
   });
   const maxAbs = Math.max(1, ...mRows.map(r => Math.max(r.inc, r.exp)));
@@ -34,10 +35,11 @@ function renderReport(){
   const locs = [...LOCATIONS, ...new Set(list.filter(e => e.room && !LOCATIONS.includes(e.room)).map(e => e.room))];
   const roomRows = locs.map(l => {
     const inL = list.filter(e => e.room === l);
-    const r = { l, rent: sum(inL, e => e.kind==='rent' || e.kind==='prepaid' || e.kind==='other'), util: sum(inL, e => e.kind==='util'),
+    const r = { l, rent: sum(inL, e => e.kind==='rent'), other: sum(inL, e => e.kind==='prepaid' || e.kind==='other'), util: sum(inL, e => e.kind==='util'),
                 eq: sum(inL, e => e.kind==='equip'), mt: sum(inL, e => e.kind==='maint'), bill: sum(inL, e => e.kind==='bill') };
-    r.net = r.rent + r.util - r.eq - r.mt - r.bill; return r;
-  }).filter(r => r.rent || r.util || r.eq || r.mt || r.bill);
+    r.net = r.rent + r.util + r.other - r.eq - r.mt - r.bill; return r;
+  }).filter(r => r.rent || r.util || r.other || r.eq || r.mt || r.bill);
+  const otherHead = `<th class="num" title="違約金、押金扣款${rptBasis === 'cash' ? '；預收款（還沒對應到帳款的收款）' : ''}">${rptBasis === 'cash' ? '其他收入／預收' : '其他收入'}</th>`;
 
   const line = (label, v, cls='', extra='') => `<tr class="${cls}"><td>${label}${extra}</td><td class="num">${money(v)}</td></tr>`;
   const breakdown = k => { const b = subBreak(k); return b.length ? `<div class="rpt-sub">${b.map(([n,v]) => `${esc(n)} ${money(v)}`).join('　')}</div>` : ''; };
@@ -91,8 +93,8 @@ function renderReport(){
       <div class="person">
         <div class="section" style="margin-top:0">各位置收支 <span class="small muted" style="font-weight:400">（管銷是全棟共同費用，不分攤到房間）</span></div>
         ${roomRows.length ? `<div class="tbl-wrap"><table class="mtable rpt-table">
-          <thead><tr><th>位置</th><th class="num">房租</th><th class="num">水電收入</th><th class="num">設備</th><th class="num">維護整修</th><th class="num">帳單</th><th class="num">淨額</th></tr></thead>
-          <tbody>${roomRows.map(r => `<tr><td>${esc(r.l)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td><td class="num">${money(r.eq)}</td><td class="num">${money(r.mt)}</td><td class="num">${money(r.bill)}</td>
+          <thead><tr><th>位置</th><th class="num">房租</th><th class="num">水電收入</th>${otherHead}<th class="num">設備</th><th class="num">維護整修</th><th class="num">帳單</th><th class="num">淨額</th></tr></thead>
+          <tbody>${roomRows.map(r => `<tr><td>${esc(r.l)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td><td class="num">${money(r.other)}</td><td class="num">${money(r.eq)}</td><td class="num">${money(r.mt)}</td><td class="num">${money(r.bill)}</td>
             <td class="num">${signMoney(r.net)}</td></tr>`).join('')}</tbody></table></div>`
           : '<div class="small muted">這段期間沒有資料</div>'}
       </div>
@@ -101,11 +103,11 @@ function renderReport(){
     <div class="person" style="margin-top:16px">
       <div class="section" style="margin-top:0">每月收支</div>
       ${mRows.length ? `<div class="tbl-wrap"><table class="mtable rpt-table month-table">
-        <thead><tr><th>月份</th><th class="num">房租</th><th class="num">水電收入</th>${EXP_KINDS.map(([,n]) => `<th class="num">${n}</th>`).join('')}<th class="num">支出合計</th><th class="num">淨額</th><th style="width:22%"></th></tr></thead>
-        <tbody>${mRows.map(r => `<tr><td>${ymText(r.m)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(r[k])}</td>`).join('')}
+        <thead><tr><th>月份</th><th class="num">房租</th><th class="num">水電收入</th>${otherHead}${EXP_KINDS.map(([,n]) => `<th class="num">${n}</th>`).join('')}<th class="num">支出合計</th><th class="num">淨額</th><th style="width:22%"></th></tr></thead>
+        <tbody>${mRows.map(r => `<tr><td>${ymText(r.m)}</td><td class="num">${money(r.rent)}</td><td class="num">${money(r.util)}</td><td class="num">${money(r.other)}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(r[k])}</td>`).join('')}
           <td class="num">${money(r.exp)}</td><td class="num">${signMoney(r.net)}</td>
           <td><div class="bar-pair"><i class="bar-in" style="width:${r.inc/maxAbs*100}%"></i><i class="bar-out" style="width:${r.exp/maxAbs*100}%"></i></div></td></tr>`).join('')}</tbody>
-        <tfoot><tr><td>合計</td><td class="num">${money(byKind('rent') + byKind('prepaid') + byKind('other'))}</td><td class="num">${money(byKind('util'))}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(byKind(k))}</td>`).join('')}<td class="num">${money(expense)}</td>
+        <tfoot><tr><td>合計</td><td class="num">${money(byKind('rent'))}</td><td class="num">${money(byKind('util'))}</td><td class="num">${money(byKind('prepaid') + byKind('other'))}</td>${EXP_KINDS.map(([k]) => `<td class="num">${money(byKind(k))}</td>`).join('')}<td class="num">${money(expense)}</td>
           <td class="num">${signMoney(net)}</td><td class="small muted"><span class="lg in"></span>收入 <span class="lg out"></span>支出</td></tr></tfoot>
       </table></div>` : '<div class="small muted">沒有資料</div>'}
     </div>`;

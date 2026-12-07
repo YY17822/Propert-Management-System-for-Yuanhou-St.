@@ -115,7 +115,7 @@ function buildSample(){
     { id:'ot1', name:'每月管理員薪資', type:'管理人事', item:'管理員薪資', amount:6000, vendor:'管理員 王先生', note:'' },
     { id:'ot2', name:'591 刊登 30 天', type:'廣告', item:'591 租屋網刊登（30 天）', amount:1200, vendor:'591 租屋網', note:'' }
   ];
-  const settings = { bankName:'台灣銀行（004）', bankAccount:'012-345-678901', bankHolder:'園後街房東', billTypes:['電費','水費','網路費','其他'] };
+  const settings = { bankName:'台灣銀行（004）', bankAccount:'012-345-678901', bankHolder:'園後街房東', billTypes:['電費','水費','網路費','貸款利息','其他'], billTypesLoan:1 };
   // 台電、自來水都是兩個月一期
   const B = (id, type, from, to, date, usage, amount, paid, vendor, note='') => ({ id, type, location:'全棟', from, to, date, usage, amount, paid, vendor, note });
   const bills = [

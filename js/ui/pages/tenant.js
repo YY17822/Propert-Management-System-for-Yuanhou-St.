@@ -38,6 +38,7 @@ function personCard(t){
         <dt>水電費收款</dt><dd>${termText(l, 'utilMode')}</dd>
         <dt>押金</dt><dd>${money(l.deposit)}</dd>
       </dl>
+      ${periodDayNote(l) ? `<div class="small muted" style="margin-top:4px">📅 ${esc(periodDayNote(l))}</div>` : ''}
       ${(l.renewals || []).length ? `<div class="small muted" style="margin-top:4px">續約紀錄：${l.renewals.map(r => `${esc(r.date)} 續到 ${esc(r.toEnd)}${[r.rent !== '' && r.rent != null ? `月租 ${money(r.rent)}` : '', r.payCycle !== undefined ? PAY_CYCLE[r.payCycle] : '', r.utilMode !== undefined ? '水電' + UTIL_MODE[r.utilMode] : ''].filter(Boolean).map(x => `（${x}）`).join('')}`).join('、')}</div>` : ''}
       ${(l.corrections || []).length ? `<div class="small muted" style="margin-top:2px">更正紀錄：${l.corrections.map(c => `${esc(c.date)} ${esc(c.what)}（${esc(c.reason)}）`).join('、')}</div>` : ''}
       ${others.length ? `<div class="small muted" style="margin-top:4px">其他合約：${others.map(o => `${esc(o.roomId || '—')} ${esc(o.startDate)}～${esc(o.terminatedAt || o.endDate || '')}（${LEASE_STATE[leaseState(o)]}）`

@@ -76,6 +76,14 @@ function rentPeriods_(l){
   }
   return out;
 }
+// 起租日（或續約起算日）是 29～31 號：每期從每月那一天起算，沒有那一天的月份用月底
+//   → 每期的起訖日看起來不規則（例：1/31～2/27、2/28～3/30），金額還是整期。回傳說明文字（不用說明回傳 ''）
+function periodDayNote(l){
+  if(!l || !l.startDate) return '';
+  const days = [...new Set([l.startDate, ...(l.renewals || []).map(r => r.fromEnd ? addDays(r.fromEnd, 1) : '')]
+    .filter(Boolean).map(d => Number(d.slice(8))))].filter(d => d >= 29).sort();
+  return days.map(d => `${d} 號起算：每期從每月 ${d} 號開始，沒有 ${d} 號的月份用月底，所以每期的起訖日看起來不規則（金額都是整期）`).join('；');
+}
 // 租約到期提醒：已到期還住著（續住中，請盡快續約）；或在 N 天內到期（N 在設定分頁）
 function leaseAlert(l){
   if(!l || !l.endDate || l.terminatedAt || l.completedAt) return null;
