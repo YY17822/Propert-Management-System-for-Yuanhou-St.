@@ -200,7 +200,7 @@ document.addEventListener('change', e => {
   if(el.id === 'opexTo'){ opexTo = el.value; render(); return; }
   if(el.id === 'opexType'){ opexType = el.value; render(); return; }
   if(el.id === 'rptFrom'){ rptFrom = el.value; render(); return; }
-  if(el.id === 'r_kind'){ updateRefundForm(); return; }
+  if(el.id === 'r_kind' || el.id === 'r_depTo'){ updateRefundForm(); return; }
   if(el.id === 'r_lease'){ pickRefundLease(); return; }
   if(el.id === 'sg_startDate' || el.id === 'sg_endDate'){ updateSignRooms(); return; }
   if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }

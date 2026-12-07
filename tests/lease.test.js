@@ -643,6 +643,30 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('歷史房客刪退押金 → 一樣警告（押金會變成還沒退還）', conf.includes('已經結清、移到歷史房客') && conf.includes('押金會變成還沒退還') && w.eval("data.refunds.some(r=>r.id==='rfds1')"), conf.split('\n').find(x=>x.includes('⚠'))||'');
   check('試算完資料原封不動', w.eval(`settleStatus(${T}).net`)===0);
 
+  console.log('\n【42】換房：押金直接轉到新合約（不經過銀行）');
+  const swap42=async(dep103)=>{ const x=await fresh(); x.confirm=()=>true; terminate(x,'2026-11-30'); readAt(x,'2026-11-30'); moveOut(x,'2026-11-30');
+    x.eval(`openSignLease('s1'); $('#sg_room').value='103'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='6000'; $('#sg_deposit').value='${dep103}'; click('[data-act="doSignLease"]')`);
+    return x; };
+  w=await swap42(15000); const NL42="L(data.tenants.find(t=>t.id==='s1'))";
+  const bank0=w.eval("bookBalance('2099-12-31')"), flows0=w.eval("bankFlows().length");
+  w.eval("openAccount('s1','L_s1'); $('#r_kind').value='deposit'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true}))");
+  check('退押金表單有「押金怎麼處理」：退給房客／轉成 103 合約的押金', [...w.document.querySelectorAll('#r_depTo option')].map(o=>o.textContent).join('｜').includes('轉成 103 合約的押金'));
+  const off42=Number(w.eval("$('#r_offset').value"));
+  w.eval(`$('#r_depTo').value=${NL42}.id; $('#r_depTo').dispatchEvent(new Event('change',{bubbles:true}))`);
+  check('選了轉到新合約 → 欄位改成「轉到新合約的金額」，說明不經過銀行', txt(w,'#r_payoutLabel')==='轉到新合約的金額' && txt(w,'#r_hint').includes('不經過銀行'));
+  conf=''; w.confirm=m=>{ conf=m; return true; }; w.eval("click('[data-act=\"addRefund\"]')");
+  check('確認視窗寫清楚轉多少', conf.includes('轉成 103 合約的押金') && conf.includes(`轉到新合約 $${(15000-off42).toLocaleString()}（不經過銀行）`), conf.split('\n').slice(-1)[0]);
+  const dep103=w.eval(`accountOf(${T}).items.find(i=>i.deposit&&i.leaseId===${NL42}.id)`);
+  check(`103 新合約的押金收到 ${(15000-off42).toLocaleString()}（101 抵扣欠款 ${off42} 後剩下的）`, dep103.covered===15000-off42, dep103.covered);
+  check('101 舊合約的押金標「轉到 103 合約」', w.eval(`accountOf(${T}).items.find(i=>i.deposit&&i.leaseId==='L_s1').desc`).includes('轉到 103 合約'));
+  check('對帳流水帳沒有多出任何一筆，帳面餘額不變', w.eval("bankFlows().length")===flows0 && w.eval("bookBalance('2099-12-31')")===bank0);
+  check('101 舊合約可以完成', w.eval("leaseSettle(data.leases.find(l=>l.id==='L_s1')).ok"), w.eval("leaseSettle(data.leases.find(l=>l.id==='L_s1')).reasons.join('|')"));
+  w=await swap42(10000); const bal42=bal(w);
+  w.eval(`openAccount('s1','L_s1'); $('#r_kind').value='deposit'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_offset').value='0'; $('#r_depTo').value=${NL42}.id; $('#r_depTo').dispatchEvent(new Event('change',{bubbles:true}))`);
+  check('新合約押金只要 10,000 → 先說明多的 5,000 會算成預收款', txt(w,'#r_hint').includes('多的 $5,000 會算成預收款'));
+  conf=''; w.confirm=m=>{ conf=m; return true; }; w.eval("click('[data-act=\"addRefund\"]')");
+  check('轉過去後：新押金 10,000 收齊、多的 5,000 變成預收（帳款少 15,000，和「退押金再收一筆」結果一樣）', conf.includes('多的 $5,000 會算成預收款') && w.eval(`accountOf(${T}).items.find(i=>i.deposit&&i.leaseId===${NL42}.id).covered`)===10000 && bal(w)===bal42-15000, `${bal42} → ${bal(w)}`);
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

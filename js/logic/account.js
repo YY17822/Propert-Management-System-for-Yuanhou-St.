@@ -72,7 +72,7 @@ function chargesOf_(t){
     const dep = cancelled ? (depPaid[l.id] || 0) : Number(l.deposit) || 0;
     if(l.startDate && dep) items.push({ type:'押金', deposit:true, leaseId:l.id, due:l.startDate, origAmount:dep,
       refunded: depRefund ? depRefund.date : '', amount: depRefund ? 0 : dep,
-      desc: (leases.length > 1 ? `【${l.roomId || '—'}】` : '') + (depRefund ? `押金 ${money(dep)}（${depRefund.date} 已退還／扣抵）` : cancelled ? '押金（取消合約，已收的部分）' : '押金') });
+      desc: (leases.length > 1 ? `【${l.roomId || '—'}】` : '') + (depRefund ? `押金 ${money(dep)}（${depRefund.date} ${Number(depRefund.transfer) ? `轉到 ${(leaseById(depRefund.transferTo) || {}).roomId || '新'} 合約 ${money(depRefund.transfer)}` : '已退還'}／扣抵）` : cancelled ? '押金（取消合約，已收的部分）' : '押金') });
     // 退押金時的扣款（清潔費、損壞賠償…）列成一筆應收
     refunds.filter(r => r.kind === 'deposit' && r.leaseId === l.id && r.deduct > 0)
       .forEach(r => items.push({ type:'押金扣款', leaseId:l.id, due:r.date, desc:r.deductNote || '清潔、損壞等', amount:r.deduct }));
@@ -129,9 +129,15 @@ function moneyFlows_(t){
   });
   rowsWhere('refunds', 'tenantId', t.id).sort((a,b) => a.date < b.date ? -1 : 1).forEach(r => {
     if(r.kind === 'deposit'){
-      const lid = r.leaseId in held ? r.leaseId : (leases[0] || {}).id;
-      events.push({ date:r.date, amount: (held[lid] || 0) - (Number(r.payout) || 0), src:'deposit', id:r.id });
+      // 押金轉到新合約（換房沿用押金，不經過銀行）：r.transfer 金額進新合約的押金池（最多到新合約還沒收的押金，多的算一般收款）
+      const lid = r.leaseId in held ? r.leaseId : (leases[0] || {}).id, tr = Number(r.transfer) || 0, to = r.transferTo in held ? r.transferTo : null;
+      events.push({ date:r.date, amount: (held[lid] || 0) - (Number(r.payout) || 0) - tr, src:'deposit', id:r.id });
       if(lid) held[lid] = 0;
+      if(tr){
+        const into = to ? Math.max(0, Math.min(tr, room[to])) : 0;
+        if(into){ room[to] -= into; held[to] += into; paid[to] += into; }
+        if(tr - into) events.push({ date:r.date, amount: tr - into, src:'deposit', id:r.id });
+      }
     }
     else events.push({ date:r.date, amount: -(Number(r.payout) || 0), src:'refund', id:r.id });
   });
