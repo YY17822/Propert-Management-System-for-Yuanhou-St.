@@ -1,9 +1,9 @@
 /* =========================================================
    計算：入住紀錄（水電費依這個算）、房客狀態、入住規則
    ========================================================= */
-const staysOf = tid => (data.stays || []).filter(s => s.tenantId === tid)
+const staysOf = tid => rowsWhere('stays', 'tenantId', tid)
   .sort((a,b) => (a.moveIn || '') < (b.moveIn || '') ? -1 : 1);
-const openStayOf = tid => (data.stays || []).find(s => s.tenantId === tid && !s.moveOut && !s.needsCheck) || null;
+const openStayOf = tid => rowsWhere('stays', 'tenantId', tid).find(s => !s.moveOut && !s.needsCheck) || null;
 // 移出房間／移至歷史時，把這位房客還開著的入住紀錄補上退租日
 function closeStay(tid, date){
   const s = openStayOf(tid);

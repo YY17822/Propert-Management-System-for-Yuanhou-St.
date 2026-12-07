@@ -61,8 +61,9 @@ function dueImpact(t, change){
 
 // 某位房客的全部應收項目（所有合約＋所有入住）
 //   每一筆帶 leaseId：屬於哪一份合約
-function chargesOf(t){
-  const items = [], refunds = (data.refunds || []).filter(r => r.tenantId === t.id), leases = leasesOf(t.id);
+function chargesOf(t){ return cached('chg|' + t.id, () => chargesOf_(t)); }
+function chargesOf_(t){
+  const items = [], refunds = rowsWhere('refunds', 'tenantId', t.id), leases = leasesOf(t.id);
   const depPaid = moneyFlows(t).depPaid;
   leases.forEach(l => {
     // 押金：起租日應收；退還押金後，這筆就結清（金額變 0，只留紀錄）
@@ -114,17 +115,18 @@ function chargesOf(t){
 //   一般池：其他收款，依應收日先後沖房租、水電費、押金扣款、違約金（不分合約）
 //   退押金那天：那份合約的押金池扣掉實際退還的錢，剩下的（扣款＋抵扣欠款）轉進一般池
 //   回傳 { depHeld:{ 合約id: 押金池餘額 }, depPaid:{ 合約id: 收到的押金合計（不扣退還）}, events:[{date, amount, src}] 一般池的進出（依日期）}
-function moneyFlows(t){
+function moneyFlows(t){ return cached('flow|' + t.id, () => moneyFlows_(t)); }
+function moneyFlows_(t){
   const leases = leasesOf(t.id), room = {}, held = {}, paid = {}, events = [];
   leases.forEach(l => { room[l.id] = (l.startDate && Number(l.deposit)) || 0; held[l.id] = 0; paid[l.id] = 0; });
   const depTarget = p => (p.leaseId && p.leaseId in room) ? p.leaseId : (leases.find(l => room[l.id] > 0) || {}).id;
-  (data.payments || []).filter(p => p.tenantId === t.id).sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).forEach(p => {
+  rowsWhere('payments', 'tenantId', t.id).sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).forEach(p => {
     const lid = Number(p.deposit) ? depTarget(p) : null;
     const dp = lid ? Math.max(0, Math.min(Number(p.deposit) || 0, p.amount, room[lid])) : 0;
     if(lid){ room[lid] -= dp; held[lid] += dp; paid[lid] += dp; }
     if(p.amount - dp) events.push({ date:p.date, amount:p.amount - dp, src:'pay' });
   });
-  (data.refunds || []).filter(r => r.tenantId === t.id).sort((a,b) => a.date < b.date ? -1 : 1).forEach(r => {
+  rowsWhere('refunds', 'tenantId', t.id).sort((a,b) => a.date < b.date ? -1 : 1).forEach(r => {
     if(r.kind === 'deposit'){
       const lid = r.leaseId in held ? r.leaseId : (leases[0] || {}).id;
       events.push({ date:r.date, amount: (held[lid] || 0) - (Number(r.payout) || 0), src:'deposit' });
@@ -136,11 +138,12 @@ function moneyFlows(t){
   return { depHeld: held, depPaid: paid, events };
 }
 // 帳務總覽：已到期應收、已收、尚欠、還沒到期的
-function accountOf(t){
+function accountOf(t){ return cached('acc|' + t.id, () => accountOf_(t)); }
+function accountOf_(t){
   const items = chargesOf(t), now = today();
-  const pays = (data.payments || []).filter(p => p.tenantId === t.id).sort((a,b) => a.date < b.date ? 1 : -1);
+  const pays = rowsWhere('payments', 'tenantId', t.id).sort((a,b) => a.date < b.date ? 1 : -1);
   const dueItems = items.filter(i => i.due <= now), upcoming = items.filter(i => i.due > now);
-  const refunds = (data.refunds || []).filter(r => r.tenantId === t.id);
+  const refunds = rowsWhere('refunds', 'tenantId', t.id);
   const refunded = refunds.reduce((a,r)=>a+(Number(r.payout)||0),0);
   const dueTotal = dueItems.reduce((a,i)=>a+i.amount,0), paid = pays.reduce((a,p)=>a+p.amount,0) - refunded;   // 已收＝收款－退款
   // 押金只用那份合約的押金池沖；其他項目用一般池沖銷：每一筆記下已收多少（covered）

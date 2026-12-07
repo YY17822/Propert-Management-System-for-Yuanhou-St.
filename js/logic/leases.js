@@ -10,14 +10,14 @@
    入住紀錄 stay.leaseId、押金收款 payment.leaseId、退押金 refund.leaseId 記下屬於哪一份合約
    ========================================================= */
 const byStart = (a, b) => (a.startDate || '') < (b.startDate || '') ? -1 : (a.startDate || '') > (b.startDate || '') ? 1 : 0;
-const leasesOf = tid => (data.leases || []).filter(l => l.tenantId === tid).sort(byStart);
-const leaseById = id => (data.leases || []).find(l => l.id === id) || null;
+const leasesOf = tid => rowsWhere('leases', 'tenantId', tid).sort(byStart);
+const leaseById = id => (id != null && rowsWhere('leases', 'id', id)[0]) || null;
 const openLeasesOf = tid => leasesOf(tid).filter(l => !l.completedAt);
 // 目前的合約：還沒完成的裡面最新的一份；都完成了就是最後一份
 const currentLease = t => { if(!t) return null; const all = leasesOf(t.id), open = all.filter(l => !l.completedAt); return open[open.length - 1] || all[all.length - 1] || null; };
 const L = t => currentLease(t) || {};          // 畫面取合約欄位用（沒有合約時給空物件）
-const leaseStays = l => (data.stays || []).filter(s => s.leaseId === l.id);
-const leaseOpenStay = l => (data.stays || []).find(s => s.leaseId === l.id && !s.moveOut && !s.needsCheck) || null;
+const leaseStays = l => rowsWhere('stays', 'leaseId', l.id);
+const leaseOpenStay = l => leaseStays(l).find(s => !s.moveOut && !s.needsCheck) || null;
 const leaseOfStay = s => (s && leaseById(s.leaseId)) || null;
 const tenantOfLease = l => data.tenants.find(t => t.id === l.tenantId) || null;
 

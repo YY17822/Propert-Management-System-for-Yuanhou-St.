@@ -520,6 +520,12 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   w.eval("currentPage='recon';render()");
   check('對帳說明：押金也算', txt(w,'#view').includes('押金也算') && !w.eval("'includeDeposit' in bankOf()"));
 
+  console.log('\n【34】計算快取只在畫面更新裡有效');
+  w=await fresh(); w.eval("currentPage='account';render(); openAccount('s1')");
+  check('畫面更新、打開明細之後，快取已經丟掉', w.eval('calcCache')===null);
+  const before34=bal(w); w.eval("data.payments.push({id:'p34',tenantId:'s1',date:'2026-12-06',amount:1000,deposit:0}); save(); render()");
+  check('改了資料 → 馬上重算（沒有用到舊的結果）', bal(w)===before34-1000 && txt(w,'#view').includes('$'+(before34-1000).toLocaleString()), `${before34} → ${bal(w)}`);
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

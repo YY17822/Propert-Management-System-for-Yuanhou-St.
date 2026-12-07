@@ -126,7 +126,8 @@ function billedReadings(){
 }
 // 依日期排序後，算出每一筆和「上一筆」的差＝用量（第一筆和初始度數比）
 //   每一筆會帶：usage 用量、fromDate 起算日（上一筆日期，第一筆用初始日期）、days 天數
-function meterRows(m){
+function meterRows(m){ return cached(m, () => meterRows_(m)); }
+function meterRows_(m){
   const sorted = [...m.readings].sort((a,b)=> a.date<b.date ? -1 : a.date>b.date ? 1 : 0);
   let prev = m.initial === '' ? null : Number(m.initial);
   let prevDate = m.initialDate || '';

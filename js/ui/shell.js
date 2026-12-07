@@ -2,7 +2,8 @@
    畫面架構：分頁切換、視窗、共用小元件
    ========================================================= */
 let currentPage = 'room';
-function render(){
+function render(){ withCalcCache(render_); }   // 同一次畫面更新，同一位房客的帳只算一次
+function render_(){
   const unread = unreadCount();
   $('#brandLink').classList.toggle('active', currentPage === 'settings');   // 點左上角店名＝設定分頁
   $('#tabs').innerHTML = Object.entries(PAGES).filter(([key]) => key !== 'settings').map(([key, p]) =>

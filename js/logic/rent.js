@@ -38,7 +38,8 @@ const rateChangesOf = (l, kind) => ((l && l.rateChanges) || []).filter(c => c.ki
 //   起算點：起租日；每次續約從原到期日隔天重新起算；到期後續住也從到期日隔天起算（續住一律按月、原月租）
 //   （例：年繳 6/1～11/30、續約到明年 11/30 → 6/1～11/30 一期（不足一期）、12/1 起重新一年一期，新月租從 12/1 生效）
 //   房租只看合約：房客有沒有住在房間裡（移入、移出）不影響房租
-function rentPeriods(l){
+function rentPeriods(l){ return l && l.id ? cached('rent|' + l.id, () => rentPeriods_(l)) : rentPeriods_(l); }
+function rentPeriods_(l){
   if(!l || !l.startDate || l.rent === '' || l.rent == null) return [];
   const out = [], end = leaseRentEnd(l), hold = isHoldover(l), now = today();
   const anchors = [...new Set([l.startDate, ...(l.renewals || []).map(r => r.fromEnd ? addDays(r.fromEnd, 1) : ''), l.endDate ? addDays(l.endDate, 1) : '']

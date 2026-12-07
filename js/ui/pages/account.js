@@ -427,7 +427,8 @@ function deleteRefund(rid, tid){
   const box = $('.refund-box'); if(box) box.open = true;
 }
 // 單一房客的帳務明細＋收款
-function openAccount(id, lid){
+function openAccount(id, lid){ withCalcCache(() => openAccount_(id, lid)); }
+function openAccount_(id, lid){
   const t = data.tenants.find(x => x.id === id), a = accountOf(t), now = today();
   // 同一天收的（例如房租＋電＋水）日期只寫在第一列
   const itemRows = a.items.map((i, k) => {
