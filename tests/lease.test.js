@@ -474,7 +474,7 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('報表（現金）：收到的違約金也算在 101', fee31('cash')==='101', fee31('cash'));
   const desc31=id=>w.eval(`(bankFlows().find(f=>f.id==='${id}')||{}).desc||''`);
   check('對帳流水帳：換房前（7/3）的收款標 101，押金標 101 合約', desc31('p02').startsWith('101 ') && desc31('pd1').startsWith('101 '), desc31('p02'));
-  check('換房後（12/6）的收款標 103', desc31('p31').startsWith('103 '), desc31('p31'));
+  check('換房後（12/6）的收款先付清 101 的欠款、再付 103 → 標「101、103」', desc31('p31').startsWith('101、103 '), desc31('p31'));
 
   w=await fresh(); w.confirm=()=>true; terminate(w,'2026-12-31');
   w.eval("data.tenants.push({id:'X',name:'陳小姐'}); save(); openSignLease('X')");
@@ -545,6 +545,25 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('收款日期填未來 → 擋下，欠款不變', w.__alerts.some(a=>a.includes('收款日期不能晚於今天')) && bal(w)===8175, w.__alerts[0]);
   w.eval("data.payments.push({id:'p35b',tenantId:'s1',date:'2026-12-06',amount:20000,deposit:0}); save(); openAccount('s1'); $('#r_kind').value='over'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_date').value='2027-01-01'; $('#r_amount').value='100'; click('[data-act=\"addRefund\"]')");
   check('退款日期填未來 → 擋下', w.__alerts.some(a=>a.includes('退款日期不能晚於今天')));
+
+  console.log('\n【36】「其中押金」不能超過還沒收的押金；流水帳的房號看錢沖到哪間');
+  w=await fresh();
+  w.eval("data.tenants.push({id:'N',name:'新人'}); data.leases.push({id:'LN',tenantId:'N',roomId:'103',startDate:'2026-12-10',endDate:'2027-12-09',rent:7000,payCycle:'month',deposit:14000,rateChanges:[],rentAdjust:{}}); data.payments.push({id:'pn1',tenantId:'N',leaseId:'LN',date:'2026-12-01',amount:5000,deposit:5000}); save()");
+  w.__alerts.length=0; w.eval("openAccount('N'); $('#p_amount').value='20000'; $('#p_deposit').value='20000'; click('[data-act=\"addPayment\"]')");
+  check('押金還差 9,000，其中押金填 20,000 → 擋下', w.__alerts.some(a=>a.includes('押金只差 $9,000 還沒收')) && w.eval("data.payments.filter(p=>p.tenantId==='N').length")===1, w.__alerts[0]);
+  w.eval("$('#p_deposit').value='9000'; click('[data-act=\"addPayment\"]')");
+  check('填 9,000 → 存好，押金收齊', w.eval("accountOf(data.tenants.find(t=>t.id==='N')).items.find(i=>i.deposit).covered")===14000);
+  w.eval("data.payments.push({id:'pn2',tenantId:'N',date:'2026-12-06',amount:20000,deposit:0}); save()");
+  w.__alerts.length=0; w.prompt=()=>'3000'; w.eval("editPayDeposit('pn2','N')");
+  check('押金收齊後，修改另一筆的「其中押金」→ 擋下', w.__alerts.some(a=>a.includes('押金已經收齊')) && w.eval("data.payments.find(p=>p.id==='pn2').deposit")===0, w.__alerts[0]);
+
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30');
+  w.eval("openSignLease('s1'); $('#sg_room').value='103'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='6000'; click('[data-act=\"doSignLease\"]')");
+  w.eval("data.payments.push({id:'pa',tenantId:'s1',date:'2026-11-25',amount:9000,deposit:0},{id:'pb',tenantId:'s1',date:'2026-11-26',amount:6000,deposit:0}); save()");
+  const cashRooms=id=>w.eval(`[...new Set(cashIncomeEntries(${T}).filter(e=>e.payId==='${id}').map(e=>e.room))].sort().join('、')`);
+  check('11/25 那筆沖到 101 的欠款和 103 的房租 → 流水帳標「101、103」，和現金報表一致', desc31('pa').startsWith('101、103 ') && cashRooms('pa')==='101、103', desc31('pa')+' ｜報表 '+cashRooms('pa'));
+  check('11/26 預付 103 的房租（人還住 101）→ 流水帳標 103，和現金報表一致', desc31('pb').startsWith('103 ') && cashRooms('pb')==='103', desc31('pb')+' ｜報表 '+cashRooms('pb'));
+  check('押金那筆標 101 合約', desc31('pd1').startsWith('101 '));
 
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');

@@ -114,28 +114,36 @@ function chargesOf_(t){
 //   押金池：每份合約各一個；收款裡註明的「其中押金」進那份合約的押金池（最多到押金金額，超過的算一般收款）
 //   一般池：其他收款，依應收日先後沖房租、水電費、押金扣款、違約金（不分合約）
 //   退押金那天：那份合約的押金池扣掉實際退還的錢，剩下的（扣款＋抵扣欠款）轉進一般池
-//   回傳 { depHeld:{ 合約id: 押金池餘額 }, depPaid:{ 合約id: 收到的押金合計（不扣退還）}, events:[{date, amount, src}] 一般池的進出（依日期）}
+//   回傳 { depHeld:{ 合約id: 押金池餘額 }, depPaid:{ 合約id: 收到的押金合計（不扣退還）},
+//          depOfPay:{ 收款id: 實際算進押金的金額 }, depLeaseOfPay:{ 收款id: 算進哪份合約 }, events:[{date, amount, src, id}] 一般池的進出（依日期）}
 function moneyFlows(t){ return cached('flow|' + t.id, () => moneyFlows_(t)); }
 function moneyFlows_(t){
-  const leases = leasesOf(t.id), room = {}, held = {}, paid = {}, events = [];
+  const leases = leasesOf(t.id), room = {}, held = {}, paid = {}, events = [], depOfPay = {}, depLeaseOfPay = {};
   leases.forEach(l => { room[l.id] = (l.startDate && Number(l.deposit)) || 0; held[l.id] = 0; paid[l.id] = 0; });
   const depTarget = p => (p.leaseId && p.leaseId in room) ? p.leaseId : (leases.find(l => room[l.id] > 0) || {}).id;
   rowsWhere('payments', 'tenantId', t.id).sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0).forEach(p => {
     const lid = Number(p.deposit) ? depTarget(p) : null;
     const dp = lid ? Math.max(0, Math.min(Number(p.deposit) || 0, p.amount, room[lid])) : 0;
-    if(lid){ room[lid] -= dp; held[lid] += dp; paid[lid] += dp; }
-    if(p.amount - dp) events.push({ date:p.date, amount:p.amount - dp, src:'pay' });
+    if(lid){ room[lid] -= dp; held[lid] += dp; paid[lid] += dp; depOfPay[p.id] = dp; depLeaseOfPay[p.id] = lid; }
+    if(p.amount - dp) events.push({ date:p.date, amount:p.amount - dp, src:'pay', id:p.id });
   });
   rowsWhere('refunds', 'tenantId', t.id).sort((a,b) => a.date < b.date ? -1 : 1).forEach(r => {
     if(r.kind === 'deposit'){
       const lid = r.leaseId in held ? r.leaseId : (leases[0] || {}).id;
-      events.push({ date:r.date, amount: (held[lid] || 0) - (Number(r.payout) || 0), src:'deposit' });
+      events.push({ date:r.date, amount: (held[lid] || 0) - (Number(r.payout) || 0), src:'deposit', id:r.id });
       if(lid) held[lid] = 0;
     }
-    else events.push({ date:r.date, amount: -(Number(r.payout) || 0), src:'refund' });
+    else events.push({ date:r.date, amount: -(Number(r.payout) || 0), src:'refund', id:r.id });
   });
   events.sort((a,b) => a.date < b.date ? -1 : a.date > b.date ? 1 : 0);
-  return { depHeld: held, depPaid: paid, events };
+  return { depHeld: held, depPaid: paid, depOfPay, depLeaseOfPay, events };
+}
+// 「其中押金」有沒有全部算進押金：押金收齊後，多填的部分會被當成一般收款
+//   回傳第一筆對不上的 { p:收款, got:實際算進押金的金額 }；都對得上回傳 null
+function depositOverflow(t){
+  const f = moneyFlows(t);
+  const p = rowsWhere('payments', 'tenantId', t.id).find(p => (Number(p.deposit) || 0) > (f.depOfPay[p.id] || 0));
+  return p ? { p, got: f.depOfPay[p.id] || 0 } : null;
 }
 // 帳務總覽：已到期應收、已收、尚欠、還沒到期的
 function accountOf(t){ return cached('acc|' + t.id, () => accountOf_(t)); }

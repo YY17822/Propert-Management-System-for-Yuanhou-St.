@@ -505,7 +505,12 @@ function addPayment(id){
   data.payments = data.payments || [];
   const rec = { id:'p'+Date.now(), tenantId:id, date, amount:Number(amount), deposit:dep, method:$('#p_method').value, note:$('#p_note').value.trim() };
   if(dep && depBox && depBox.dataset.lease) rec.leaseId = depBox.dataset.lease;   // 押金屬於哪一份合約
+  const t = data.tenants.find(x => x.id === id);
   data.payments.push(rec);
+  const over = dep ? depositOverflow(t) : null;            // 「其中押金」超過還沒收的押金 → 不存
+  if(over){ data.payments.pop();
+    alert(over.p === rec ? (over.got ? `押金只差 ${money(over.got)} 還沒收，「其中押金」最多填 ${money(over.got)}。\n\n其餘的錢請算在一般收款（房租、水電費等）。` : '押金已經收齊（或這份合約沒有押金），「其中押金」請填 0。')
+                         : `這筆的「其中押金」會讓 ${over.p.date} 那筆收款的押金超過押金金額，請確認金額。`); return; }
   save(); render(); openAccount(id);
 }
 // 修改一筆收款裡「其中押金」的金額（例如舊資料自動當成押金，其實是房租）
@@ -515,7 +520,10 @@ function editPayDeposit(pid, tid){
   if(v === null) return;
   const n = Number(v);
   if(!(n >= 0) || n > p.amount){ alert('金額要在 0 和收款金額之間'); return; }
-  p.deposit = n;
+  const old = p.deposit; p.deposit = n;
+  const over = n ? depositOverflow(data.tenants.find(x => x.id === tid)) : null;   // 超過還沒收的押金 → 還原
+  if(over){ p.deposit = old;
+    alert(over.p === p ? (over.got ? `這筆最多只能算 ${money(over.got)} 押金（押金已經收齊的部分不能重複算）。` : '押金已經收齊（或這份合約沒有押金），這筆的「其中押金」只能是 0。') : `會讓 ${over.p.date} 那筆收款的押金超過押金金額，請確認金額。`); return; }
   save(); render(); openAccount(tid);
 }
 function deletePayment(pid, tid){

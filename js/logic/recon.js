@@ -7,10 +7,21 @@ const bankOf = () => ({ ...BANK_DEFAULT, ...(data.bank || {}) });
 function bankFlows(){
   const b = bankOf(), out = [];
   const tName = id => (data.tenants.find(t => t.id === id) || {}).name || '';
-  // 房號：註明了合約的（押金、退押金）用那份合約的房間；其他用那天房客屬於的房間（換房前收的算舊房間）
+  // 退款的房號：退押金用那份合約的房間；其他用那天房客屬於的房間（換房前退的算舊房間）
   const tRoom = (id, lid, date) => { const l = lid && leaseById(lid); if(l && l.roomId) return l.roomId;
     const t = data.tenants.find(x => x.id === id); return t ? roomAt(t, date) : ''; };
-  (data.payments || []).forEach(p => out.push({ id:p.id, date:p.date, src:'房客收款', desc:`${tRoom(p.tenantId, Number(p.deposit) ? p.leaseId : '', p.date)} ${tName(p.tenantId)}・${p.method || ''}${p.note ? '・' + p.note : ''}`, amt: p.amount }));
+  // 收款的房號：跟現金報表一樣，看這筆錢實際沖掉哪間房的帳（押金算那份合約的房間）；
+  //   同時沖到兩間就寫「101、103」；沒沖到任何帳的預收款用收款那天住的房間
+  const cash = new Map();
+  const payRoom = p => {
+    const t = data.tenants.find(x => x.id === p.tenantId); if(!t) return '';
+    if(!cash.has(t.id)) cash.set(t.id, { e: cashIncomeEntries(t), f: moneyFlows(t) });
+    const { e, f } = cash.get(t.id), rooms = new Set();
+    if(f.depOfPay[p.id]){ const l = leaseById(f.depLeaseOfPay[p.id]); if(l && l.roomId) rooms.add(l.roomId); }
+    e.filter(x => x.payId === p.id && x.kind !== 'prepaid').forEach(x => x.room && rooms.add(x.room));
+    return rooms.size ? [...rooms].sort().join('、') : roomAt(t, p.date);
+  };
+  (data.payments || []).forEach(p => out.push({ id:p.id, date:p.date, src:'房客收款', desc:`${payRoom(p)} ${tName(p.tenantId)}・${p.method || ''}${p.note ? '・' + p.note : ''}`, amt: p.amount }));
   (data.refunds || []).forEach(r => { if(Number(r.payout)) out.push({ id:r.id, date:r.date, src:'退款', desc:`${tRoom(r.tenantId, r.leaseId, r.date)} ${tName(r.tenantId)}・${REFUND_KINDS[r.kind]}${r.note ? '・' + r.note : ''}`, amt: -Number(r.payout) }); });
   data.equipment.forEach(e => { if(Number(e.price)) out.push({ id:e.id, date:e.purchaseDate, src:'設備', desc:`${e.location} ${e.name}`, amt: -Number(e.price) }); });
   data.maintenance.forEach(m => { const v = paidOf(m); if(v) out.push({ id:m.id, date:m.date, src:'維護整修', desc:`${m.location} ${m.item}`, amt: -v }); });

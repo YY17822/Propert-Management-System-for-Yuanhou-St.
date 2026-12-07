@@ -43,17 +43,17 @@ function cashIncomeEntries(t){
   const items = chargesOf(t).filter(i => !i.deposit).map(i => ({ ...i, left: i.amount }));
   const out = [], room = roomOfTenant(t);
   moneyFlows(t).events.forEach(e => {
-    if(e.amount < 0){ out.push({ date:e.date, kind:'prepaid', amount:e.amount, room: roomAt(t, e.date) || room, sub:t.name }); return; }   // 退還多收的錢：從預收款扣掉
+    if(e.amount < 0){ out.push({ date:e.date, kind:'prepaid', amount:e.amount, room: roomAt(t, e.date) || room, sub:t.name, payId:e.id }); return; }   // 退還多收的錢：從預收款扣掉
     let money_ = e.amount;
     for(const i of items){
       if(money_ <= 0) break;
       if(i.left <= 0) continue;
       const use = Math.min(i.left, money_); i.left -= use; money_ -= use;
-      out.push(i.type === '房租' ? { date:e.date, kind:'rent', amount:use, room: (leaseById(i.leaseId) || {}).roomId || room, sub:t.name }
+      out.push({ ...(i.type === '房租' ? { date:e.date, kind:'rent', amount:use, room: (leaseById(i.leaseId) || {}).roomId || room, sub:t.name }
              : i.type === '押金扣款' || i.type === '違約金' ? { date:e.date, kind:'other', amount:use, room: (leaseById(i.leaseId) || {}).roomId || room, sub:i.type }
-             : { date:e.date, kind:'util', amount:use, room: i.roomId || room, sub:i.type });
+             : { date:e.date, kind:'util', amount:use, room: i.roomId || room, sub:i.type }), payId:e.id });   // payId：哪一筆收款（對帳流水帳標房號用）
     }
-    if(money_ > 0) out.push({ date:e.date, kind:'prepaid', amount:money_, room: roomAt(t, e.date) || room, sub:t.name });
+    if(money_ > 0) out.push({ date:e.date, kind:'prepaid', amount:money_, room: roomAt(t, e.date) || room, sub:t.name, payId:e.id });
   });
   return out;
 }
