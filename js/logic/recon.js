@@ -1,7 +1,7 @@
 /* =========================================================
    計算：銀行對帳、帳面餘額
    ========================================================= */
-const BANK_DEFAULT = { startDate: '', openingBalance: 0, includeDeposit: true };
+const BANK_DEFAULT = { startDate: '', openingBalance: 0 };
 const bankOf = () => ({ ...BANK_DEFAULT, ...(data.bank || {}) });
 // 所有會經過銀行帳戶的金流（含日期、來源、金額）
 function bankFlows(){

@@ -46,6 +46,12 @@ function roomUtility(kind, no, t, acc){
       : '<div class="small" style="color:#2f8a3a;margin-top:2px">已到期的' + name + '都繳清了</div>'}
   </div>`;
 }
+// 已到期還沒收的錢，依項目分開：房租 $7,500、電費 $600…
+function owedParts(acc){
+  const m = {};
+  acc.dueItems.forEach(i => { const left = i.amount - i.covered; if(left > 0) m[i.type] = (m[i.type] || 0) + left; });
+  return Object.entries(m).map(([k, v]) => `${k} ${money(v)}`).join('、');
+}
 function renderRoom(){
   const cards = ROOMS.map(no => {
     // 住在這間的房客，看「這段入住」所屬的合約（換房途中，房客可能已經簽了別間的新約）
@@ -94,7 +100,7 @@ function renderRoom(){
       ${roomUtility('elec', no, t, acc)}
       ${roomUtility('water', no, t, acc)}
       ${t ? `<div class="room-foot">
-          ${acc.balance > 0 ? `<span>房客目前尚欠合計 <b class="owe-text">${money(acc.balance)}</b><span class="small muted">（含房租）</span></span>`
+          ${acc.balance > 0 ? `<span>房客目前尚欠合計 <b class="owe-text">${money(acc.balance)}</b>${(p => p ? `<span class="small muted">（${p}）</span>` : '')(owedParts(acc))}</span>`
             : acc.balance < 0 ? `<span>房客預收 <b>${money(-acc.balance)}</b></span>` : '<span style="color:#2f8a3a">✓ 房客帳款已結清</span>'}
           <button class="btn sm" data-act="openAccount" data-id="${t.id}">看帳款</button></div>` : ''}
     </div>`;

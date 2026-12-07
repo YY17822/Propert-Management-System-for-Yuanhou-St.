@@ -35,7 +35,7 @@ function renderRecon(){
           <label>起始日（從這天開始記帳）<input type="date" data-bank="startDate" value="${esc(b.startDate)}"></label>
           <label>起始日前一天的銀行餘額<input type="number" data-bank="openingBalance" value="${esc(b.openingBalance)}"></label>
         </div>
-        <div class="small muted" style="margin-top:10px">房客收款（含押金）、退款都會算入；現金收款假設收到後都存進這個帳戶。維護整修、管銷、帳單用「已付金額」，日期用紀錄日期。</div>
+        <div class="small muted" style="margin-top:10px">房客的每一筆收款（押金也算，押金是實際進出帳戶的錢）、退款（含退押金）都會算入；現金收款假設收到後都存進這個帳戶。維護整修、管銷、帳單用「已付金額」，日期用紀錄日期。</div>
       </div>
 
       <div class="person recon-box">

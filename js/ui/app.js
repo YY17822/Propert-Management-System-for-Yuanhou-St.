@@ -197,7 +197,7 @@ document.addEventListener('change', e => {
   if(el.id === 'sg_startDate' || el.id === 'sg_endDate'){ updateSignRooms(); return; }
   if(el.id === 'billFrom'){ billFrom = el.value; render(); return; }
   if(el.dataset.bank){ data.bank = data.bank || {}; const k = el.dataset.bank;
-    data.bank[k] = k === 'includeDeposit' ? el.checked : k === 'openingBalance' ? Number(el.value)||0 : el.value; save(); render(); return; }
+    data.bank[k] = k === 'openingBalance' ? Number(el.value)||0 : el.value; save(); render(); return; }
   if(el.id === 'reconDate'){ reconDate = el.value || today(); render(); return; }
   if(el.id === 'reconBank'){ reconBankInput = el.value; render(); return; }
   if(el.id === 'ledgerFrom'){ ledgerFrom = el.value; render(); return; }

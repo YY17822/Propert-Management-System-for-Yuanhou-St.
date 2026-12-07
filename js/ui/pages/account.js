@@ -76,7 +76,7 @@ function renderAccount(){
     ${list.length ? `
       <div class="sum-row four">
         <div>${ymText(M)} 應收<b>${money(sumDue)}</b></div>
-        <div>本月已收齊<b style="color:#2f8a3a">${money(sumCovered)}</b></div>
+        <div>本月已收<b style="color:#2f8a3a">${money(sumCovered)}</b></div>
         <div>本月未收<b class="${sumDue-sumCovered>0?'owe-text':''}">${money(sumDue - sumCovered)}</b></div>
         <div>累計尚欠（至今天）<b class="${sumOwe?'owe-text':''}">${money(sumOwe)}</b></div></div>
       <div class="person-grid">${cards}</div>`

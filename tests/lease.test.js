@@ -511,6 +511,15 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   w.__alerts.length=0; w.eval("closeModal(); currentPage='meter';render(); const el=document.querySelector('[data-chg=\"initialDate\"][data-kind=\"elec\"][data-meter=\"101\"]'); el.value='2026-07-15'; el.dispatchEvent(new Event('change',{bubbles:true}))");
   check('初始日期改得比第一筆抄表晚 → 擋下', w.__alerts.some(a=>a.includes('初始日期要早於第一筆抄表 2026-07-01')) && w.eval("data.meters['101'].initialDate")==='2026-06-01', w.__alerts[0]);
 
+  console.log('\n【33】文字：本月已收、Room 卡片尚欠的項目、對帳說明');
+  w=await fresh();
+  const foot=card(w,'101');
+  check('Room 卡片：尚欠合計列出各項（不再寫「含房租」）', /房客目前尚欠合計 \$8,175（房租 \$7,500、電費 \$600、水費 \$75）/.test(foot) && !foot.includes('含房租'), (foot.match(/房客目前尚欠合計[^看]*/)||[''])[0]);
+  w.eval("currentPage='account';render()");
+  check('帳款頁：「本月已收」', txt(w,'#view').includes('本月已收$') && !txt(w,'#view').includes('已收齊'));
+  w.eval("currentPage='recon';render()");
+  check('對帳說明：押金也算', txt(w,'#view').includes('押金也算') && !w.eval("'includeDeposit' in bankOf()"));
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));
