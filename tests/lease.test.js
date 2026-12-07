@@ -5,7 +5,10 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
 (async()=>{
   const S=await serve(path.resolve(__dirname,'..'));
   const boot=async(srv=S, store)=>{ const alerts=[]; const dom=await JSDOM.fromURL(srv.url('index.html'),{runScripts:'dangerously',resources:'usable',beforeParse(w){
-    let c=1790000000000; w.Date.now=()=>++c; w.confirm=()=>true; w.alert=m=>alerts.push(m); w.indexedDB={open(){return {}}}; w.HTMLElement.prototype.getBoundingClientRect=()=>({top:0});
+    // 固定「今天」＝ 2026-12-06（測試裡的天數、到期、解約日都照這天寫）；Date.now 用來產生不重複的 id
+    let c=1790000000000; const RD=w.Date, FIX=new RD(2026,11,6,12,0,0).getTime();
+    w.Date=class extends RD{ constructor(...a){ if(a.length) super(...a); else super(FIX); } static now(){ return ++c; } };
+    w.confirm=()=>true; w.alert=m=>alerts.push(m); w.indexedDB={open(){return {}}}; w.HTMLElement.prototype.getBoundingClientRect=()=>({top:0});
     for(const [k,v] of Object.entries(store||{})) w.localStorage.setItem(k,v); }});
     await new Promise(r=>dom.window.addEventListener('load',r)); if(dom.window.appReady) await dom.window.appReady; const w=dom.window;
     w.eval("var click=s=>document.querySelector(s).dispatchEvent(new MouseEvent('click',{bubbles:true}));"); w.__alerts=alerts; return w; };
@@ -478,6 +481,35 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   check('簽約視窗：101 灰色，提示起租日改成 2027-01-01 以後就可以選', txt(w,'#sg_hint').includes('101：王小明 的合約到 2026-12-31，起租日改成 2027-01-01 以後就可以選') && opt101().disabled, txt(w,'#sg_hint').slice(0,80));
   w.eval("click('[data-act=\"signPickRoom\"][data-room=\"101\"]')");
   check('按提示的按鈕 → 起租日 2027-01-01、到期日 2027-12-31、選好 101', w.eval("$('#sg_startDate').value")==='2027-01-01' && w.eval("$('#sg_endDate').value")==='2027-12-31' && w.eval("$('#sg_room').value")==='101' && !txt(w,'#sg_hint').includes('101：'));
+
+  console.log('\n【32】抄表：交接空檔標示、編輯抄表、日期與度數檢查');
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30'); readAt(w,'2026-11-30'); moveOut(w,'2026-11-30');
+  w.eval("data.tenants.push({id:'X',name:'陳小姐'}); save(); openSignLease('X'); $('#sg_room').value='101'; $('#sg_startDate').value='2026-12-01'; $('#sg_endDate').value='2027-11-30'; $('#sg_rent').value='8000'; $('#sg_elecRate').value='5'; $('#sg_waterRate').value='15'; click('[data-act=\"doSignLease\"]')");
+  moveIn(w,'2026-12-01','101','X');   // 範例資料 12/01 本來就有抄表
+  w.eval("openMeterHistory('elec','101')");
+  const hrow=d=>{ const tr=[...w.document.querySelectorAll('#modalBox tr')].find(r=>r.textContent.includes(d)); return tr?tr.textContent.replace(/\s+/g,' '):''; };
+  check('11/30～12/01 交接空檔：標「沒有向房客收費」', hrow('2026-12-01').includes('沒有向房客收費') && !hrow('2026-11-30').includes('沒有向房客收費'), hrow('2026-12-01'));
+  check('王小明、陳小姐都沒收這段', !w.eval("['s1','X'].some(id=>chargesOf(data.tenants.find(t=>t.id===id)).some(i=>i.kind==='elec'&&i.reading.date==='2026-12-01'))"));
+
+  w=await fresh(); w.eval("currentPage='meter';render()"); w.__alerts.length=0;
+  w.eval("$('#md_elec_1').value='2026-01-15'; $('#mv_elec_1').value='1300'; addReading('elec','102')");
+  check('抄表日期早於初始日期 → 擋下', w.__alerts.some(a=>a.includes('抄表日期要晚於初始日期')) && !w.eval("data.meters['102'].readings.some(r=>r.date==='2026-01-15')"), w.__alerts[0]);
+  conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("$('#md_elec_0').value='2026-12-06'; $('#mv_elec_0').value='100'; addReading('elec','101')");
+  check('度數比前一筆小 → 存檔前先問（取消就不存）', conf.includes('比前一筆（2026-12-01 2215 度）小') && !w.eval("data.meters['101'].readings.some(r=>r.date==='2026-12-06')"), conf.split('\n')[0]);
+  const rid=w.eval("data.meters['101'].readings.find(r=>r.date==='2026-07-01').id");
+  w.eval(`openMeterHistory('elec','101'); click('[data-act="editReading"][data-id="${rid}"]')`);
+  check('歷史紀錄有「編輯」，視窗帶入日期、度數', w.eval("$('#er_date').value")==='2026-07-01' && w.eval("$('#er_value').value")==='1380');
+  conf=''; w.confirm=m=>{ conf=m; return true; };
+  w.eval("$('#er_value').value='1390'; click('[data-act=\"saveReading\"]')");
+  check('改度數 → 先列出王小明電費的變化，確定後改好、回到歷史紀錄', conf.includes('改成 2026-07-01・1390 度') && conf.includes('王小明：電費合計不變（') && conf.includes('各期的金額會改變') && w.eval(`data.meters['101'].readings.find(r=>r.id==='${rid}').value`)===1390 && txt(w,'#modalBox').includes('歷史抄表紀錄'), conf.split('\n')[2]);
+  let msgs=[]; w.confirm=m=>{ msgs.push(m); return false; };
+  w.eval(`openEditReading('elec','101','${rid}'); $('#er_value').value='1600'; click('[data-act="saveReading"]')`);
+  check('改得比後一筆大 → 先問（取消就不改）', msgs[0].includes('比後一筆（2026-08-01 1590 度）大') && w.eval(`data.meters['101'].readings.find(r=>r.id==='${rid}').value`)===1390, msgs[0]);
+  w.__alerts.length=0; w.eval(`openEditReading('elec','101','${rid}'); $('#er_date').value='2026-05-01'; click('[data-act="saveReading"]')`);
+  check('編輯成初始日期之前 → 擋下', w.__alerts.some(a=>a.includes('抄表日期要晚於初始日期 2026-06-01')));
+  w.__alerts.length=0; w.eval("closeModal(); currentPage='meter';render(); const el=document.querySelector('[data-chg=\"initialDate\"][data-kind=\"elec\"][data-meter=\"101\"]'); el.value='2026-07-15'; el.dispatchEvent(new Event('change',{bubbles:true}))");
+  check('初始日期改得比第一筆抄表晚 → 擋下', w.__alerts.some(a=>a.includes('初始日期要早於第一筆抄表 2026-07-01')) && w.eval("data.meters['101'].initialDate")==='2026-06-01', w.__alerts[0]);
 
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');

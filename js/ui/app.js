@@ -148,7 +148,9 @@ const ACTIONS = {
   closeModal:   () => closeModal(),
   addReading:   el => addReading(el.dataset.kind, el.dataset.meter),
   meterHistory: el => openMeterHistory(el.dataset.kind, el.dataset.meter),
-  deleteReading:el => deleteReading(el.dataset.kind, el.dataset.meter, el.dataset.id)
+  deleteReading:el => deleteReading(el.dataset.kind, el.dataset.meter, el.dataset.id),
+  editReading:  el => openEditReading(el.dataset.kind, el.dataset.meter, el.dataset.id, !!el.dataset.back),
+  saveReading:  el => saveReading(el.dataset.kind, el.dataset.meter, el.dataset.id, !!el.dataset.back)
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]');
@@ -214,6 +216,8 @@ document.addEventListener('change', e => {
   if(el.id === 'm_template'){ applyTemplate(el.value); return; }
   if(el.dataset.chg === 'initialDate'){
     const m = meterOf(el.dataset.kind, el.dataset.meter), v = el.value;
+    const first = m.readings.map(r => r.date).sort()[0];
+    if(v && first && v >= first){ alert(`初始日期要早於第一筆抄表 ${first}`); render(); return; }
     if(!confirmMeterChange(el.dataset.kind, el.dataset.meter, () => { m.initialDate = v; }, '初始日期')){ render(); return; }
     m.initialDate = v;
     save(); render();

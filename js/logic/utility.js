@@ -87,7 +87,9 @@ function meterChangeImpact(kind, room, change){
     const done = t.archived || leasesOf(t.id).some(l => l.completedAt && leaseStays(l).some(s => s.roomId === room));
     if(done) archived = true;
     const nm = kind === 'elec' ? '電費' : '水費', b = tot(before[k]), a = tot(after[k]);
-    lines.push(`${t.name}${t.archived ? '（已歸檔）' : done ? '（合約已完成）' : ''}：` + (b !== a ? `${nm}合計 ${money(b)} → ${money(a)}` : `${nm}金額不變，但計費期間的日期會改變`));
+    const per = arr => arr.map(x => x.split('|')[0]).join();   // 計費期間（不含金額）
+    lines.push(`${t.name}${t.archived ? '（已歸檔）' : done ? '（合約已完成）' : ''}：` + (b !== a ? `${nm}合計 ${money(b)} → ${money(a)}`
+      : per(before[k]) === per(after[k]) ? `${nm}合計不變（${money(b)}），但各期的金額會改變` : `${nm}合計不變，但計費期間的日期會改變`));
   });
   return { lines, archived };
 }
@@ -98,6 +100,30 @@ function meterOf(kind, id){
   return data[store][id];
 }   // 欄位 id 用編號，避免中文
 
+// 抄表日期的檢查（新增、編輯共用）：不能重複、要晚於初始日期。回傳原因或 ''
+function readingDateBlock(m, date, exceptId){
+  if(!date) return '請選擇抄表日期';
+  if(m.readings.some(r => r.date === date && r.id !== exceptId)) return '這一天已經有抄表紀錄了';
+  if(m.initialDate && date <= m.initialDate) return `抄表日期要晚於初始日期 ${m.initialDate}`;
+  return '';
+}
+// 度數合不合理（新增、編輯共用）：不能比前一筆（第一筆比初始度數）小、不能比後一筆大。回傳說明或 ''
+function readingValueWarn(m, date, value, exceptId){
+  const others = m.readings.filter(r => r.id !== exceptId).sort((a,b) => a.date < b.date ? -1 : 1);
+  const prev = others.filter(r => r.date < date).pop(), next = others.find(r => r.date > date);
+  const pv = prev ? prev.value : (m.initial !== '' && m.initial != null ? Number(m.initial) : null);
+  const out = [];
+  if(pv != null && value < pv) out.push(`比前一筆（${prev ? prev.date : '初始度數'} ${pv} 度）小`);
+  if(next && value > next.value) out.push(`比後一筆（${next.date} ${next.value} 度）大`);
+  return out.join('、');
+}
+// 哪些抄表期間有向房客收費：{ set: 'kind|房號|抄表id', rooms: 'kind|房號'（這個表有收過費）}
+//   房間的表有收過費、但某一期沒有向任何房客收 → 空房、交接空檔，房東自己負擔（畫面標出來）
+function billedReadings(){
+  const set = new Set(), rooms = new Set();
+  data.tenants.forEach(t => chargesOf(t).forEach(i => { if(i.reading){ set.add(i.kind + '|' + i.roomId + '|' + i.reading.id); rooms.add(i.kind + '|' + i.roomId); } }));
+  return { set, rooms };
+}
 // 依日期排序後，算出每一筆和「上一筆」的差＝用量（第一筆和初始度數比）
 //   每一筆會帶：usage 用量、fromDate 起算日（上一筆日期，第一筆用初始日期）、days 天數
 function meterRows(m){
