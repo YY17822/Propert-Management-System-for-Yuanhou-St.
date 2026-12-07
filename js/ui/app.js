@@ -37,6 +37,8 @@ const ACTIONS = {
   backup:       () => downloadBackup(),
   exportJson:   () => exportJson(),
   exportExcel:  () => exportExcel(),
+  restoreBackup:() => pickRestoreFile(),
+  doRestore:    () => doRestore(),
   viewOnly:     () => closeModal(),
   reloadPage:   () => location.reload(),
   retrySave:    () => retrySaveNow(),
@@ -176,6 +178,7 @@ $('#tabs').addEventListener('wheel', e => {
 document.addEventListener('change', e => {
   if(blockedInput(e.target)){ render(); return; }   // 唯讀、暫停：不接受修改，畫面還原
   if(e.target.id === 'miscInput'){ uploadMisc(e.target.files); return; }
+  if(e.target.id === 'restoreFile'){ const f = e.target.files[0]; e.target.value = ''; readRestoreFile(f); return; }
   if(e.target.id === 'miscCompress'){ data.settings.miscCompress = e.target.checked; save(); return; }
   if(e.target.id === 'c_file' && e.target.files[0] && !$('#c_title').value.trim()){ $('#c_title').value = e.target.files[0].name.replace(/\.[^.]+$/, ''); }
   const el = e.target;

@@ -63,10 +63,13 @@ function renderSettings(){
         <div class="form-actions" style="justify-content:flex-start;margin:4px 0 10px">
           <button class="btn primary" data-act="exportJson">⬇ 匯出備份（JSON）</button>
           <button class="btn" data-act="exportExcel">⬇ 匯出 Excel</button>
+          <button class="btn" data-act="restoreBackup">⬆ 從備份還原</button>
+          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         </div>
         <div class="small" style="line-height:1.7">
           <b>匯出備份（JSON）</b>：完整保存每一筆資料，之後可以用來還原。<br>
           <b>匯出 Excel</b>：給人看的，程式打不開時也能查帳（帳款總覽、應收明細、每月收支，加上每一張原始資料表）。不能拿來還原。<br>
+          <b>從備份還原</b>：選之前匯出的 JSON 備份檔，確認後用它取代目前的資料。<br>
           <span class="muted">上傳的合約書、照片只有清單，不含檔案本身，請另外保存原檔。<br>
           建議每月收完租、對完帳後匯出一次，電腦和雲端硬碟各存一份；每年 12 月那份永久保留。</span>
         </div>

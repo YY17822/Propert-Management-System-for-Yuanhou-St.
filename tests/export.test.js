@@ -41,5 +41,30 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   const mon=rowsOf('每月收支（權責）');
   check('每月收支：算到今天為止、淨額＝收入－支出', mon.length>1 && mon.slice(1).every(r=>r[0]<='2026-12' && r[r.length-1]===r[4]-r[r.length-2]), mon.length-1+' 個月');
   check('金額欄是數字（千分位格式）', typeof wang[3]==='number' && wb.getWorksheet('帳款總覽').getColumn(4).numFmt==='#,##0');
+
+  console.log('\n【從備份還原】');
+  const jsonText=await readBlob(downloads[0],'readAsText'), backupTables=JSON.stringify(JSON.parse(jsonText).tables);
+  const restoreFrom=async(text,name='備份.json')=>{ w.eval('window.__f=null'); w.__f=new w.File([text],name,{type:'application/json'}); await w.eval('readRestoreFile(__f)'); };
+  // 先把資料改亂：刪掉王小明的收款、新增一位房客、改設定
+  w.eval("data.payments=data.payments.filter(p=>p.tenantId!=='s1'); data.tenants.push({id:'ZZ',name:'多出來的人'}); data.settings.bankName='改過'; save(); currentPage='settings'; render()");
+  await w.eval('flushSave()');
+  check('設定頁有「從備份還原」', !!w.document.querySelector('[data-act="restoreBackup"]') && !!w.document.querySelector('#restoreFile'));
+  alerts.length=0; await restoreFrom('這不是 JSON');
+  check('不是 JSON → 擋下', alerts.some(a=>a.includes('不是正確的備份檔')), alerts[0]);
+  alerts.length=0; await restoreFrom(JSON.stringify({app:'園後街套房管理',tables:{payments:[{id:'x',tenantId:'s1',date:'2026-01-01',amount:'abc'}]}}));
+  check('內容不合理（金額不是數字）→ 擋下，說明哪一筆', alerts.some(a=>a.includes('收款') && a.includes('不是數字')), alerts[0]);
+  alerts.length=0; await restoreFrom(jsonText,'套房管理備份_測試.json');
+  const box=txt('#modalBox');
+  check('確認視窗：檔名、備份時間、版本，每張表「備份／目前」的筆數', box.includes('套房管理備份_測試.json') && box.includes('程式版本：v') && /收款\s*\d+\s*\d+\s*多 \d+ 筆/.test(box) && /房客\s*\d+\s*\d+\s*少 1 筆/.test(box), box.match(/收款[^房]*/)?.[0]);
+  check('有「匯出目前的備份」按鈕', !!w.document.querySelector('#modalBox [data-act="exportJson"]'));
+  let lastConfirm=''; w.confirm=m=>{ lastConfirm=m; return true; };
+  w.eval("click('[data-act=\"doRestore\"]')"); for(let i=0;i<50 && !alerts.some(a=>a.includes('已從')); i++) await new Promise(r=>setTimeout(r,50));
+  check('最後再確認一次，還原完成', lastConfirm.includes('最後確認') && alerts.some(a=>a.includes('已從「套房管理備份_測試.json」還原')));
+  check('還原後資料和備份一模一樣（收款回來了、多出來的人不見了、設定還原）', JSON.stringify(w.eval('toTables(data)'))===backupTables && !w.eval("data.tenants.some(t=>t.id==='ZZ')") && w.eval('data.settings.bankName')!=='改過');
+  await w.eval('flushSave()');
+  const store={}; for(let i=0;i<w.localStorage.length;i++){ const k=w.localStorage.key(i); store[k]=w.localStorage.getItem(k); }
+  const dom2=await JSDOM.fromURL(S.url('index.html'),{runScripts:'dangerously',resources:'usable',beforeParse(w2){ w2.alert=()=>{}; w2.indexedDB={open(){return {}}}; for(const [k,v] of Object.entries(store)) w2.localStorage.setItem(k,v); }});
+  await new Promise(r=>dom2.window.addEventListener('load',r)); await dom2.window.appReady;
+  check('重新開啟程式，讀到的也是還原後的資料', JSON.stringify(dom2.window.eval('toTables(data)'))===backupTables);
   console.log(ok?'\n全部通過':'\n有失敗'); S.close(); process.exit(ok?0:1);
 })();

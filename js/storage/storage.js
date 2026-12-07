@@ -253,6 +253,27 @@ const retrySaveNow = () => { if(canWrite() && !StoreState.conflict) return flush
 // 衝突：用我的覆蓋
 function resolveConflictOverwrite(){ StoreState.conflict = null; forceNext = true; return flushSave(true); }
 
+// ---------- 還原：用備份整個取代已存的資料 ----------
+//   每張表先清空、再照備份裡的順序寫入（一般存檔只寫有變的那幾筆，刪掉又加回來的會排到最後，順序就跟備份不同了）
+//   不管別的裝置有沒有改過（force）；中途失敗：記憶體裡已經是備份的內容，之後照常自動重試存檔
+async function replaceAllTables(tb){
+  await flushSave();                                     // 等目前這一輪存完
+  const names = new Set([...Object.keys(confirmed), ...Object.keys(tb)]);
+  try{
+    for(const t of names){
+      const old = [...(confirmed[t] || new Map()).keys()];
+      if(old.length){ await storeAdapter.remove(t, old, { force: true }); confirmed[t] = new Map(); }
+      const rows = tb[t] || [];
+      if(rows.length){ await storeAdapter.upsert(t, rows, { force: true }); confirmed[t] = new Map(rows.map(r => [r.id, JSON.stringify(r)])); }
+    }
+    StoreState.saveError = null; StoreState.conflict = null; StoreState.lastSavedAt = new Date();
+  }catch(e){
+    console.error(e); StoreState.saveError = e;
+    retryTimer = setTimeout(() => { if(canWrite() && !StoreState.conflict) flushSave(true); }, SAVE_RETRY_MS);
+  }
+  notifyStore();
+}
+
 // ---------- 備份：讀得到的資料＋讀不進來那幾張表的原始內容 ----------
 function buildBackup(){
   return {

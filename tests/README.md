@@ -97,4 +97,5 @@ npm install exceljs@4.4.0     # 讀回 Excel 檢查內容用
 node tests/export.test.js
 ```
 檢查：匯出備份（JSON）含版本號、匯出時間、每一張資料表；匯出 Excel 有說明、帳款總覽、應收明細、每月收支（權責／現金）
-和每一張原始資料表，金額和程式算的一樣。想看產生的檔案：`SAVE_XLSX=範例.xlsx node tests/export.test.js`
+和每一張原始資料表，金額和程式算的一樣。從備份還原：不是備份檔、內容不合理會擋下；確認視窗列出每張表備份／目前的筆數；
+還原後資料和備份完全一樣，重新開啟也一樣。想看產生的檔案：`SAVE_XLSX=範例.xlsx node tests/export.test.js`
