@@ -48,11 +48,19 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   // 先把資料改亂：刪掉王小明的收款、新增一位房客、改設定
   w.eval("data.payments=data.payments.filter(p=>p.tenantId!=='s1'); data.tenants.push({id:'ZZ',name:'多出來的人'}); data.settings.bankName='改過'; save(); currentPage='settings'; render()");
   await w.eval('flushSave()');
-  check('設定頁有「從備份還原」', !!w.document.querySelector('[data-act="restoreBackup"]') && !!w.document.querySelector('#restoreFile'));
+  check('設定頁有「從備份還原」', !!w.document.querySelector('[data-act="restoreBackup"]'));
   alerts.length=0; await restoreFrom('這不是 JSON');
   check('不是 JSON → 擋下', alerts.some(a=>a.includes('不是正確的備份檔')), alerts[0]);
   alerts.length=0; await restoreFrom(JSON.stringify({app:'園後街套房管理',tables:{payments:[{id:'x',tenantId:'s1',date:'2026-01-01',amount:'abc'}]}}));
   check('內容不合理（金額不是數字）→ 擋下，說明哪一筆', alerts.some(a=>a.includes('收款') && a.includes('不是數字')), alerts[0]);
+  const badCopy=fn=>{ const b=JSON.parse(jsonText); fn(b.tables); return JSON.stringify(b); };
+  alerts.length=0; await restoreFrom(badCopy(t=>{ t.payments[0].date='2026/12/01'; }));
+  check('日期寫成 2026/12/01 → 擋下，說明哪一筆、要什麼格式', alerts.some(a=>a.includes('收款') && a.includes('日期格式不對：「2026/12/01」，要像 2026-12-01')), alerts[0]);
+  alerts.length=0; await restoreFrom(badCopy(t=>{ t.leases[0].endDate='2027-02-30'; }));
+  check('不存在的日子（2027-02-30）→ 擋下', alerts.some(a=>a.includes('到期日格式不對：「2027-02-30」')), alerts[0]);
+  alerts.length=0; await restoreFrom(badCopy(t=>{ t.leases[0].rateChanges=[{id:'c1',kind:'rent',from:'2027/1/1',rate:8000}]; }));
+  check('合約裡調價的日期也檢查', alerts.some(a=>a.includes('調價生效日格式不對')), alerts[0]);
+  check('擋下時資料沒有被改', !w.document.querySelector('#modalBox [data-act="doRestore"]') || w.document.querySelector('#modal').classList.contains('hidden'));
   alerts.length=0; await restoreFrom(jsonText,'套房管理備份_測試.json');
   const box=txt('#modalBox');
   check('確認視窗：檔名、備份時間、版本，每張表「備份／目前」的筆數', box.includes('套房管理備份_測試.json') && box.includes('程式版本：v') && /收款\s*\d+\s*\d+\s*多 \d+ 筆/.test(box) && /房客\s*\d+\s*\d+\s*少 1 筆/.test(box), box.match(/收款[^房]*/)?.[0]);
@@ -66,5 +74,51 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   const dom2=await JSDOM.fromURL(S.url('index.html'),{runScripts:'dangerously',resources:'usable',beforeParse(w2){ w2.alert=()=>{}; w2.indexedDB={open(){return {}}}; for(const [k,v] of Object.entries(store)) w2.localStorage.setItem(k,v); }});
   await new Promise(r=>dom2.window.addEventListener('load',r)); await dom2.window.appReady;
   check('重新開啟程式，讀到的也是還原後的資料', JSON.stringify(dom2.window.eval('toTables(data)'))===backupTables);
+
+  // ---------- 資料壞掉（唯讀）時還原 ----------
+  const bootWith=async st=>{ const al=[]; const d=await JSDOM.fromURL(S.url('index.html'),{runScripts:'dangerously',resources:'usable',beforeParse(x){
+      let c=1790000000000; const RD=x.Date, FIX=new RD(2026,11,6,12,0,0).getTime();
+      x.Date=class extends RD{ constructor(...a){ if(a.length) super(...a); else super(FIX); } static now(){ return ++c; } };
+      x.confirm=()=>true; x.alert=m=>al.push(m); x.indexedDB={open(){return {}}}; x.HTMLElement.prototype.getBoundingClientRect=()=>({top:0});
+      for(const [k,v] of Object.entries(st)) x.localStorage.setItem(k,v); }});
+    await new Promise(r=>d.window.addEventListener('load',r)); await d.window.appReady; const x=d.window; x.__al=al;
+    x.eval("var click=s=>document.querySelector(s).dispatchEvent(new MouseEvent('click',{bubbles:true}));"); return x; };
+  const storeOf=x=>{ const o={}; for(let i=0;i<x.localStorage.length;i++){ const k=x.localStorage.key(i); o[k]=x.localStorage.getItem(k); } return o; };
+  const restoreIn=async(x,text,name='備份.json')=>{ x.__f=new x.File([text],name,{type:'application/json'}); await x.eval('readRestoreFile(__f)');
+    x.eval("click('[data-act=\"doRestore\"]')"); for(let i=0;i<60 && !x.__al.some(a=>a.includes('還原')||a.includes('讀不進來')); i++) await new Promise(r=>setTimeout(r,50)); };
+  const tx=(x,sel)=>{ const e=x.document.querySelector(sel); return e?e.textContent.replace(/\s+/g,' '):''; };
+
+  console.log('\n【唯讀時從備份還原】');
+  let r1=await bootWith({...store, 'suite:payments':'{壞掉了'});
+  check('收款壞掉 → 唯讀', r1.eval('StoreState.mode')==='readonly');
+  check('讀取失敗的說明有「從備份還原」', tx(r1,'#modalBox').includes('如果有之前正常的備份檔') && !!r1.document.querySelector('#modalBox [data-act="restoreBackup"]'));
+  r1.eval("closeModal(); currentPage='settings'; render()");
+  check('唯讀時「從備份還原」按鈕可以按', !r1.document.querySelector('#view [data-act="restoreBackup"]').disabled);
+  r1.__f=new r1.File([jsonText],'好的備份.json',{type:'application/json'}); await r1.eval('readRestoreFile(__f)');
+  check('確認視窗：說明會連讀不進來的表一起覆蓋，收款標「讀不進來」', tx(r1,'#modalBox').includes('還原會連這幾張一起用備份的內容覆蓋') && /收款\s*\d+\s*讀不進來/.test(tx(r1,'#modalBox')));
+  r1.eval("click('[data-act=\"doRestore\"]')"); for(let i=0;i<60 && !r1.__al.some(a=>a.includes('已從')); i++) await new Promise(r=>setTimeout(r,50));
+  check('還原後解除唯讀，資料和備份一樣', r1.eval('StoreState.mode')==='normal' && JSON.stringify(r1.eval('toTables(data)'))===backupTables, r1.__al.slice(-1)[0]);
+  const r1b=await bootWith(storeOf(r1));
+  check('重新開啟：正常（不是唯讀），資料和備份一樣', r1b.eval('StoreState.mode')==='normal' && JSON.stringify(r1b.eval('toTables(data)'))===backupTables);
+
+  const badPays=JSON.parse(store['suite:payments']); badPays[0].date='2026/12/01';
+  const r0=await bootWith({...store, 'suite:payments':JSON.stringify(badPays)});
+  check('開啟時讀到格式不對的日期 → 唯讀，說明哪一筆', r0.eval('StoreState.mode')==='readonly' && tx(r0,'#modalBox').includes('日期格式不對：「2026/12/01」'), tx(r0,'#modalBox').match(/收款：[^<]{0,60}/)?.[0]);
+
+  console.log('\n【拿唯讀時下載的（不完整的）備份還原】');
+  const r2=await bootWith({...store, 'suite:leases':'xx'});
+  check('租約壞掉 → 唯讀', r2.eval('StoreState.mode')==='readonly');
+  const partial=JSON.stringify(r2.eval('buildBackup()'));
+  check('這時下載的備份沒有租約表，註明租約讀不進來', !('leases' in JSON.parse(partial).tables) && JSON.parse(partial).broken.some(b=>b.table==='leases'));
+  const r3=await bootWith(store);
+  r3.__f=new r3.File([partial],'不完整.json',{type:'application/json'}); await r3.eval('readRestoreFile(__f)');
+  check('確認視窗：清楚寫出缺了租約、還原後房租押金不會計算、建議用完整的備份', tx(r3,'#modalBox').includes('這份備份不完整，缺了：租約') && tx(r3,'#modalBox').includes('房租、押金都不會計算') && tx(r3,'#modalBox').includes('建議改用更早、完整的備份'));
+  r3.eval("click('[data-act=\"doRestore\"]')"); for(let i=0;i<60 && !r3.__al.some(a=>a.includes('已從')); i++) await new Promise(r=>setTimeout(r,50));
+  check('還原後租約是空的（沒有自動建出空殼租約）', r3.eval('data.leases.length')===0, r3.eval('data.leases.length')+' 份');
+  const r3b=await bootWith(storeOf(r3));
+  check('重新開啟：不會因為空殼租約又變唯讀', r3b.eval('StoreState.mode')==='normal' && r3b.eval('data.leases.length')===0);
+  const r4=await bootWith(storeOf(r3b));
+  await restoreIn(r4, jsonText, '完整的備份.json');
+  check('之後再用完整的備份還原 → 全部回來', JSON.stringify(r4.eval('toTables(data)'))===backupTables && r4.eval('StoreState.mode')==='normal');
   console.log(ok?'\n全部通過':'\n有失敗'); S.close(); process.exit(ok?0:1);
 })();

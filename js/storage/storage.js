@@ -17,6 +17,7 @@
      remove(table, ids, opts)     刪除
      files: { put(id, blob), get(id), del(id) }
    可以另外提供：
+     replaceTable(table, rows)    整張表換成 rows（照順序；表讀不進來、資料表清單壞掉時也要能寫）→ 從備份還原用
      onExternalChange(cb)         資料被「別的地方」改了（另一個分頁、另一台裝置）時呼叫 cb()
    多人／多裝置（例如 Supabase）：每筆資料記「最後修改時間」，upsert／remove 時比對；
      如果別人先改了，丟出錯誤並加上 err.conflict = { table, ids }，畫面會讓使用者選「重新載入」或「用我的覆蓋」；
@@ -82,6 +83,15 @@ function normalizeData(d){
   ['meters','waterMeters'].forEach(k => { const m = d[k]['']; if(m && !(m.readings||[]).length) delete d[k]['']; });
   return d;
 }
+// 有資料表讀不進來（或備份缺了那張表）：不要用舊資料轉換「重建」入住紀錄、租約
+//   舊資料轉換看到「沒有這張表」會以為是舊格式，幫每位房客建一份沒有起租日、月租的空殼 → 帳全部變 $0，下次開啟又被判定損毀
+//   missing：缺的表名（_tables 清單壞掉、_legacy 舊格式壞掉時，什麼表都不可信）
+function guardMissingTables(d, missing){
+  const lost = t => missing.some(m => m === t || m === '_tables' || m === '_legacy');
+  if(lost('stays')) d.stays = d.stays || [];
+  if(lost('leases')) d.leases = d.leases || [];
+  return d;
+}
 const emptyData = () => ({ tenants: [], meters: {}, waterMeters: {}, payments: [], equipment: [], maintenance: [], maintTemplates: [],
   opex: [], opexTemplates: [], settings: {}, msgRead: {}, bills: [], bank: {}, bankAdj: [], recons: [], reconCleared: [],
   refunds: [], notes: [], contracts: [], misc: [], stays: [], leases: [], payDepositV: 1 });
@@ -97,6 +107,21 @@ const TABLE_RULES = {
   stays:    { str:['tenantId','roomId'] },
   leases:   { str:['tenantId','startDate'] }
 };
+// 日期欄位：有填的話一定要是 YYYY-MM-DD、而且是真的有的日子（畫面上都是用日期選擇器輸入，不會有別的格式）
+//   程式比日期是直接比文字（'2026-12-01' < '2026-12-15'），格式不對會算錯，所以當成資料損毀
+const DATE_FIELDS = {
+  tenants: ['archivedAt'], leases: ['startDate','endDate','terminatedAt','completedAt','terminateFeeDate'], stays: ['moveIn','moveOut'],
+  payments: ['date'], refunds: ['date'], readings: ['date'], meters: ['initialDate'], bills: ['date','from','to'], opex: ['date'],
+  maintenance: ['date'], equipment: ['purchaseDate','scrapDate','warranty'], bankAdj: ['date'], recons: ['date']
+};
+const DATE_LABELS = { date:'日期', startDate:'起租日', endDate:'到期日', terminatedAt:'解約日', completedAt:'完成合約日', terminateFeeDate:'違約金應收日',
+  moveIn:'入住日', moveOut:'退租日', archivedAt:'移到歷史日', initialDate:'初始日期', from:'起日', to:'迄日', purchaseDate:'購入日',
+  scrapDate:'報廢日', warranty:'保固到期', fromEnd:'續約前到期日', toEnd:'續約後到期日' };
+function isDateStr(v){
+  if(typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const [y, m, d] = v.split('-').map(Number), dt = new Date(y, m - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+}
 function validateTable(name, rows){
   if(!Array.isArray(rows)) return '內容不是資料列表';
   const rule = TABLE_RULES[name] || {}, seen = new Set();
@@ -109,6 +134,12 @@ function validateTable(name, rows){
     for(const f of rule.num || []) if(typeof r[f] !== 'number' || !isFinite(r[f])) return `${at}（${r.id}）的${FIELD_LABELS[f] || f}不是數字：${JSON.stringify(r[f])}`;
     for(const f of rule.str || []) if(typeof r[f] !== 'string' || !r[f]) return `${at}（${r.id}）缺少${FIELD_LABELS[f] || f}`;
     if(name === 'meters' && !METER_STORES[r.kind]) return `${at}（${r.id}）的種類不對：${JSON.stringify(r.kind)}`;
+    const dateErr = (label, v) => `${at}（${r.id}）的${label}格式不對：「${v}」，要像 2026-12-01`;
+    for(const f of DATE_FIELDS[name] || []) if(r[f] != null && r[f] !== '' && !isDateStr(r[f])) return dateErr(DATE_LABELS[f] || f, r[f]);
+    if(name === 'leases'){                                 // 合約裡的調價、續約紀錄也有日期
+      for(const c of Array.isArray(r.rateChanges) ? r.rateChanges : []) if(!isDateStr(c && c.from)) return dateErr('調價生效日', c && c.from);
+      for(const n of Array.isArray(r.renewals) ? r.renewals : []) for(const f of ['fromEnd','toEnd']) if(n && n[f] && !isDateStr(n[f])) return dateErr(DATE_LABELS[f], n[f]);
+    }
   }
   return '';
 }
@@ -167,10 +198,7 @@ async function load(){
   const empty = !Object.values(tb).some(rows => rows.length);
   if(empty && !StoreState.broken.length) return emptyData();
   const d = fromTables(JSON.parse(JSON.stringify(tb)));   // 複製一份：畫面改 data 不會動到讀進來的原樣（備份用）
-  // 入住紀錄表讀不進來：不要用舊資料轉換「重建」一份看起來像真的入住紀錄（唯讀畫面寧可空著）
-  if(StoreState.broken.some(b => b.table === 'stays' || b.table === '_tables' || b.table === '_legacy')) d.stays = d.stays || [];
-  if(StoreState.broken.some(b => b.table === 'leases' || b.table === '_tables' || b.table === '_legacy')) d.leases = d.leases || [];
-  return normalizeData(d);
+  return normalizeData(guardMissingTables(d, StoreState.broken.map(b => b.table)));
 }
 
 // ---------- 存檔：待存清單＋自動重試 ----------
@@ -256,14 +284,17 @@ function resolveConflictOverwrite(){ StoreState.conflict = null; forceNext = tru
 // ---------- 還原：用備份整個取代已存的資料 ----------
 //   每張表先清空、再照備份裡的順序寫入（一般存檔只寫有變的那幾筆，刪掉又加回來的會排到最後，順序就跟備份不同了）
 //   不管別的裝置有沒有改過（force）；中途失敗：記憶體裡已經是備份的內容，之後照常自動重試存檔
+//   唯讀時（有表讀不進來）也可以：讀不進來的表不知道裡面有哪幾筆，所以用實作的 replaceTable 整張覆蓋
 async function replaceAllTables(tb){
   await flushSave();                                     // 等目前這一輪存完
-  const names = new Set([...Object.keys(confirmed), ...Object.keys(tb)]);
+  const broken = StoreState.broken.map(b => b.table).filter(t => !t.startsWith('_'));
+  const names = new Set([...Object.keys(confirmed), ...Object.keys(tb), ...broken]);
   try{
     for(const t of names){
+      const rows = tb[t] || [];
+      if(storeAdapter.replaceTable){ await storeAdapter.replaceTable(t, rows); confirmed[t] = new Map(rows.map(r => [r.id, JSON.stringify(r)])); continue; }
       const old = [...(confirmed[t] || new Map()).keys()];
       if(old.length){ await storeAdapter.remove(t, old, { force: true }); confirmed[t] = new Map(); }
-      const rows = tb[t] || [];
       if(rows.length){ await storeAdapter.upsert(t, rows, { force: true }); confirmed[t] = new Map(rows.map(r => [r.id, JSON.stringify(r)])); }
     }
     StoreState.saveError = null; StoreState.conflict = null; StoreState.lastSavedAt = new Date();

@@ -12,12 +12,12 @@ const WRITE_ACTS = new Set(('newNote saveNote deleteNote editNote pickNoteColor 
   + 'newEquip editEquip saveEquip scrapEquip doScrap unscrapEquip deleteEquip newMaint editMaint saveMaint deleteMaint paidAll '
   + 'saveAsTemplate newTemplate editTemplate saveTemplate deleteTemplate useTemplate '
   + 'newAdj editAdj saveAdj deleteAdj adjPreset saveRecon deleteRecon newBill editBill saveBill deleteBill billPaidAll '
-  + 'addBillType removeBillType moveBillType addOpexType removeOpexType moveOpexType restoreBackup doRestore newOpex editOpex saveOpex deleteOpex opexPaidAll opexSaveAsTemplate '
+  + 'addBillType removeBillType moveBillType addOpexType removeOpexType moveOpexType newOpex editOpex saveOpex deleteOpex opexPaidAll opexSaveAsTemplate '
   + 'newOpexTemplate editOpexTemplate saveOpexTemplate deleteOpexTemplate useOpexTemplate resetTemplates insertPh '
   + 'pickTenant putInRoom pickForRoom removeFromRoom doRemoveFromRoom fixMoveOut saveFixMoveOut '
   + 'addRefund deleteRefund addPayment deletePayment addReading deleteReading editReading saveReading loadSample').split(' '));
 // 會改動資料的輸入欄位
-const WRITE_INPUTS = '[data-chg],[data-set],[data-clear],[data-bank],#miscInput,#miscCompress,#newBillType,#newOpexType,#restoreFile,[id^="mv_"],[id^="md_"],#p_amount,#p_deposit,#p_date,#p_note';
+const WRITE_INPUTS = '[data-chg],[data-set],[data-clear],[data-bank],#miscInput,#miscCompress,#newBillType,#newOpexType,[id^="mv_"],[id^="md_"],#p_amount,#p_deposit,#p_date,#p_note';
 
 const writeBlocked = () => !canWrite() || !!StoreState.conflict;
 const brokenLabels = () => StoreState.broken.map(b => b.label).join('、');
@@ -76,9 +76,11 @@ function loadErrorNotice(dialog){
     what: dialog ? `資料讀取失敗：${esc(brokenLabels())}讀不進來` : `唯讀模式：${esc(brokenLabels())}資料讀取失敗，目前只能查看，不能修改`,
     affected: list.map(b => `<b>${esc(b.label)}</b>：${esc(b.error)}`).join('<br>') + '<br><span class="muted">其他資料都正常讀到了。</span>',
     safety: '原本存著的資料沒有被修改或刪除。為了保護它，目前不會存任何修改。',
-    todo: dialog ? '先按「下載備份」保存一份（包含讀不進來那幾張表的原始內容，之後可以用來救回），再按「只看不改」查看其他資料。如果只是暫時的問題，可以按「重新開啟」再試一次。'
-                 : '可以查看資料，但不能修改。請先「下載備份」，再「重新開啟」試試；如果一直讀不進來，帶著備份檔回報問題。',
-    actions: dialog ? [['backup', '下載備份', true], ['viewOnly', '只看不改'], ['reloadPage', '重新開啟']] : [['backup', '下載備份', true], ['reloadPage', '重新開啟']],
+    todo: (dialog ? '先按「下載備份」保存一份（包含讀不進來那幾張表的原始內容，之後可以用來救回），再按「只看不改」查看其他資料。如果只是暫時的問題，可以按「重新開啟」再試一次。'
+                  : '可以查看資料，但不能修改。請先「下載備份」，再「重新開啟」試試；如果一直讀不進來，帶著備份檔回報問題。')
+      + '<br><b>如果有之前正常的備份檔</b>（設定 → 匯出備份），可以按「從備份還原」用它把資料救回來（會取代目前所有資料）。',
+    actions: dialog ? [['backup', '下載備份', true], ['restoreBackup', '從備份還原'], ['viewOnly', '只看不改'], ['reloadPage', '重新開啟']]
+                    : [['backup', '下載備份', true], ['restoreBackup', '從備份還原'], ['reloadPage', '重新開啟']],
     tech: list.map(b => `${b.table}: ${b.error}`).join('｜')
   };
 }

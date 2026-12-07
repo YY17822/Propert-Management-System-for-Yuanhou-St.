@@ -271,9 +271,11 @@ function doTerminateLease(id, lid){
   const apply = () => { base(); fixAdj(l); };
   const imp = dueImpact(t, apply);                     // 解約日在過去：已到期的帳會改變，先列出來確認
   const living = !!(s && !cancelStay && d < now);
-  if(imp || living){
+  const lastOut = leaseLastOut(l), livedAfter = !living && !!lastOut && d < lastOut;   // 已經搬走，但解約日在搬出日之前
+  if(imp || living || livedAfter){
     if(!confirm(`確定${edit ? `把解約日改成 ${d}` : `解約，解約日 ${d}`}？`
       + (living ? `\n\n⚠ 「${t.name}」還住在 ${s.roomId}，解約日已經過了：房租只算到 ${d}，之後住的日子不收房租。請盡快到 Room 移出並抄表。` : '')
+      + (livedAfter ? `\n\n⚠ 「${t.name}」住到 ${lastOut} 才搬走，解約日 ${d} 比搬出日早：${addDays(d, 1)}～${lastOut} 住的日子不收房租（水電照收到搬出那天）。` : '')
       + (imp ? `\n\n會改到「已經到期」的帳：\n\n${imp}` : ''))) return;
   }
   apply();
@@ -427,11 +429,32 @@ function addRefund(id){
   const box = $('.refund-box'); if(box) box.open = true;
 }
 function deleteRefund(rid, tid){
-  const r = data.refunds.find(x => x.id === rid);
-  if(!confirm(`確定刪除 ${r.date} 的${REFUND_KINDS[r.kind]}（${money(r.payout)}）？`)) return;
-  data.refunds = data.refunds.filter(x => x.id !== rid);
+  const r = data.refunds.find(x => x.id === rid), t = data.tenants.find(x => x.id === tid);
+  const change = () => { data.refunds = data.refunds.filter(x => x.id !== rid); };
+  if(!confirm(`確定刪除 ${r.date} 的${REFUND_KINDS[r.kind]}（${money(r.payout)}）？` + moneyChangeText(t, change))) return;
+  change();
   save(); render(); openAccount(tid);
   const box = $('.refund-box'); if(box) box.open = true;
+}
+// 刪除收款、退款前：試算帳款會怎麼變；已結清的（歷史房客、已完成的合約）另外警告
+//   change() 直接改 data.payments／data.refunds，試算完原地還原。回傳要接在確認文字後面的說明
+function moneyChangeText(t, change){
+  const keep = { payments: data.payments, refunds: data.refunds || [] }, snap = { payments: keep.payments.slice(), refunds: keep.refunds.slice() };
+  // 已完成的合約：欠款、押金有沒有退（刪掉退押金時，金額可能剛好抵銷，但押金會變回沒退）
+  const done = () => leasesOf(t.id).filter(l => l.completedAt).map(l => { const m = leaseMoney(l); return m.owe + '|' + !!(m.dep && m.dep.refunded); });
+  const depOpen = () => accountOf(t).items.some(i => i.deposit && !i.refunded);
+  const net = () => { const a = accountOf(t); return a.items.reduce((x, i) => x + i.amount, 0) - a.paid; };
+  const before = accountOf(t).balance, netB = net(), doneB = done(), depB = depOpen();
+  change();
+  const after = accountOf(t).balance, netA = net(), doneA = done(), depA = depOpen();
+  ['payments', 'refunds'].forEach(k => { data[k] = keep[k]; keep[k].length = 0; snap[k].forEach(x => keep[k].push(x)); });
+  const bal = x => (x > 0 ? '尚欠 ' : x < 0 ? '預收 ' : '結清 ') + (x ? money(Math.abs(x)) : '');
+  let txt = `\n\n帳款：${bal(before)} → ${bal(after)}`;
+  const settled = (t.archived && (netA !== netB || depA !== depB)) || doneA.some((o, k) => o !== doneB[k]);
+  const effect = [netA !== netB ? `會變成${netA > 0 ? '尚欠 ' + money(netA) : netA < 0 ? '多收 ' + money(-netA) : '結清'}` : '', depA && !depB ? '押金會變成還沒退還' : ''].filter(Boolean).join('、');
+  if(settled) txt += `\n\n⚠ 「${t.name}」${t.archived ? '已經結清、移到歷史房客' : '有合約已經結清、完成'}：刪除後帳就對不起來了`
+    + `${effect ? '（' + effect + '）' : ''}，會回到「合約已結束、待完成」清單，要再補收或退款。`;
+  return txt;
 }
 // 單一房客的帳務明細＋收款
 function openAccount(id, lid){ withCalcCache(() => openAccount_(id, lid)); }
@@ -528,8 +551,9 @@ function editPayDeposit(pid, tid){
   save(); render(); openAccount(tid);
 }
 function deletePayment(pid, tid){
-  const p = data.payments.find(x => x.id === pid);
-  if(!confirm(`確定刪除 ${p.date} 的收款 ${money(p.amount)}？`)) return;
-  data.payments = data.payments.filter(x => x.id !== pid);
+  const p = data.payments.find(x => x.id === pid), t = data.tenants.find(x => x.id === tid);
+  const change = () => { data.payments = data.payments.filter(x => x.id !== pid); };
+  if(!confirm(`確定刪除 ${p.date} 的收款 ${money(p.amount)}？` + moneyChangeText(t, change))) return;
+  change();
   save(); render(); openAccount(tid);
 }

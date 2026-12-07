@@ -126,9 +126,16 @@ async function exportExcel(){
 let pendingRestore = null;
 const RESTORE_TABLES = ['tenants','leases','stays','payments','refunds','meters','readings','bills','opex','maintenance','equipment',
                         'bankAdj','recons','notes','contracts','misc','maintTemplates','opexTemplates'];
+// 能不能還原：唯讀（有資料讀不進來）時正是最需要還原的時候，可以；另一個分頁改過、跟其他裝置衝突時先處理那邊
+const restoreBlock = () => StoreState.mode === 'paused' ? '這份資料在另一個分頁被修改過，請先按「重新整理」再還原。'
+  : StoreState.conflict ? '有資料跟其他裝置的修改衝突，請先處理畫面上方的提示再還原。' : '';
 function pickRestoreFile(){
-  if(!canWrite()){ alert('目前是唯讀或暫停狀態，不能還原。'); return; }
-  $('#restoreFile').click();
+  const why = restoreBlock();
+  if(why){ alert(why); return; }
+  // 選檔的欄位按下去時才建立（設定頁、讀取失敗的提示都可以按）；選好後由 app.js 的 change 事件交給 readRestoreFile
+  let inp = $('#restoreFile');
+  if(!inp){ inp = document.createElement('input'); inp.type = 'file'; inp.id = 'restoreFile'; inp.accept = '.json,application/json'; inp.hidden = true; document.body.appendChild(inp); }
+  inp.click();
 }
 const readFileText = file => new Promise((ok, bad) => { const fr = new FileReader(); fr.onload = () => ok(fr.result); fr.onerror = () => bad(fr.error); fr.readAsText(file); });
 // 檢查備份檔：回傳不能用的原因；可以用回傳 ''
@@ -140,6 +147,9 @@ function checkBackup(b){
   if(!Object.values(b.tables).some(rows => Array.isArray(rows) && rows.length)) return '備份裡沒有任何資料';
   return '';
 }
+// 備份缺了哪幾張表：備份當時讀不進來的（唯讀時下載的備份）；有租約的版本（v56 起）卻沒有入住紀錄、租約表
+const missingTablesOf = b => [...new Set([...(b.broken || []).map(x => x.table),
+  ...(Number(b.version) >= 56 ? ['stays', 'leases'].filter(t => !(t in b.tables)) : [])])];
 async function readRestoreFile(file){
   if(!file) return;
   let b;
@@ -150,20 +160,27 @@ async function readRestoreFile(file){
   pendingRestore = { b, name: file.name };
   openRestoreConfirm();
 }
+const MISSING_EFFECT = { leases:'所有房客都會沒有合約：房租、押金都不會計算', stays:'所有房客都會沒有入住紀錄：水電費不會計算',
+                         payments:'收款紀錄全部不見：每個人都會變成全部未收', readings:'抄表紀錄全部不見：水電費不會計算' };
 function openRestoreConfirm(){
-  const { b, name } = pendingRestore, cur = toTables(data);
+  const { b, name } = pendingRestore, cur = toTables(data), brokenNow = new Set(StoreState.broken.map(x => x.table));
   const n = (tb, t) => (tb[t] || []).length;
-  const rows = RESTORE_TABLES.filter(t => n(b.tables, t) || n(cur, t)).map(t => `<tr><td>${esc(EXPORT_SHEET_NAMES[t] || tableLabel(t))}</td>
-    <td class="num">${n(b.tables, t)}</td><td class="num">${n(cur, t)}</td><td class="small ${n(b.tables, t) < n(cur, t) ? 'warn' : 'muted'}">${n(b.tables, t) === n(cur, t) ? '' : n(b.tables, t) < n(cur, t) ? `少 ${n(cur, t) - n(b.tables, t)} 筆` : `多 ${n(b.tables, t) - n(cur, t)} 筆`}</td></tr>`).join('');
+  const rows = RESTORE_TABLES.filter(t => n(b.tables, t) || n(cur, t) || brokenNow.has(t)).map(t => {
+    const bn = n(b.tables, t), cn = n(cur, t), bad = brokenNow.has(t);
+    return `<tr><td>${esc(EXPORT_SHEET_NAMES[t] || tableLabel(t))}</td><td class="num">${bn}</td><td class="num">${bad ? '<span class="warn">讀不進來</span>' : cn}</td>
+      <td class="small ${!bad && bn < cn ? 'warn' : 'muted'}">${bad || bn === cn ? '' : bn < cn ? `少 ${cn - bn} 筆` : `多 ${bn - cn} 筆`}</td></tr>`; }).join('');
   const when = b.exportedAt ? new Date(b.exportedAt).toLocaleString() : '（沒有記錄）';
-  const broken = (b.broken || []).map(x => x.label || tableLabel(x.table));
+  const missing = missingTablesOf(b);
   openModal(`
     <h3>從備份還原</h3>
     <div class="small" style="margin-bottom:8px;line-height:1.7">檔案：${esc(name)}<br>備份時間：${esc(when)}　程式版本：${b.version ? 'v' + esc(b.version) : '（沒有記錄）'}</div>
     <div class="hint-box" style="border-color:var(--bad);margin-bottom:10px"><b class="warn">目前的資料會整個被備份的內容取代</b>：備份之後新增、修改的資料都會不見。
       還原前建議先按「匯出目前的備份」留一份。</div>
+    ${brokenNow.size ? `<div class="small" style="margin-bottom:8px">目前有資料讀不進來（${esc(brokenLabels())}）：還原會連這幾張一起用備份的內容覆蓋。</div>` : ''}
+    ${missing.length ? `<div class="hint-box" style="border-color:var(--bad);margin-bottom:10px"><b class="warn">⚠ 這份備份不完整，缺了：${esc(missing.map(tableLabel).join('、'))}</b>
+      （備份當時這些資料讀不進來）。還原後這些資料會是空的${missing.filter(t => MISSING_EFFECT[t]).length ? '：' + esc(missing.filter(t => MISSING_EFFECT[t]).map(t => MISSING_EFFECT[t]).join('；')) : ''}。
+      <br>建議改用更早、完整的備份。</div>` : ''}
     ${b.version > APP_VERSION ? `<div class="warn small" style="margin-bottom:8px">⚠ 這份備份來自比較新的程式版本（v${esc(b.version)}，目前 v${APP_VERSION}），有些資料可能用不到。</div>` : ''}
-    ${broken.length ? `<div class="warn small" style="margin-bottom:8px">⚠ 這份備份當時有資料表讀不進來（${esc(broken.join('、'))}），還原後這些資料會是空的。</div>` : ''}
     <table class="mtable"><thead><tr><th>資料</th><th class="num">備份</th><th class="num">目前</th><th></th></tr></thead><tbody>${rows}</tbody></table>
     <div class="small muted" style="margin-top:8px">上傳的合約書、照片不在備份裡：這台電腦原本就有的檔案照常可以打開，沒有的只剩清單。</div>
     <div class="form-actions">
@@ -174,14 +191,25 @@ function openRestoreConfirm(){
 }
 async function doRestore(){
   if(!pendingRestore) return;
-  if(!canWrite()){ alert('目前是唯讀或暫停狀態，不能還原。'); return; }
-  if(!confirm('最後確認：目前的資料會整個被備份的內容取代，確定還原？')) return;
-  const { b, name } = pendingRestore;
-  data = normalizeData(fromTables(JSON.parse(JSON.stringify(b.tables))));   // 複製一份，舊版本的備份照常做舊資料轉換
+  const block = restoreBlock();
+  if(block){ alert(block); return; }
+  const { b, name } = pendingRestore, missing = missingTablesOf(b);
+  if(!confirm('最後確認：目前的資料會整個被備份的內容取代' + (missing.length ? `（這份備份缺了${missing.map(tableLabel).join('、')}，還原後會是空的）` : '') + '，確定還原？')) return;
+  // 跟開啟程式時一樣：缺的表不要用舊資料轉換重建；舊版本的備份照常做舊資料轉換
+  const d = normalizeData(guardMissingTables(fromTables(JSON.parse(JSON.stringify(b.tables))), missing));
+  const tb = toTables(d);
+  for(const [t, rows] of Object.entries(tb)){   // 寫進去之前再檢查一次：存了會被判定損毀的，就不要存（避免把自己鎖進唯讀）
+    const p = validateTable(t, rows);
+    if(p){ alert(`這份備份轉換後的資料不正確，沒有還原（目前的資料沒有被修改）：\n\n${tableLabel(t)}：${p}`); return; }
+  }
   pendingRestore = null;
-  closeModal(); currentPage = 'settings'; render();
-  await replaceAllTables(toTables(data));         // 整個取代已存的資料（保留備份裡的順序；備份裡沒有的刪掉）
-  render();
-  if(StoreState.saveError) alert('已經換成備份的資料，但存檔失敗，系統會自動重試。請看畫面上方的提示，存好之前不要關閉頁面。');
+  data = d;
+  closeModal(); currentPage = 'settings';
+  await replaceAllTables(tb);                    // 整張表取代已存的資料（保留備份的順序；讀不進來的表也一起覆蓋）
+  if(StoreState.saveError){ render(); renderStatus();
+    alert('已經換成備份的資料，但存檔失敗，系統會自動重試。請看畫面上方的提示，存好之前不要關閉頁面。'); return; }
+  data = await load();                           // 重新讀一次、重新檢查：確定真的存好了（唯讀也會在這裡解除）
+  render(); renderStatus();
+  if(StoreState.broken.length) alert(`已寫入備份的資料，但重新讀取時還是有資料讀不進來（${brokenLabels()}），請下載備份並回報問題。`);
   else alert(`已從「${name}」還原。`);
 }

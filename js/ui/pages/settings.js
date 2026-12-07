@@ -64,7 +64,6 @@ function renderSettings(){
           <button class="btn primary" data-act="exportJson">⬇ 匯出備份（JSON）</button>
           <button class="btn" data-act="exportExcel">⬇ 匯出 Excel</button>
           <button class="btn" data-act="restoreBackup">⬆ 從備份還原</button>
-          <input type="file" id="restoreFile" accept=".json,application/json" hidden>
         </div>
         <div class="small" style="line-height:1.7">
           <b>匯出備份（JSON）</b>：完整保存每一筆資料，之後可以用來還原。<br>

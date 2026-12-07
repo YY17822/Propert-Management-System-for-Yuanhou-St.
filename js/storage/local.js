@@ -52,6 +52,13 @@ STORAGE_ADAPTERS.local = {
     rows.forEach(r => { const i = arr.findIndex(x => x.id === r.id); if(i >= 0) arr[i] = r; else arr.push(r); });
     this.write(t, arr);
   },
+  // 整張表換掉（從備份還原用）：資料表清單壞掉也照樣寫，並把清單修好
+  async replaceTable(t, rows){
+    localStorage.setItem(this.key(t), JSON.stringify(rows));
+    let idx; try{ idx = this.readIndex(); }catch(e){ idx = []; }
+    if(!idx.includes(t)){ idx.push(t); localStorage.setItem(LOCAL_INDEX, JSON.stringify(idx)); }
+    this.cache[t] = rows;
+  },
   async remove(t, ids){
     const gone = new Set(ids);
     this.write(t, (this.cache[t] || []).filter(x => !gone.has(x.id)));

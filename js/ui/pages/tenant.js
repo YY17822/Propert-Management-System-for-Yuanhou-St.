@@ -133,13 +133,16 @@ function openTenantForm(t){
     <div class="form">
       <label>起租日<input id="f_startDate" type="date" value="${esc(l.startDate)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
       <label>到期日<input id="f_endDate" type="date" value="${esc(l.endDate)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
-      ${leaseLocked(l) ? '<div class="small muted full">房客已經入住，起租日、到期日已鎖住：延長請用「續約」、提前結束請用「解約」，打錯請用「更正」。</div>' : ''}
-      <label>月租金（起租時）<input id="f_rent" type="number" min="0" value="${esc(l.rent)}"></label>
-      <label>繳費週期<select id="f_payCycle">${opt(PAY_CYCLE, l.payCycle || 'month')}</select></label>
-      <label>電費（一度幾元，起租時）<input id="f_elecRate" type="number" min="0" step="0.1" value="${esc(l.elecRate)}"></label>
-      <label>水費（一度幾元，起租時）<input id="f_waterRate" type="number" min="0" step="0.1" value="${esc(l.waterRate)}"></label>
-      <label>水電費收費方式<select id="f_utilMode">${opt(UTIL_MODE, l.utilMode || 'monthly')}</select></label>
-      <label>押金金額<input id="f_deposit" type="number" min="0" value="${esc(l.deposit)}"></label>
+      ${leaseLocked(l) ? `<div class="small muted full">房客已經入住，合約條件已鎖住（改了會從起租日整份重算，連過去的帳一起改掉）：<br>
+        ・月租、電費、水費單價：用「調整單價」，從某天起生效<br>
+        ・繳費週期、水電收費方式：在「續約」時調整，從續約起算日生效<br>
+        ・起租日、到期日、押金打錯：用「更正」（要寫原因、先列出影響）；延長請用「續約」、提前結束請用「解約」</div>` : ''}
+      <label>月租金（起租時）<input id="f_rent" type="number" min="0" value="${esc(l.rent)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
+      <label>繳費週期<select id="f_payCycle" ${leaseLocked(l) ? 'disabled' : ''}>${opt(PAY_CYCLE, l.payCycle || 'month')}</select></label>
+      <label>電費（一度幾元，起租時）<input id="f_elecRate" type="number" min="0" step="0.1" value="${esc(l.elecRate)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
+      <label>水費（一度幾元，起租時）<input id="f_waterRate" type="number" min="0" step="0.1" value="${esc(l.waterRate)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
+      <label>水電費收費方式<select id="f_utilMode" ${leaseLocked(l) ? 'disabled' : ''}>${opt(UTIL_MODE, l.utilMode || 'monthly')}</select></label>
+      <label>押金金額<input id="f_deposit" type="number" min="0" value="${esc(l.deposit)}" ${leaseLocked(l) ? 'disabled' : ''}></label>
     </div>` : (t.id ? '<div class="small muted" style="margin-top:10px">還沒有租約：存好後按房客卡片上的「簽約」。</div>' : '<div class="small muted" style="margin-top:10px">存好後會接著打開「簽約」，填房間、租期、月租等合約條件。</div>')}
 
     <div class="form-actions">
@@ -174,7 +177,8 @@ function saveTenant(id){
 
   if(id){
     const t = data.tenants.find(t => t.id === id), l = currentLease(t);
-    if(l && leaseLocked(l)){ leaseRec.startDate = l.startDate; leaseRec.endDate = l.endDate; }   // 鎖住的日期不從表單改
+    // 已入住：合約條件鎖住，不從表單改（就算畫面被改過也一樣）
+    if(l && leaseLocked(l)) ['startDate','endDate','rent','payCycle','elecRate','waterRate','utilMode','deposit'].forEach(k => { leaseRec[k] = l[k] ?? ''; });
     if(l && !leaseRec.startDate){ alert('合約的起租日不能清空（要結束合約請用「解約」）'); return; }
     const apply = () => {
       Object.assign(t, record);
@@ -356,11 +360,12 @@ function openCorrectLease(id, lid){
   if(!l || !l.id){ alert('這位房客沒有合約'); return; }
   if(l.completedAt){ alert('這份合約已經完成，要更正請先「取消完成」'); return; }
   openModal(`
-    <h3>更正合約日期・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
+    <h3>更正合約・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)}）` : ''}</h3>
     <div class="small muted" style="margin-bottom:10px"><b>只在打錯時使用。</b>延長合約請用「續約」，提前結束請用「解約」。更正會留下紀錄，存檔前會先列出會改到哪些帳。</div>
     <div class="form">
       <label>起租日<input type="date" id="cr_start" value="${esc(l.startDate)}"></label>
       <label>到期日<input type="date" id="cr_end" value="${esc(l.endDate)}"></label>
+      <label>押金金額<input type="number" min="0" id="cr_deposit" value="${esc(l.deposit)}"></label>
       <label class="full"><span>更正原因 <span class="req">*</span></span><input id="cr_reason" placeholder="例如：起租日打錯，合約上是 6/1"></label>
     </div>
     <div class="form-actions">
@@ -372,24 +377,33 @@ function doCorrectLease(id, lid){
   const t = data.tenants.find(x => x.id === id), l = terminateTarget(t, lid);
   if(l.completedAt){ alert('這份合約已經完成，要更正請先「取消完成」'); return; }
   const start = $('#cr_start').value, end = $('#cr_end').value, reason = $('#cr_reason').value.trim();
+  const depRaw = $('#cr_deposit').value.trim(), dep = depRaw === '' ? '' : Number(depRaw), depOld = l.deposit ?? '';
+  const depChanged = String(dep) !== String(depOld);
+  if(dep !== '' && !(dep >= 0)){ alert('押金要是 0 以上的數字'); return; }
   if(!reason){ alert('請填更正原因'); return; }
   if(!start){ alert('起租日不能空白'); return; }
   if(end && end <= start){ alert('到期日要晚於起租日'); return; }
-  if(start === l.startDate && end === (l.endDate || '')){ alert('日期沒有改變'); return; }
+  if(start === l.startDate && end === (l.endDate || '') && !depChanged){ alert('沒有改變任何內容'); return; }
   // 合約期間內的解約：更正後解約日要還在合約期間裡（要改解約日請用「修改解約日」）
   const tm = l.terminatedAt, inTerm = tm && tm >= (l.startDate || '') && tm <= (l.endDate || '9999-12-31');
   if(inTerm && end && tm > end){ alert(`到期日不能早於解約日 ${tm}。\n\n要改解約日請用「修改解約日」。`); return; }
   if(inTerm && start > tm){ alert(`起租日不能晚於解約日 ${tm}。`); return; }
-  const what = [start !== l.startDate ? `起租日 ${l.startDate}→${start}` : '', end !== (l.endDate || '') ? `到期日 ${l.endDate || '—'}→${end || '—'}` : ''].filter(Boolean).join('、');
+  const what = [start !== l.startDate ? `起租日 ${l.startDate}→${start}` : '', end !== (l.endDate || '') ? `到期日 ${l.endDate || '—'}→${end || '—'}` : '',
+                depChanged ? `押金 ${money(depOld)}→${money(dep)}` : ''].filter(Boolean).join('、');
   const apply = () => {
     const first = leaseStays(l)[0];
     if(first && first.moveIn === l.startDate) first.moveIn = start;   // 入住日是照起租日填的 → 一起改
     l.startDate = start; l.endDate = end;
+    if(depChanged) l.deposit = dep;
     l.corrections = l.corrections || [];
     l.corrections.push({ id:'cr' + Date.now(), date: today(), what, reason });
   };
   const x = overlapAfter(t, l, apply);                // 更正後和其他合約期間重疊 → 不能更正
   if(x){ alert(`不能更正：${overlapText(x, { ...l, startDate: start })}`); return; }
+  if(depChanged){                                    // 押金改得比已經收的還少 → 多收的押金會變成一般收款，請用退款處理
+    const paid = (moneyFlows(t).depPaid || {})[l.id] || 0;
+    if(dep !== '' && dep < paid){ alert(`這份合約已經收了押金 ${money(paid)}，押金不能改得比這個少。\n\n如果真的多收了，請先在帳款用退款處理，或修改那筆收款的「其中押金」。`); return; }
+  }
   const fixAdj = askShiftedAdjust(shiftedAdjust(t, l, apply));   // 最後一期改過自訂金額、期間變了 → 問要不要保留
   const applyAll = () => { apply(); fixAdj(l); };
   const imp = dueImpact(t, applyAll);

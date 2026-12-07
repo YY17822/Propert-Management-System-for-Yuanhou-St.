@@ -611,6 +611,38 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   w.eval("currentPage='opex';render(); openOpexForm()");
   check('新增管銷時不能再選「廣告」', ![...w.document.querySelectorAll('#o_type option')].map(o=>o.textContent).includes('廣告'));
 
+  console.log('\n【40】已入住的合約：編輯不能改月租、週期、單價、押金');
+  w=await fresh(); const b40=bal(w);
+  w.eval(`openTenantForm(${T})`);
+  check('月租、繳費週期、電費、水費、水電收費方式、押金都鎖住', ['rent','payCycle','elecRate','waterRate','utilMode','deposit'].every(k=>w.document.querySelector('#f_'+k).disabled));
+  check('說明各欄位要用哪個功能改', txt(w,'#modalBox').includes('用「調整單價」') && txt(w,'#modalBox').includes('在「續約」時調整') && txt(w,'#modalBox').includes('押金打錯：用「更正」'));
+  w.eval("$('#f_payCycle').disabled=false; $('#f_payCycle').value='quarter'; $('#f_rent').disabled=false; $('#f_rent').value='8000'; $('#f_phone').value='0900-000-000'; click('[data-act=\"saveTenant\"]')");
+  check('就算畫面被改過，存檔也不會改到合約（帳不變），房客資料照常存', bal(w)===b40 && w.eval(`${L1s}.payCycle`)==='month' && w.eval(`${L1s}.rent`)===7500 && w.eval(`${T}.phone`)==='0900-000-000', `${b40} → ${bal(w)}`);
+  w.eval("data.tenants.push({id:'N',name:'新人'}); data.leases.push({id:'LN',tenantId:'N',roomId:'103',startDate:'2027-01-01',endDate:'2027-12-31',rent:7000,payCycle:'month',deposit:14000,rateChanges:[],rentAdjust:{}}); save(); openTenantForm(data.tenants.find(t=>t.id==='N'))");
+  check('還沒入住的合約照常可以改', !w.document.querySelector('#f_rent').disabled && !w.document.querySelector('#f_payCycle').disabled);
+  conf=''; w.confirm=m=>{ conf=m; return true; };
+  w.eval("closeModal(); openCorrectLease('s1'); $('#cr_deposit').value='16000'; $('#cr_reason').value='合約上押金是 16,000'; click('[data-act=\"doCorrectLease\"]')");
+  check('押金打錯用「更正」：留紀錄', w.eval(`${L1s}.deposit`)===16000 && conf.includes('押金 $15,000→$16,000') && w.eval(`${L1s}.corrections.slice(-1)[0].reason`)==='合約上押金是 16,000', conf.split('\n')[0]);
+  w.__alerts.length=0; w.eval("openCorrectLease('s1'); $('#cr_deposit').value='10000'; $('#cr_reason').value='x'; click('[data-act=\"doCorrectLease\"]')");
+  check('押金改得比已經收的 15,000 少 → 擋下', w.__alerts.some(a=>a.includes('已經收了押金 $15,000')) && w.eval(`${L1s}.deposit`)===16000, w.__alerts[0]);
+
+  console.log('\n【41】搬走後解約日改到搬出日之前要警告；刪除收款、退款先列出影響');
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-30'); readAt(w,'2026-11-30'); moveOut(w,'2026-11-30');
+  conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("openTerminateLease('s1','L_s1'); $('#tm_date').value='2026-11-15'; click('[data-act=\"doTerminateLease\"]')");
+  check('住到 11/30 才搬走，解約日改成 11/15 → 警告 11/16～11/30 住的日子不收房租（取消就不改）', conf.includes('住到 2026-11-30 才搬走') && conf.includes('2026-11-16～2026-11-30 住的日子不收房租') && w.eval(`${L1s}.terminatedAt`)==='2026-11-30', conf.split('\n').find(x=>x.includes('⚠'))||'');
+  w=await fresh(); conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("deletePayment('p02','s1')");
+  check('一般房客刪收款：列出帳款變化', conf.includes('帳款：尚欠 $8,175 → 尚欠 $16,665') && !conf.includes('已經結清') && w.eval("data.payments.some(p=>p.id==='p02')"), conf.split('\n').slice(-1)[0]);
+  w.confirm=()=>true; terminate(w,'2026-11-15'); readAt(w,'2026-11-15'); moveOut(w,'2026-11-15'); settleUp(w,'s1','L_s1'); w.eval("completeLease('L_s1')");
+  check('王小明已結清、移到歷史', w.eval(`${T}.archived`));
+  conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("deletePayment('p02','s1')");
+  check('歷史房客刪收款 $8,490 → 警告已結清、會變成尚欠 $8,490、回到待完成（取消就不刪）', conf.includes('已經結清、移到歷史房客') && conf.includes('尚欠 $8,490') && conf.includes('待完成') && w.eval("data.payments.some(p=>p.id==='p02')"), conf.split('\n').find(x=>x.includes('⚠'))||'');
+  conf=''; w.eval("deleteRefund('rfds1','s1')");
+  check('歷史房客刪退押金 → 一樣警告（押金會變成還沒退還）', conf.includes('已經結清、移到歷史房客') && conf.includes('押金會變成還沒退還') && w.eval("data.refunds.some(r=>r.id==='rfds1')"), conf.split('\n').find(x=>x.includes('⚠'))||'');
+  check('試算完資料原封不動', w.eval(`settleStatus(${T}).net`)===0);
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));
