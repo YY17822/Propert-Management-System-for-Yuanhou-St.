@@ -67,7 +67,7 @@ function renderReport(){
     <div class="rpt-grid">
       <div class="person">
         <div class="section" style="margin-top:0">收支總表</div>
-        <table class="mtable rpt-table"><tbody>
+        <div class="tbl-wrap"><table class="mtable rpt-table"><tbody>
           <tr class="grp"><td>收入</td><td></td></tr>
           ${line('　房租收入', byKind('rent'))}
           ${line('　水電費收入', byKind('util'), '', breakdown('util'))}
@@ -81,12 +81,12 @@ function renderReport(){
           ${line('　帳單', byKind('bill'), '', breakdown('bill'))}
           ${line('支出合計', expense, 'total')}
           <tr class="net"><td>淨額</td><td class="num">${signMoney(net)}</td></tr>
-        </tbody></table>
+        </tbody></table></div>
         ${utilTypes.length ? `
         <div class="section">水電收支差額</div>
-        <table class="mtable rpt-table">
+        <div class="tbl-wrap"><table class="mtable rpt-table">
           <thead><tr><th></th><th class="num">向房客收</th><th class="num">帳單</th><th class="num">差額</th></tr></thead>
-          <tbody>${utilTypes.map(k => `<tr><td>${esc(k)}</td><td class="num">${money(utilIn(k))}</td><td class="num">${money(billOut(k))}</td><td class="num">${signMoney(utilIn(k) - billOut(k))}</td></tr>`).join('')}</tbody></table>
+          <tbody>${utilTypes.map(k => `<tr><td>${esc(k)}</td><td class="num">${money(utilIn(k))}</td><td class="num">${money(billOut(k))}</td><td class="num">${signMoney(utilIn(k) - billOut(k))}</td></tr>`).join('')}</tbody></table></div>
         <div class="small muted" style="margin-top:4px">差額是正的代表向房客收的水電費比帳單多（例如每度加價）；負的代表公共用電、用水等由房東吸收。</div>` : ''}
       </div>
 

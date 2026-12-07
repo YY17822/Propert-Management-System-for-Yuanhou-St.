@@ -217,9 +217,9 @@ function openRates(id){
       <tr><td>${esc(c.from)} 起${kind === 'rent' ? startsAt(c) : ''}</td><td class="num">${unit} ${money(c.rate)}</td>
         <td><button class="btn sm danger" data-act="deleteRate" data-id="${t.id}" data-cid="${c.id}">刪除</button></td></tr>`).join('');
     return `<div class="rate-block"><div class="util-h">${name}</div>
-      <table class="mtable"><tbody>
+      <div class="tbl-wrap"><table class="mtable"><tbody>
         <tr><td>${esc(l.startDate || '起租時')}${l.startDate ? ' 起（起租）' : ''}</td><td class="num">${unit} ${money(base)}</td><td></td></tr>${rows}
-      </tbody></table></div>`;
+      </tbody></table></div></div>`;
   };
   openModal(`
     <h3>調整單價／房租・${esc(t.name)}${l.roomId ? `（${esc(l.roomId)} 合約）` : ''}</h3>

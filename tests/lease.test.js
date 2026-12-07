@@ -667,6 +667,34 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   conf=''; w.confirm=m=>{ conf=m; return true; }; w.eval("click('[data-act=\"addRefund\"]')");
   check('轉過去後：新押金 10,000 收齊、多的 5,000 變成預收（帳款少 15,000，和「退押金再收一筆」結果一樣）', conf.includes('多的 $5,000 會算成預收款') && w.eval(`accountOf(${T}).items.find(i=>i.deposit&&i.leaseId===${NL42}.id).covered`)===10000 && bal(w)===bal42-15000, `${bal42} → ${bal(w)}`);
 
+  console.log('\n【43】換表（換新表、跳表歸零）');
+  // 101 電表：11/01 2095、12/01 2215（範例資料）。改成 11/20 換表（舊表 2170、新表 0），12/01 新表抄 45
+  w=await fresh(); w.confirm=()=>true;
+  w.eval("data.meters['101'].readings=data.meters['101'].readings.filter(r=>r.date<'2026-12-01'); data.meters['101'].readings.push({id:'n1201',date:'2026-12-01',value:45}); save(); currentPage='meter'; render()");
+  check('還沒記換表 → 12/01 顯示「比上次小」、不收費', !w.eval(`chargesOf(${T}).some(i=>i.kind==='elec'&&i.reading.date==='2026-12-01')`));
+  w.eval("click('[data-act=\"openSwap\"][data-meter=\"101\"]'); $('#sw_date').value='2026-11-20'; $('#sw_old').value='2170'; $('#sw_new').value='0'; $('#sw_note').value='新表號 A123'; click('[data-act=\"saveSwap\"]')");
+  const e43=w.eval(`chargesOf(${T}).find(i=>i.kind==='elec'&&i.reading.date==='2026-12-01')`);
+  check('記換表後：11/01～12/01 一期 120 度（舊表 75＋新表 45），不多切一期', e43 && e43.reading.usage===120 && e43.reading.fromDate==='2026-11-01' && !w.eval(`chargesOf(${T}).some(i=>i.kind==='elec'&&i.reading.date==='2026-11-20')`), e43 && e43.desc);
+  check('帳款明細註明含換表', e43 && e43.desc.includes('含換表：舊表 75 度＋新表 45 度'));
+  w.eval("openMeterHistory('elec','101')");
+  check('歷史紀錄：🔄 換表、舊 2170 新 0、備註', txt(w,'#modalBox').includes('🔄 換表') && txt(w,'#modalBox').includes('舊 2170') && txt(w,'#modalBox').includes('新表號 A123') && txt(w,'#modalBox').includes('併到下一次抄表一起算'));
+  conf=''; let m43=[]; w.confirm=m=>{ m43.push(m); return false; };
+  w.eval("closeModal(); currentPage='meter';render(); $('#md_elec_0').value='2026-12-06'; $('#mv_elec_0').value='30'; addReading('elec','101')");
+  check('換表後的度數跟新表比（30 比 12/01 的 45 小 → 先問）', (m43[0]||'').includes('比前一筆（2026-12-01 45 度）小'), m43[0]);
+  const sid=w.eval("data.meters['101'].readings.find(r=>r.swap).id"); m43=[];
+  w.eval(`openSwap('elec','101','${sid}'); $('#sw_old').value='2180'; click('[data-act="saveSwap"]')`);
+  check('編輯換表：先列出會改到王小明的電費（取消就不改）', (m43.find(x=>x.includes('修改 101 2026-11-20 換表'))||'').includes('王小明') && w.eval(`data.meters['101'].readings.find(r=>r.id==='${sid}').oldValue`)===2170);
+  // 換表日剛好是交接日：切開
+  w=await fresh(); w.confirm=()=>true; terminate(w,'2026-11-20');
+  w.eval("data.meters['101'].readings=data.meters['101'].readings.filter(r=>r.date<'2026-12-01'); data.meters['101'].readings.push({id:'sw',date:'2026-11-20',swap:true,oldValue:2170,value:0},{id:'n1201',date:'2026-12-01',value:45}); ['waterMeters'].forEach(k=>{ const m=data[k]['101'], v=m.readings.filter(r=>r.date<'2026-11-20').pop().value; m.readings.push({id:'w20',date:'2026-11-20',value:v+3}); }); save()");
+  moveOut(w,'2026-11-20');
+  const cut=w.eval(`chargesOf(${T}).filter(i=>i.kind==='elec').map(i=>i.reading.date+':'+i.reading.usage).slice(-1)[0]`);
+  check('換表日＝王小明搬走那天 → 換表當天切一期，舊表 75 度算給王小明', cut==='2026-11-20:75', cut);
+  check('換表當天有抄表（換表本身就算），不會警告交接日沒抄表', !w.eval(`tenantMeterIssues(${T}).some(i=>i.kind==='elec')`));
+  w.eval("data.tenants.push({id:'X',name:'陳小姐'}); data.leases.push({id:'LX',tenantId:'X',roomId:'101',startDate:'2026-11-21',endDate:'2027-11-20',rent:8000,payCycle:'month',deposit:0,elecRate:5,rateChanges:[],rentAdjust:{}}); data.stays.push({id:'sx',tenantId:'X',leaseId:'LX',roomId:'101',moveIn:'2026-11-21',moveOut:''}); data.tenants.find(t=>t.id==='X').roomId='101'; save()");
+  const nx=w.eval("chargesOf(data.tenants.find(t=>t.id==='X')).filter(i=>i.kind==='elec').map(i=>i.reading.fromDate+'~'+i.reading.date+':'+i.reading.usage).join()");
+  check('隔天入住的陳小姐：從換表算起，新表 45 度', nx==='2026-11-20~2026-12-01:45', nx);
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

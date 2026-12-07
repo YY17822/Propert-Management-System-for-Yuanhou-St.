@@ -133,6 +133,7 @@ function validateTable(name, rows){
     seen.add(r.id);
     for(const f of rule.num || []) if(typeof r[f] !== 'number' || !isFinite(r[f])) return `${at}（${r.id}）的${FIELD_LABELS[f] || f}不是數字：${JSON.stringify(r[f])}`;
     for(const f of rule.str || []) if(typeof r[f] !== 'string' || !r[f]) return `${at}（${r.id}）缺少${FIELD_LABELS[f] || f}`;
+    if(name === 'readings' && r.swap && (typeof r.oldValue !== 'number' || !isFinite(r.oldValue))) return `${at}（${r.id}）是換表，但舊表最後度數不是數字：${JSON.stringify(r.oldValue)}`;
     if(name === 'meters' && !METER_STORES[r.kind]) return `${at}（${r.id}）的種類不對：${JSON.stringify(r.kind)}`;
     const dateErr = (label, v) => `${at}（${r.id}）的${label}格式不對：「${v}」，要像 2026-12-01`;
     for(const f of DATE_FIELDS[name] || []) if(r[f] != null && r[f] !== '' && !isDateStr(r[f])) return dateErr(DATE_LABELS[f] || f, r[f]);

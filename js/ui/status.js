@@ -15,7 +15,7 @@ const WRITE_ACTS = new Set(('newNote saveNote deleteNote editNote pickNoteColor 
   + 'addBillType removeBillType moveBillType addOpexType removeOpexType moveOpexType newOpex editOpex saveOpex deleteOpex opexPaidAll opexSaveAsTemplate '
   + 'newOpexTemplate editOpexTemplate saveOpexTemplate deleteOpexTemplate useOpexTemplate resetTemplates insertPh '
   + 'pickTenant putInRoom pickForRoom removeFromRoom doRemoveFromRoom fixMoveOut saveFixMoveOut '
-  + 'addRefund deleteRefund addPayment deletePayment addReading deleteReading editReading saveReading loadSample').split(' '));
+  + 'addRefund deleteRefund addPayment deletePayment addReading deleteReading editReading saveReading openSwap editSwap saveSwap loadSample').split(' '));
 // 會改動資料的輸入欄位
 const WRITE_INPUTS = '[data-chg],[data-set],[data-clear],[data-bank],#miscInput,#miscCompress,#newBillType,#newOpexType,[id^="mv_"],[id^="md_"],#p_amount,#p_deposit,#p_date,#p_note';
 

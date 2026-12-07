@@ -157,6 +157,9 @@ const ACTIONS = {
   meterHistory: el => openMeterHistory(el.dataset.kind, el.dataset.meter),
   deleteReading:el => deleteReading(el.dataset.kind, el.dataset.meter, el.dataset.id),
   editReading:  el => openEditReading(el.dataset.kind, el.dataset.meter, el.dataset.id, !!el.dataset.back),
+  openSwap:     el => openSwap(el.dataset.kind, el.dataset.meter),
+  editSwap:     el => openSwap(el.dataset.kind, el.dataset.meter, el.dataset.id, !!el.dataset.back),
+  saveSwap:     el => saveSwap(el.dataset.kind, el.dataset.meter, el.dataset.id, !!el.dataset.back),
   saveReading:  el => saveReading(el.dataset.kind, el.dataset.meter, el.dataset.id, !!el.dataset.back)
 };
 document.addEventListener('click', e => {

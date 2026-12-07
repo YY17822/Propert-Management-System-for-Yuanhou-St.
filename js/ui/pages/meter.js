@@ -20,12 +20,17 @@ const domId = (kind, id) => kind + '_' + ROOMS.concat(['公共用電','公共用
 let meterBilled = null;
 function readingRow(kind, id, r, inHistory){
   const b = meterBilled, free = b && ROOMS.includes(id) && r.usage > 0 && b.rooms.has(kind + '|' + id) && !b.set.has(kind + '|' + id + '|' + r.id);
+  const acts = `<td class="row-acts"><button class="btn sm" data-act="${r.swap ? 'editSwap' : 'editReading'}" data-kind="${kind}" data-meter="${id}" data-id="${r.id}" ${inHistory ? 'data-back="1"' : ''}>編輯</button>
+      <button class="btn sm danger" data-act="deleteReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}">刪除</button></td>`;
+  if(r.swap) return `<tr class="swap-row"><td>${esc(r.date)}</td><td class="num">舊 ${r.oldValue}<br>新 ${r.value}</td>
+    <td class="num">🔄 換表${r.swapCut ? `<div>${r.usage} 度</div><div class="period">${periodText(r)}（交接日，換表當天切一期）</div>`
+      : r.swapOld != null ? `<div class="period">舊表最後 ${r.swapOld} 度，併到下一次抄表一起算</div>` : '<div class="period">從這裡開始算</div>'}
+      ${r.note ? `<div class="small muted">${esc(r.note)}</div>` : ''}${free ? '<div class="small muted">沒有向房客收費</div>' : ''}</td>${acts}</tr>`;
   return `<tr><td>${esc(r.date)}</td><td class="num">${r.value}</td>
     <td class="num">${r.usage==null ? '—' : r.usage<0 ? '<span class="warn">比上次小</span>' : r.usage+' 度'}
       ${r.usage!=null ? `<div class="period">${periodText(r)}</div>` : ''}
       ${free ? '<div class="small muted" title="這段期間沒有房客（空房、舊房客搬走到新房客入住之間），由房東自行負擔">沒有向房客收費</div>' : ''}</td>
-    <td class="row-acts"><button class="btn sm" data-act="editReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}" ${inHistory ? 'data-back="1"' : ''}>編輯</button>
-      <button class="btn sm danger" data-act="deleteReading" data-kind="${kind}" data-meter="${id}" data-id="${r.id}">刪除</button></td></tr>`;
+    ${acts}</tr>`;
 }
 const readingHead = kind => `<thead><tr><th>抄表日期</th><th class="num">度數</th><th class="num">${METER_KINDS[kind].usageName}</th><th></th></tr></thead>`;
 function renderMeterPage(kind){
@@ -48,10 +53,12 @@ function renderMeterPage(kind){
       </div>
       ${m.initial !== '' && m.initial != null && !m.initialDate ? '<div class="warn small" style="margin-top:6px">⚠ 有初始度數但沒填初始日期：第一期不知道從哪天算起，無法計費</div>'
         : m.initial === '' && m.readings.length ? '<div class="warn small" style="margin-top:6px">⚠ 沒有初始度數：第一筆抄表算不出用量，不會計費</div>' : ''}
-      <button class="btn primary sm" style="margin-top:10px;align-self:flex-end" data-act="addReading" data-kind="${kind}" data-meter="${id}">＋ 新增抄表</button>
+      <div style="display:flex;gap:6px;justify-content:flex-end;margin-top:10px">
+        <button class="btn sm" data-act="openSwap" data-kind="${kind}" data-meter="${id}" title="換新表、跳表歸零時用">🔄 換表</button>
+        <button class="btn primary sm" data-act="addReading" data-kind="${kind}" data-meter="${id}">＋ 新增抄表</button></div>
 
       <div class="latest-label">最新抄表</div>
-      ${last ? `<table class="mtable">${readingHead(kind)}<tbody>${readingRow(kind, id, last)}</tbody></table>`
+      ${last ? `<div class="tbl-wrap"><table class="mtable">${readingHead(kind)}<tbody>${readingRow(kind, id, last)}</tbody></table></div>`
              : '<div class="small muted" style="padding:8px 0">尚無抄表紀錄</div>'}
     </div>`;
   }).join('');
@@ -68,7 +75,7 @@ function openMeterHistory(kind, id){
     <h3>${K.label(id)} 歷史抄表紀錄</h3>
     ${rows.length ? `
       <div class="small muted" style="margin-bottom:8px">共 ${rows.length} 筆${m.initial!=='' ? `・初始度數 ${m.initial}${m.initialDate ? `（${m.initialDate}）` : ''}` : ''}・累計${K.usageName} ${total} 度</div>
-      <table class="mtable">${readingHead(kind)}<tbody>${rows.slice().reverse().map(r => readingRow(kind, id, r, true)).join('')}</tbody></table>`
+      <div class="tbl-wrap"><table class="mtable">${readingHead(kind)}<tbody>${rows.slice().reverse().map(r => readingRow(kind, id, r, true)).join('')}</tbody></table></div>`
       : '<div class="muted" style="padding:20px 0;text-align:center">尚無抄表紀錄</div>'}
     <div class="form-actions"><button class="btn" data-act="closeModal">關閉</button></div>`);
 }
@@ -122,10 +129,55 @@ function saveReading(kind, id, rid, back){
 }
 function deleteReading(kind, id, rid){
   const m = meterOf(kind, id), r = m.readings.find(x => x.id === rid);
+  const what = r.swap ? `換表紀錄（舊表 ${r.oldValue} → 新表 ${r.value}）` : `抄表紀錄（${r.value} 度）`;
   const txt = meterImpactText(kind, id, () => { m.readings = m.readings.filter(x => x.id !== rid); },
-    `刪除 ${id} ${r.date} 的抄表紀錄（${r.value} 度）`, '確定要刪除嗎？');
-  if(!confirm(txt || `確定刪除 ${r.date} 的抄表紀錄（${r.value} 度）？`)) return;
+    `刪除 ${id} ${r.date} 的${what}`, '確定要刪除嗎？');
+  if(!confirm(txt || `確定刪除 ${r.date} 的${what}？`)) return;
   m.readings = m.readings.filter(x => x.id !== rid);
   save(); render();
   if(!$('#modal').classList.contains('hidden')) openMeterHistory(kind, id);   // 在歷史視窗裡刪除，就更新視窗
+}
+
+// ---------- 換表（換新表、跳表歸零）----------
+//   記一筆「換表」：換表日期、舊表最後度數、新表起始度數、備註（新表號等）
+//   不切一期：舊表最後一段的用量併到下一次抄表一起算；換表日剛好是房客交接日才切（見 meterRows）
+function openSwap(kind, id, rid, back){
+  const m = meterOf(kind, id), r = rid ? m.readings.find(x => x.id === rid) : null;
+  openModal(`
+    <h3>🔄 換表・${METER_KINDS[kind].label(id)}</h3>
+    <div class="small muted" style="margin-bottom:10px;line-height:1.6">換新表、跳表歸零時用。拆下舊表前先抄舊表的度數，再記新表的起始度數（通常是 0）。<br>
+      舊表最後一段的用量會併到下一次抄表一起算，不會多一筆帳；換表那天剛好有房客搬入、搬出的話，會在換表當天切開，讓前後兩位各付各的。</div>
+    <div class="form">
+      <label>換表日期<input type="date" id="sw_date" value="${esc(r ? r.date : today())}" ${m.initialDate ? `min="${esc(addDays(m.initialDate, 1))}"` : ''}></label>
+      <span></span>
+      <label>舊表最後度數<input type="number" min="0" id="sw_old" value="${r ? esc(r.oldValue) : ''}" placeholder="拆下來前抄的"></label>
+      <label>新表起始度數<input type="number" min="0" id="sw_new" value="${r ? esc(r.value) : 0}"></label>
+      <label class="full">備註<input id="sw_note" value="${r ? esc(r.note || '') : ''}" placeholder="例如：新表號 12345678、台電換表"></label>
+    </div>
+    <div class="form-actions">
+      <button class="btn" data-act="${back ? 'meterHistory' : 'closeModal'}" data-kind="${kind}" data-meter="${id}">取消</button>
+      <button class="btn primary" data-act="saveSwap" data-kind="${kind}" data-meter="${id}" ${rid ? `data-id="${rid}"` : ''} ${back ? 'data-back="1"' : ''}>儲存</button>
+    </div>`);
+}
+function saveSwap(kind, id, rid, back){
+  const m = meterOf(kind, id), date = $('#sw_date').value, ov = $('#sw_old').value, nv = $('#sw_new').value, note = $('#sw_note').value.trim();
+  const done = () => { if(back) openMeterHistory(kind, id); else closeModal(); };
+  const why = readingDateBlock(m, date, rid);
+  if(why){ alert(why); return; }
+  if(ov === '' || nv === ''){ alert('請填舊表最後度數和新表起始度數'); return; }
+  const oldValue = Number(ov), value = Number(nv);
+  if(!(oldValue >= 0) || !(value >= 0)){ alert('度數要是 0 以上的數字'); return; }
+  // 舊表最後度數跟前一筆比、新表起始度數跟後一筆比（不能比後一筆大）
+  const others = m.readings.filter(r => r.id !== rid).sort((a,b) => a.date < b.date ? -1 : 1);
+  const prev = others.filter(r => r.date < date).pop(), next = others.find(r => r.date > date);
+  const pv = prev ? prev.value : (m.initial !== '' && m.initial != null ? Number(m.initial) : null);
+  const warn = [pv != null && oldValue < pv ? `舊表最後度數 ${oldValue} 比前一筆（${prev ? prev.date : '初始度數'} ${pv} 度）小` : '',
+                next && value > (next.swap ? Number(next.oldValue) : next.value) ? `新表起始度數 ${value} 比後一筆（${next.date}）大` : ''].filter(Boolean).join('；');
+  if(warn && !confirm(`${warn}，可能打錯了。\n\n確定要存嗎？`)) return;
+  const rec = { id: rid || 'r' + Date.now(), date, value, swap: true, oldValue, note };
+  const change = () => { m.readings = m.readings.filter(x => x.id !== rec.id).concat([rec]); };
+  const txt = meterImpactText(kind, id, change, `${rid ? '修改' : '記錄'} ${id} ${date} 換表（舊表 ${oldValue} → 新表 ${value}）`, '確定要存嗎？');
+  if(txt && !confirm(txt)) return;
+  change();
+  save(); render(); done();
 }

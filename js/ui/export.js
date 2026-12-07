@@ -39,7 +39,7 @@ const EXPORT_FIELD_LABELS = {
   rateChanges:'單價調整', rentAdjust:'自訂期別金額', renewals:'續約紀錄', corrections:'更正紀錄', moveIn:'入住日', moveOut:'退租日',
   date:'日期', amount:'金額', method:'方式', note:'備註', kind:'種類', payout:'實際退還', deduct:'扣款', deductNote:'扣款說明', offset:'抵扣欠款',
   room:'房號', initial:'初始度數', initialDate:'初始日期', meterId:'表', readingId:'抄表編號', value:'度數', type:'類別', location:'位置',
-  item:'項目', paid:'已付金額', from:'起', to:'迄', price:'金額', purchaseDate:'購入日', title:'標題'
+  item:'項目', paid:'已付金額', swap:'換表', oldValue:'換表前舊表最後度數', from:'起', to:'迄', price:'金額', purchaseDate:'購入日', title:'標題'
 };
 const cellValue = v => v == null ? '' : typeof v === 'object' ? JSON.stringify(v) : v;
 
@@ -181,7 +181,7 @@ function openRestoreConfirm(){
       （備份當時這些資料讀不進來）。還原後這些資料會是空的${missing.filter(t => MISSING_EFFECT[t]).length ? '：' + esc(missing.filter(t => MISSING_EFFECT[t]).map(t => MISSING_EFFECT[t]).join('；')) : ''}。
       <br>建議改用更早、完整的備份。</div>` : ''}
     ${b.version > APP_VERSION ? `<div class="warn small" style="margin-bottom:8px">⚠ 這份備份來自比較新的程式版本（v${esc(b.version)}，目前 v${APP_VERSION}），有些資料可能用不到。</div>` : ''}
-    <table class="mtable"><thead><tr><th>資料</th><th class="num">備份</th><th class="num">目前</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="tbl-wrap"><table class="mtable"><thead><tr><th>資料</th><th class="num">備份</th><th class="num">目前</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="small muted" style="margin-top:8px">上傳的合約書、照片不在備份裡：這台電腦原本就有的檔案照常可以打開，沒有的只剩清單。</div>
     <div class="form-actions">
       <button class="btn" data-act="closeModal">取消</button>

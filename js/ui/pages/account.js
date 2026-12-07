@@ -49,8 +49,8 @@ function renderAccount(){
 
       <div class="latest-label" style="margin-top:4px">${Number(M.slice(5))} 月要收</div>
       ${mItems.length ? `
-        <table class="mtable month-items"><tbody>${lines}</tbody>
-          <tfoot><tr><td colspan="2">合計</td><td class="num">${money(mDue)}</td><td></td></tr></tfoot></table>
+        <div class="tbl-wrap"><table class="mtable month-items"><tbody>${lines}</tbody>
+          <tfoot><tr><td colspan="2">合計</td><td class="num">${money(mDue)}</td><td></td></tr></tfoot></table></div>
         ${mLeft > 0 && mCovered > 0 ? `<div class="small" style="margin-top:4px">本月還差 <b class="owe-text">${money(mLeft)}</b></div>` : ''}`
       : '<div class="small muted" style="padding:6px 0">這個月沒有應收項目</div>'}
 
@@ -370,12 +370,12 @@ function refundSection(t, a, lid){
         <div id="r_hint" class="small muted" style="margin-top:8px"></div>
         <div style="display:flex;justify-content:flex-end;margin-top:10px">
           <button class="btn sm danger" data-act="addRefund" data-id="${t.id}">－ 記錄退款</button></div>
-        ${refs.length ? `<table class="mtable" style="margin-top:12px"><thead><tr><th>日期</th><th>種類</th><th>說明</th><th class="num">退還金額</th><th></th></tr></thead><tbody>
+        ${refs.length ? `<div class="tbl-wrap"><table class="mtable" style="margin-top:12px"><thead><tr><th>日期</th><th>種類</th><th>說明</th><th class="num">退還金額</th><th></th></tr></thead><tbody>
           ${refs.map(r => `<tr><td>${esc(r.date)}</td><td>${REFUND_KINDS[r.kind]}</td>
             <td class="desc">${r.kind === 'deposit' ? `${multi ? `【${esc(roomOfLease(r.leaseId))}】` : ''}押金 ${money(r.deposit)}${r.deduct ? `・扣款 ${money(r.deduct)}${r.deductNote ? '（' + esc(r.deductNote) + '）' : ''}` : ''}${r.offset ? `・抵扣欠款 ${money(r.offset)}` : ''}${Number(r.transfer) ? `・轉成 ${esc(roomOfLease(r.transferTo))} 合約的押金 ${money(r.transfer)}` : ''}・` : ''}${esc(r.method || '')}
               ${r.note ? `<div class="pre">${esc(r.note)}</div>` : ''}</td>
             <td class="num ${Number(r.transfer) ? 'muted' : 'warn'}" style="font-size:14px">${Number(r.transfer) ? `轉 ${money(r.transfer)}` : `－${money(r.payout)}`}</td>
-            <td><button class="btn sm danger" data-act="deleteRefund" data-id="${r.id}" data-tenant="${t.id}">刪除</button></td></tr>`).join('')}</tbody></table>` : ''}
+            <td><button class="btn sm danger" data-act="deleteRefund" data-id="${r.id}" data-tenant="${t.id}">刪除</button></td></tr>`).join('')}</tbody></table></div>` : ''}
       </div>
     </details>`;
 }
