@@ -695,6 +695,25 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   const nx=w.eval("chargesOf(data.tenants.find(t=>t.id==='X')).filter(i=>i.kind==='elec').map(i=>i.reading.fromDate+'~'+i.reading.date+':'+i.reading.usage).join()");
   check('隔天入住的陳小姐：從換表算起，新表 45 度', nx==='2026-11-20~2026-12-01:45', nx);
 
+  console.log('\n【44】刪除轉押金的文字；現金報表說明押金轉成收入');
+  w=await swap42(15000); w.confirm=()=>true;
+  w.eval(`openAccount('s1','L_s1'); $('#r_kind').value='deposit'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_depTo').value=${NL42}.id; $('#r_depTo').dispatchEvent(new Event('change',{bubbles:true})); click('[data-act="addRefund"]')`);
+  const rid44=w.eval("data.refunds.find(r=>r.transfer).id"), amt44=w.eval("data.refunds.find(r=>r.transfer).transfer");
+  conf=''; w.confirm=m=>{ conf=m; return false; }; w.eval(`deleteRefund('${rid44}','s1')`);
+  check('刪除轉押金：確認文字寫轉了多少、轉到哪', conf.startsWith(`確定刪除 2026-12-06 的轉押金（$${amt44.toLocaleString()} 轉到 103 合約）？`) && !conf.includes('（$0）'), conf.split('\n')[0]);
+  w.eval("rptBasis='cash'; currentPage='report'; render()");
+  check('現金報表說明：押金轉成收入那天銀行沒有進帳', txt(w,'.hint-box').includes('換房轉押金時超過新押金的部分') && txt(w,'.hint-box').includes('那天銀行沒有進帳'));
+
+  console.log('\n【45】轉押金只列出之後、還沒結束的新合約');
+  w=await swap42(15000);
+  w.eval("openAccount('s1','L_s1'); $('#r_kind').value='deposit'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true}))");
+  const opts45=()=>[...w.document.querySelectorAll('#r_depTo option')].map(o=>o.textContent).join('｜');
+  check('退 101 舊合約的押金：可以轉成 103', opts45().includes('轉成 103 合約的押金'), opts45());
+  w.eval(`$('#r_lease').value=${NL42}.id; $('#r_lease').dispatchEvent(new Event('change',{bubbles:true}))`);
+  check('改選 103 新合約的押金：不會出現「轉成 101」，選單藏起來', !opts45().includes('轉成 101') && w.document.querySelector('#r_depToBox').hidden, opts45());
+  w.eval("$('#r_lease').value='L_s1'; $('#r_lease').dispatchEvent(new Event('change',{bubbles:true}))");
+  check('改回 101：又可以轉成 103', opts45().includes('轉成 103 合約的押金') && !w.document.querySelector('#r_depToBox').hidden);
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

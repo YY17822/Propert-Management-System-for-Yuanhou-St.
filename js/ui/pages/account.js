@@ -355,8 +355,7 @@ function refundSection(t, a, lid){
           <label>扣款說明<input id="r_deductNote" placeholder="例如：清潔費、冷氣遙控器遺失"></label>
           <label>抵扣尚未繳清的帳款<input type="number" min="0" id="r_offset" value="${owedExDep}"></label>
           <label><span id="r_payoutLabel">實際退還金額</span><input type="number" id="r_payout" readonly></label>
-          ${(others => others.length ? `<label class="full">押金怎麼處理<select id="r_depTo"><option value="">退給房客（現金、轉帳）</option>${others.map(l => { const d = a.items.find(i => i.deposit && i.leaseId === l.id);
-            return `<option value="${l.id}" data-short="${d ? Math.max(0, d.amount - d.covered) : 0}">轉成 ${esc(l.roomId || '—')} 合約的押金（不經過銀行）</option>`; }).join('')}</select></label>` : '')(openLeasesOf(t.id).filter(l => !depItem || l.id !== depItem.leaseId))}
+          <label class="full" id="r_depToBox" ${depTransferTargets(t, depItem && depItem.leaseId).length ? '' : 'hidden'}>押金怎麼處理<select id="r_depTo">${depToOptions(t, a, depItem && depItem.leaseId)}</select></label>
         </div>
         <div id="r_amountFields" class="form" style="margin-top:12px;${kindDefault==='deposit'?'display:none':''}">
           <label>退款金額<input type="number" min="0" id="r_amount" value="${a.balance < 0 ? -a.balance : ''}"></label>
@@ -379,10 +378,22 @@ function refundSection(t, a, lid){
       </div>
     </details>`;
 }
-// 換選哪份合約的押金：押金金額、實收、抵扣欠款跟著換
+// 押金可以轉到哪幾份合約：同一位房客、比這份晚開始、還沒結束、還沒完成的（換房後的新合約）
+function depTransferTargets(t, lid){
+  const src = leaseById(lid);
+  if(!src) return [];
+  return openLeasesOf(t.id).filter(l => l.id !== lid && !leaseEnded(l) && (l.startDate || '') > (src.startDate || ''));
+}
+function depToOptions(t, a, lid){
+  return '<option value="">退給房客（現金、轉帳）</option>' + depTransferTargets(t, lid).map(l => { const d = a.items.find(i => i.deposit && i.leaseId === l.id);
+    return `<option value="${l.id}" data-short="${d ? Math.max(0, d.amount - d.covered) : 0}">轉成 ${esc(l.roomId || '—')} 合約的押金（不經過銀行）</option>`; }).join('');
+}
+// 換選哪份合約的押金：押金金額、實收、抵扣欠款跟著換；可以轉過去的合約也跟著換
 function pickRefundLease(){
   const o = $('#r_lease') && $('#r_lease').selectedOptions[0]; if(!o) return;
   $('#r_depAmt').value = o.dataset.amt; $('#r_deposit').value = o.dataset.cov; $('#r_offset').value = o.dataset.owe;
+  const t = data.tenants.find(x => x.id === $('[data-act="addRefund"]').dataset.id), targets = depTransferTargets(t, o.value);
+  $('#r_depTo').innerHTML = depToOptions(t, accountOf(t), o.value); $('#r_depToBox').hidden = !targets.length;
   updateRefundForm();
 }
 function updateRefundForm(){
@@ -417,7 +428,7 @@ function addRefund(id){
     const payout = deposit - deduct - offset;
     if(payout < 0){ alert('扣款＋抵扣超過押金，請確認金額'); return; }
     const toId = $('#r_depTo') ? $('#r_depTo').value : '', toL = toId && leaseById(toId);
-    if(toId && (!toL || toId === base.leaseId || toL.tenantId !== id)){ alert('請選擇要轉過去的新合約'); return; }
+    if(toId && !depTransferTargets(t, base.leaseId).some(l => l.id === toId)){ alert('押金只能轉到這份合約之後、還沒結束的新合約'); return; }
     const head = `押金實收 ${money(deposit)}${deduct ? `\n扣款 ${money(deduct)}` : ''}${offset ? `\n抵扣欠款 ${money(offset)}` : ''}`;
     if(toL){                                               // 轉到新合約：不經過銀行（payout 0，記在 transfer）
       const short = Number($('#r_depTo').selectedOptions[0].dataset.short) || 0;
@@ -446,7 +457,8 @@ function addRefund(id){
 function deleteRefund(rid, tid){
   const r = data.refunds.find(x => x.id === rid), t = data.tenants.find(x => x.id === tid);
   const change = () => { data.refunds = data.refunds.filter(x => x.id !== rid); };
-  if(!confirm(`確定刪除 ${r.date} 的${REFUND_KINDS[r.kind]}（${money(r.payout)}）？` + moneyChangeText(t, change))) return;
+  const what = Number(r.transfer) ? `轉押金（${money(r.transfer)} 轉到 ${(leaseById(r.transferTo) || {}).roomId || '新'} 合約）` : `${REFUND_KINDS[r.kind]}（${money(r.payout)}）`;
+  if(!confirm(`確定刪除 ${r.date} 的${what}？` + moneyChangeText(t, change))) return;
   change();
   save(); render(); openAccount(tid);
   const box = $('.refund-box'); if(box) box.open = true;
