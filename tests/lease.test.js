@@ -526,6 +526,26 @@ let ok=true; const check=(name,cond,extra='')=>{ console.log((cond?'  ✔ ':'  �
   const before34=bal(w); w.eval("data.payments.push({id:'p34',tenantId:'s1',date:'2026-12-06',amount:1000,deposit:0}); save(); render()");
   check('改了資料 → 馬上重算（沒有用到舊的結果）', bal(w)===before34-1000 && txt(w,'#view').includes('$'+(before34-1000).toLocaleString()), `${before34} → ${bal(w)}`);
 
+  console.log('\n【35】退還多收的錢要真的有多收；收款、退款日期不能填未來');
+  w=await fresh(); w.eval("openAccount('s1')");
+  check('尚欠 8,175 → 「退還多收的錢」選不到', w.document.querySelector('#r_kind option[value="over"]').disabled && txt(w,'#r_kind').includes('目前沒有多收'));
+  w.__alerts.length=0; w.eval("$('#r_kind').value='over'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_amount').value='5000'; click('[data-act=\"addRefund\"]')");
+  check('硬按也擋，提示改用「其他退款」', w.__alerts.some(a=>a.includes('還欠 $8,175') && a.includes('其他退款')) && bal(w)===8175, w.__alerts[0]);
+  conf=''; w.confirm=m=>{ conf=m; return false; };
+  w.eval("openAccount('s1'); $('#r_kind').value='other'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_amount').value='5000'; click('[data-act=\"addRefund\"]')");
+  check('其他退款：先提醒尚欠會變成 13,175（取消就不記）', conf.includes('退款 $5,000 之後會變成尚欠 $13,175') && bal(w)===8175);
+  w.confirm=()=>true; w.eval("data.payments.push({id:'p35',tenantId:'s1',date:'2026-12-06',amount:10000,deposit:0}); save(); openAccount('s1')");
+  check('多付了（預收 1,825）→ 可以退還多收', bal(w)===-1825 && !w.document.querySelector('#r_kind option[value="over"]').disabled);
+  w.__alerts.length=0; w.eval("$('#r_kind').value='over'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_amount').value='3000'; click('[data-act=\"addRefund\"]')");
+  check('退超過預收 → 擋下', w.__alerts.some(a=>a.includes('不能超過')) && bal(w)===-1825);
+  w.eval("openAccount('s1'); $('#r_kind').value='over'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_amount').value='1825'; click('[data-act=\"addRefund\"]')");
+  check('退剛好 1,825 → 結清', bal(w)===0);
+  w=await fresh(); w.__alerts.length=0;
+  w.eval("openAccount('s1'); $('#p_date').value='2027-06-01'; $('#p_amount').value='7500'; $('#p_deposit') && ($('#p_deposit').value='0'); click('[data-act=\"addPayment\"]')");
+  check('收款日期填未來 → 擋下，欠款不變', w.__alerts.some(a=>a.includes('收款日期不能晚於今天')) && bal(w)===8175, w.__alerts[0]);
+  w.eval("data.payments.push({id:'p35b',tenantId:'s1',date:'2026-12-06',amount:20000,deposit:0}); save(); openAccount('s1'); $('#r_kind').value='over'; $('#r_kind').dispatchEvent(new Event('change',{bubbles:true})); $('#r_date').value='2027-01-01'; $('#r_amount').value='100'; click('[data-act=\"addRefund\"]')");
+  check('退款日期填未來 → 擋下', w.__alerts.some(a=>a.includes('退款日期不能晚於今天')));
+
   if(process.argv[2]){
     console.log('\n【8】舊資料轉換（合約欄位在房客身上的舊版）');
     const SO=await serve(path.resolve(process.argv[2]));

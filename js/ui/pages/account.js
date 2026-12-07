@@ -340,8 +340,8 @@ function refundSection(t, a, lid){
       <div class="refund-inner">
         <div class="form" style="margin-top:4px">
           <label>退款種類<select id="r_kind">${Object.entries(REFUND_KINDS).map(([k,v]) =>
-            `<option value="${k}" ${k===kindDefault?'selected':''} ${k==='deposit' && (depDone || !depItem || depBlock) ? 'disabled' : ''}>${v}${k==='deposit' && depDone ? '（已退過）' : k==='deposit' && !depItem ? '（沒有押金）' : k==='deposit' && depBlock ? '（還不能退）' : ''}</option>`).join('')}</select></label>
-          <label>退款日期<input type="date" id="r_date" value="${today()}"></label>
+            `<option value="${k}" ${k===kindDefault?'selected':''} ${(k==='deposit' && (depDone || !depItem || depBlock)) || (k==='over' && a.balance >= 0) ? 'disabled' : ''}>${v}${k==='deposit' && depDone ? '（已退過）' : k==='deposit' && !depItem ? '（沒有押金）' : k==='deposit' && depBlock ? '（還不能退）' : k==='over' && a.balance >= 0 ? '（目前沒有多收）' : ''}</option>`).join('')}</select></label>
+          <label>退款日期<input type="date" id="r_date" value="${today()}" max="${today()}"></label>
         </div>
         ${depBlock ? `<div class="small warn" style="margin-top:6px">押金還不能退：${esc(depBlock)}</div>` : ''}
         <div id="r_depositFields" class="form" style="margin-top:12px;${kindDefault==='deposit'?'':'display:none'}">
@@ -396,6 +396,7 @@ function updateRefundForm(){
 function addRefund(id){
   const t = data.tenants.find(x => x.id === id), kind = $('#r_kind').value, date = $('#r_date').value;
   if(!date){ alert('請選擇退款日期'); return; }
+  if(date > today()){ alert('退款日期不能晚於今天：錢退出去那天再記。'); return; }
   const base = { id:'rf'+Date.now(), tenantId:id, kind, date, method:$('#r_method').value, note:$('#r_note').value.trim() };
   if(kind === 'deposit'){
     const di = $('#r_lease') ? { leaseId: $('#r_lease').value } : accountOf(data.tenants.find(x => x.id === id)).items.find(i => i.deposit && !i.refunded);
@@ -413,6 +414,12 @@ function addRefund(id){
   } else {
     const amt = Number($('#r_amount').value);
     if(!(amt > 0)){ alert('請輸入退款金額'); return; }
+    const bal = accountOf(t).balance;                     // 正數＝尚欠，負數＝預收（多收）
+    if(kind === 'over'){
+      if(bal >= 0){ alert(`「${t.name}」目前${bal > 0 ? `還欠 ${money(bal)}` : '帳款剛好結清'}，沒有多收的錢可以退。\n\n如果是其他原因要退錢，請選「其他退款」。`); return; }
+      if(amt > -bal){ alert(`目前多收（預收）${money(-bal)}，退還多收的錢不能超過這個金額。`); return; }
+    }
+    else if(bal > 0 && !confirm(`「${t.name}」目前還欠 ${money(bal)}，退款 ${money(amt)} 之後會變成尚欠 ${money(bal + amt)}。\n\n確定要退款嗎？`)) return;
     rec = { ...base, payout: amt };
   }
   data.refunds = data.refunds || []; data.refunds.push(rec);
@@ -454,7 +461,7 @@ function openAccount_(id, lid){
 
     <div class="section">新增收款</div>
     <div class="form pay-form">
-      <label>收款日期<input type="date" id="p_date" value="${today()}"></label>
+      <label>收款日期<input type="date" id="p_date" value="${today()}" max="${today()}"></label>
       <label>金額<input type="number" min="0" id="p_amount" value="${a.balance > 0 ? a.balance : ''}"></label>
       ${(dep => dep ? `<label>其中押金${a.items.filter(i => i.deposit).length > 1 && leaseById(dep.leaseId) ? `（${esc(leaseById(dep.leaseId).roomId || '')} 合約）` : ''}<input type="number" min="0" id="p_deposit" value="" placeholder="這筆有含押金才填" data-lease="${dep.leaseId}">
         <span class="small muted">押金 ${money(dep.amount)}，已收 ${money(dep.covered)}${dep.amount > dep.covered ? `，還差 ${money(dep.amount - dep.covered)}` : ' ✓'}</span></label>` : '')(pendingDeposit(a))}
@@ -483,6 +490,7 @@ function openAccount_(id, lid){
 function addPayment(id){
   const date = $('#p_date').value, amount = $('#p_amount').value;
   if(!date){ alert('請選擇收款日期'); return; }
+  if(date > today()){ alert('收款日期不能晚於今天：錢收到那天再記。'); return; }
   if(amount === '' || Number(amount) <= 0){ alert('請輸入收款金額'); return; }
   const depBox = $('#p_deposit'), depRaw = depBox ? depBox.value.trim() : '';
   // 押金還沒收齊、這次又沒填「其中押金」→ 先問清楚，避免押金和房租混在一起
